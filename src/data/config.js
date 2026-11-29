@@ -59,11 +59,11 @@ export const CONFIG = {
   collection: {
     bossMult: 1.5,
     effects: {
-      insightChance: { unit: 0.01, cap: 0.1 }, // 通關頓悟機率 +（growth.js rollInsights）
+      insightChance: { unit: 0.01, cap: 0.11 }, // 通關頓悟機率（2b 正式配法 10 件含 2 件尾王 = 0.110，上限 0.11 剛好全收） +（growth.js rollInsights）
       intelGain: { unit: 0.03, cap: 0.5 }, // 情報條獲取 +%（與星界觀測樞加算）
       healBoost: { unit: 0.02, cap: 0.25 }, // 每日傷勢多降 1 級的機率 +（與體魄加成併入同一次擲骰）
       injuryShield: { unit: 0.03, cap: 0.5 }, // 受傷時少 1 級的機率（第三批決策 5）
-      rewardPct: { unit: 0.03, cap: 0.3 }, // 通關積分 +%
+      rewardPct: { unit: 0.06, cap: 0.3 }, // 通關積分 +%（2b 正式配法只剩 6 件，單件 0.03 → 0.06；全收 4×0.06+2×0.09=0.42 被上限 0.3 擋住）
       sanityRegen: { unit: 0.25, cap: 3 }, // 留守每日理智回復 +（加總後四捨五入成整數）
       sanityGuard: { unit: 0.1, cap: 2 }, // 副本單房失敗理智損耗 -（加總後四捨五入、最少仍扣 1）
       karmaDrop: { unit: 0.005, cap: 0.1 }, // 因果結晶機率掉落的機率 +（只加在原本就有機率掉的章節）

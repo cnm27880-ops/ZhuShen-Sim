@@ -206,8 +206,8 @@ test("特殊獎勵生效：不加通過率（2026-11-26 定案），通關積分
   assert.ok(Math.abs(collectionEffects(state).intelGain - 0.03) < 1e-9);
   state.collection = ["ark_prosthetic"]; // 頓悟機率 +1%
   assert.ok(Math.abs(collectionEffects(state).insightChance - 0.01) < 1e-9);
-  state.collection = ["ch2_04_r1"]; // 通關積分 +3%
-  assert.ok(Math.abs(rewardMultiplier(state, ghost, [s]) - baseReward * 1.03) < 1e-9);
+  state.collection = ["ch2_04_r1"]; // 通關積分 +6%
+  assert.ok(Math.abs(rewardMultiplier(state, ghost, [s]) - baseReward * 1.06) < 1e-9);
   state.collection = ["ghost_seal", "ch1_02_r3"]; // 傷勢減免相加（各 +3%）
   assert.ok(Math.abs(collectionEffects(state).injuryShield - 0.06) < 1e-9);
 });
