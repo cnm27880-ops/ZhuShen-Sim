@@ -98,7 +98,7 @@ const REAL_WORLDS = [
     reward: 95,
     specialRewards: [
       { id: "ghost_talisman", name: "破局者手札", desc: describeFx("intelGain", 0.03), effect: { intelGain: 0.03 } },
-      { id: "ghost_seal", name: "防爆機關護具", desc: describeFx("injuryShield", 0.03), effect: { injuryShield: 0.03 } },
+      { id: "ghost_seal", name: "防爆機關護具", desc: describeFx("injuryShield", CONFIG.collection.effects.injuryShield.unit), effect: { injuryShield: CONFIG.collection.effects.injuryShield.unit } },
       { id: "yin_yang_eye", name: "洞悉死門之眼", desc: describeFx("hiddenRoom", 0.01), effect: { hiddenRoom: 0.01 } },
     ],
     intro: "終年不散的霧、沒有人上香的祖祠、門口排排站的紙紮人。",

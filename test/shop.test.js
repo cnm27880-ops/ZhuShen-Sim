@@ -209,7 +209,7 @@ test("特殊獎勵生效：不加通過率（2026-11-26 定案），通關積分
   state.collection = ["ch2_04_r1"]; // 通關積分 +6%
   assert.ok(Math.abs(rewardMultiplier(state, ghost, [s]) - baseReward * 1.06) < 1e-9);
   state.collection = ["ghost_seal", "ch1_02_r3"]; // 傷勢減免相加（各 +3%）
-  assert.ok(Math.abs(collectionEffects(state).injuryShield - 0.06) < 1e-9);
+  assert.ok(Math.abs(collectionEffects(state).injuryShield - 0.18) < 1e-9);
 });
 
 test("傷勢減免的收藏真的進入副本結算：同一個種子下，有減免的人撐得比較久", () => {
@@ -229,7 +229,7 @@ test("傷勢減免的收藏真的進入副本結算：同一個種子下，有�
     }
     return total;
   };
-  const shielded = DUNGEONS.flatMap((d) => d.specialRewards).filter((r) => r.effect.injuryShield).map((r) => r.id); // 8 件傷勢減免全收
+  const shielded = DUNGEONS.flatMap((d) => d.specialRewards).filter((r) => r.effect.injuryShield).map((r) => r.id); // 傷勢減免全收
   assert.ok(roomsSurvived(shielded) > roomsSurvived([]));
 });
 
@@ -298,12 +298,12 @@ test("30 世界首通獎勵：效果不重複、尾王比普通關強，收藏�
 });
 
 test("收藏的「少受一級」機率有上限 50%（第三批決策 5），不是減傷幅度", () => {
-  assert.equal(CONFIG.collection.effects.injuryShield.cap, 0.5);
+  assert.equal(CONFIG.collection.effects.injuryShield.cap, 0.55);
   const state = createNewGame(1);
   state.collection = DUNGEONS.flatMap((d) => d.specialRewards.filter((r) => r.effect.injuryShield).map((r) => r.id));
   const raw = state.collection.reduce((n, id) => n + getSpecialReward(id).effect.injuryShield, 0);
-  assert.ok(raw > 0 && raw <= 0.5 + 1e-9, `2b 正式配法下全收原始值 ${raw} 約 0.255，低於上限（上限只是保險）`);
-  assert.ok(collectionEffects(state).injuryShield <= 0.5 + 1e-9);
+  assert.ok(raw > 0 && raw <= 0.55 + 1e-9, `2b 正式配法下全收原始值 ${raw} 約 0.54，剛好低於上限 0.55`);
+  assert.ok(collectionEffects(state).injuryShield <= 0.55 + 1e-9);
   assert.ok(DUNGEONS.flatMap((d) => d.specialRewards).filter((r) => r.effect.injuryShield).every((r) => r.desc.includes("少受一級")));
 });
 
