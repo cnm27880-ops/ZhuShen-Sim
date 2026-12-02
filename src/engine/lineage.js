@@ -24,6 +24,7 @@ import { squadRng, squadOf, squadUnlocked, captainOf, squadMembers, bump, styleO
 import { talentFloor } from "./facilities.js";
 import { isLoyal, defectAffinityShift } from "./personality.js";
 import { logText } from "./templates.js";
+import { bumpCounter } from "./globalAchievements.js"; // 成就（B 步）：只記計數、不抽亂數
 
 const L = () => CONFIG.lineage;
 const CN = ["", "一", "二", "三", "四", "五"];
@@ -233,6 +234,7 @@ export function defect(state, s) {
   emit(state, "relation", text, { samsariteId: s.id });
   addChronicle(state, "defect", text);
   bump(state, "defect");
+  bumpCounter(state, "defect"); // 成就：叛逃
   return boss;
 }
 

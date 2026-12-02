@@ -54,6 +54,12 @@ export const CONFIG = {
   // 值 = 要先首通哪一章的尾王（0 = 開局就有）。Tier 2 = 通關第 1 章尾王 … Tier 6 = 通關第 5 章尾王。
   shopTierBossChapter: [0, 1, 2, 3, 4, 5],
   // 副本首通特殊獎勵（收藏）全部疊加的上限（第二批回饋 3-1：30 個世界各有獎勵，避免堆到爆）。原本 3 個世界的總和遠低於這些上限
+  // 成就系統（B 步，露葵 2026-12 拍板）：成就獎勵獨立加總、自己的上限，不和特殊物品收藏混。最終值 = min(收藏上限, 收藏加總) + min(成就上限, 成就加總)。
+  // rewardScale：成就獎勵總倍率（1 = 正常，0 = 全關，給 sim 對照用）。**數字是暫定值，需 sim 校正。成就獎勵絕對不用通過率。**
+  book: {
+    rewardScale: 1,
+    rewardCap: { powerPct: 0.04, shopDiscount: 0.04, upkeepCut: 0.05, rewardPct: 0.06, intelGain: 0.1, sanityRegen: 1, insightChance: 0.03 },
+  },
   // 副本特殊物品（收藏）效果（露葵 2026-11-26 拍板：絕對不加通過率、不加戰力）。unit = 單件預設數值（尾王 ×bossMult），cap = 跨物品加總後的上限。
   // 效果名稱／說明文字在 data/collectionFx.js，掛鉤位置見該檔檔頭。**數字全是暫定值，需 sim 驗證**。
   collection: {

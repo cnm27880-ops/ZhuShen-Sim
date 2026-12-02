@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { CONFIG, RANKS } from "../src/data/config.js";
 import { createNewGame, createSamsarite, upkeepOf, upkeepPartsOf, setInjury, recycle, endOfDay, dailyAirdrop, serialize, deserialize } from "../src/engine/core.js";
+CONFIG.book.rewardScale = 0; // 成就獎勵歸零：開局隨機標籤可能湊成套裝（B 步），這裡驗精確數值
 
 CONFIG.airdrop.enabled = true; // A-3：空投預設已停用；這個檔案測的是保留的舊機制，所以打開（各測試檔是獨立行程，不影響別的檔案）
 

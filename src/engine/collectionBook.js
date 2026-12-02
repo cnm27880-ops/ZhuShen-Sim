@@ -18,6 +18,7 @@ import { RELICS } from "../data/relics.js";
 import { worldIdOf } from "../data/worlds.js";
 import { roomCount, roomsToClear } from "./dungeon.js"; // 循環引用只在執行時使用（同 life.js 的做法），載入時不可呼叫
 import { currentDay } from "./core.js";
+import { onCollected } from "./globalAchievements.js"; // 成就（B 步）：新收集到標籤時只檢查含該成員的套裝
 
 export const BOOK_CATEGORIES = ["tags", "items", "events", "rooms", "relics"];
 export const BOOK_NAMES = { tags: "標籤", items: "特殊物品", events: "特殊事件", rooms: "房間", relics: "奇物" };
@@ -60,6 +61,7 @@ export function recordTag(state, id, day = currentDay(state)) {
   const b = ensureBook(state);
   if (b.tags[id] !== undefined) return false;
   b.tags[id] = day;
+  onCollected(state, "tags", id);
   return true;
 }
 

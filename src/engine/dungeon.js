@@ -37,6 +37,8 @@ import { erosionBlock, applyErosion, erosionRewardMult } from "./erosion.js";
 import { RIVAL_ID, buildRivalDungeon, rivalOnStart, rivalFinish, rivalSpare } from "./rivals.js";
 import { intelGainBonus, rivalRewardBonus } from "./facilities.js";
 import { recordRoomPass, recordEnv } from "./collectionBook.js"; // 收集冊（4-A）
+import { onCollected, checkCounter } from "./globalAchievements.js"; // 成就（B 步）：只記計數、不抽亂數
+
 import { rollRunEvent, maybeFireRunEvent } from "./dungeonEvents.js"; // 副本特殊事件（第 1 章試點）
 
 /** 關係加成（喜歡 +10%、愛慕 +20%、討厭 -10%、仇恨 -20%…，見 engine/relations.js） */
@@ -519,6 +521,7 @@ function finishRun(state, run) {
         specialReward = drop.name;
         dropDesc = drop.desc;
         state.collection.push(drop.id);
+        onCollected(state, "items", drop.id); // 成就（B 步）：物品套裝
       }
       // 首通本章尾王：空間升 1 級（解鎖下一章），記下是第幾天
       if (dungeon.boss) {
@@ -533,6 +536,7 @@ function finishRun(state, run) {
       }
       if (dungeon.boss && dungeon.chapter >= state.spaceLevel) {
         state.chapterClearDay[dungeon.chapter] = currentDay(state);
+        checkCounter(state, "bossChapters"); // 成就（B 步）：第一次首通尾王
         if (state.spaceLevel < CONFIG.space.maxLevel) {
           state.spaceLevel += 1;
           levelUp = state.spaceLevel;
@@ -556,7 +560,7 @@ function finishRun(state, run) {
       for (const a of survivors) for (const b of survivors) if (a.id !== b.id) addLove(state, a, b, bond);
     }
     loot = distributeLoot(state, survivors, reward, { run, dungeon }); // 先抽稅入公庫（流派覆寫分潤見 4-E-2），其餘由存活隊員平分進私房錢（4-D-1）
-    if (stats) stats.clears += 1;
+    if (stats) { stats.clears += 1; checkCounter(state, "clears"); } // 成就（B 步）：累計通關場數（讀 dungeonStats 加總）
     pressureRecord(state, "clears", 1); // 考核通關場數（A-2）
     squadAfterClear(state, survivors); // 羈絆流：存活通關全隊理智 +4（4-E-2）
     if (dungeon.boss && !run.mandatory) for (const s of survivors) s.maxBossChapter = Math.max(s.maxBossChapter ?? 0, dungeon.chapter); // 遺物履歷（4-E-4）

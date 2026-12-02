@@ -15,6 +15,7 @@ import { startRun } from "../src/engine/dungeon.js";
 import { step } from "../src/engine/dispatch.js";
 import { getRel } from "../src/engine/relations.js";
 import { pairProfile } from "../src/engine/tension.js";
+CONFIG.book.rewardScale = 0; // 成就獎勵歸零：開局三人的隨機標籤可能剛好湊成套裝（B 步），這個檔案要驗的是精確數值，成就另有 globalAchievements.test.js
 
 const ALL = DUNGEONS.flatMap((d) => d.specialRewards);
 

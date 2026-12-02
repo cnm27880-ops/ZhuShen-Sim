@@ -30,6 +30,7 @@ import { cancelGodOf } from "./godEvents.js";
 import { enhanceGain, enhanceCapOf } from "./growth.js";
 import { rivalRewardBonus, podDaysCut, talentFloor } from "./facilities.js";
 import { logText } from "./templates.js";
+import { bumpCounter } from "./globalAchievements.js"; // 成就（B 步）：只記計數、不抽亂數
 
 export { RIVAL_ID };
 const R = () => CONFIG.rival;
@@ -357,6 +358,7 @@ function elope(state, q, survivors, notes, chance, fightGone = { n: 0 }) {
     if (fightGone.n >= R().elope.maxPerFight) break;
     if (rand(rv) < chance) {
       defectTo(state, q, s);
+      bumpCounter(state, "elope"); // 成就：私奔
       fightGone.n += 1;
       notes.push(`${s.name} 私奔投靠`);
     }

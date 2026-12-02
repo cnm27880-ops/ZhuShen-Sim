@@ -3,6 +3,7 @@
 // 走到事件房間、該房結算完（stepRun 的 results.push 之後、roomIndex += 1 之前）觸發，點到 1 名存活隊員；
 // 目標選擇不擲骰；一場最多 1 次；沒有選項；不動通過率、戰力、獎勵與首通判定。
 // 強制任務、洲際碰撞、位面侵蝕（星級 > 0）不觸發（貪婪隱藏房不在事件房間序號上，自然不觸發）。
+import { onCollected, checkCounter } from "./globalAchievements.js"; // 成就（B 步）：只記計數、不抽亂數
 import { CONFIG } from "../data/config.js";
 import { DUNGEON_EVENTS } from "../data/dungeonEvents.js";
 import { worldIdOf } from "../data/worlds.js";
@@ -129,5 +130,7 @@ export function maybeFireRunEvent(state, run, dungeon, party) {
   (run.events ??= []).push({ id: ev.id, name: ev.name, targetId: target.id, targetName: target.name, text: fill(ev.text), line, applied, kind: ev.fx.kind });
   const seen = ((state.dungeonEvents ??= newDungeonEventState()).seen ??= {});
   seen[ev.id] = (seen[ev.id] ?? 0) + 1;
+  onCollected(state, "events", ev.id); // 成就（B 步）：事件套裝
+  checkCounter(state, "events"); // 成就（B 步）：第一次遇到事件／遇到次數
   emit(state, "dungeonEvent", `✨ [${dungeon.name}・${ev.name}] ${line}`, { eventId: ev.id, applied });
 }

@@ -7,6 +7,7 @@ import { DUNGEONS, getDungeon } from "../src/data/dungeons.js";
 import { createNewGame, createSamsarite, shopTier, upkeepOf, debtLimitOf, canAfford, endOfDay, serialize, deserialize } from "../src/engine/core.js";
 import { startRun, clearChance, chanceAtLeast, roomPassRate, powerRate, isUnlocked, unlockedDungeons } from "../src/engine/dungeon.js";
 import { planAutoDispatch, step } from "../src/engine/dispatch.js";
+CONFIG.book.rewardScale = 0; // 成就獎勵歸零：開局三人的隨機標籤可能剛好湊成套裝（B 步），這個檔案要驗的是精確數值，成就另有 globalAchievements.test.js
 
 /** 開一局、清空名單，放 n 個沒有標籤、戰力固定的人 */
 function setup(n = 4, power = 100000, seed = 3) {
