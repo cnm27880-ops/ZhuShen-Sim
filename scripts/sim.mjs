@@ -542,7 +542,7 @@ console.log(`雙錢包（稅率 ${TAX}）：公庫期末均值 ${avg(results.map
   console.log(`成就解鎖數分布（共 ${total} 個，獎勵倍率 ×${CONFIG.book.rewardScale}）：平均 ${avg(counts)}・中位數 ${pctl(counts, 0.5)}・0～4 個 ${bucket(0, 4)} 局・5～9 個 ${bucket(5, 9)} 局・10～14 個 ${bucket(10, 14)} 局・15～19 個 ${bucket(15, 19)} 局・20 個以上 ${bucket(20, 99)} 局`);
   const rate = allAchievements().map((a) => [a.name, results.filter((r) => r.achIds.includes(a.id)).length]).sort((x, y) => y[1] - x[1]);
   console.log(`  各成就達成局數：${rate.map(([n, c]) => `${n} ${c}`).join("・")}`);
-  const fx = Object.keys(CONFIG.book.rewardCap).map((k) => `${k} ${avg(results.map((r) => r.achFx?.[k] ?? 0))}`);
+  const fx = Object.keys(CONFIG.book.rewardCap).map((k) => `${k} ${(results.reduce((n, r) => n + (r.achFx?.[k] ?? 0), 0) / results.length).toFixed(4)}`);
   console.log(`  期末成就獎勵平均：${fx.join("・")}`);
 }
 console.log(`奇物收集：平均 ${avg(results.map((r) => r.relics))} / 60（中位數 ${pctl(results.map((r) => r.relics), 0.5)}）`);
