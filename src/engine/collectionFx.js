@@ -4,6 +4,7 @@
 import { CONFIG } from "../data/config.js";
 import { getSpecialReward } from "../data/dungeons.js";
 import { FX_KEYS } from "../data/collectionFx.js";
+import { achievementEffects, unlockedCount } from "./globalAchievements.js"; // 成就獎勵（B 步）：獨立上限、再與收藏相加
 
 const cache = new WeakMap();
 
@@ -15,15 +16,17 @@ export function emptyCollectionFx() {
 export function collectionEffects(state) {
   const list = state?.collection ?? [];
   const hit = cache.get(state);
-  if (hit && hit.len === list.length && hit.ref === list) return hit.total;
+  const achN = unlockedCount(state); // 快取鍵 = 收藏張數＋成就數，成就解鎖後要更新
+  if (hit && hit.len === list.length && hit.ref === list && hit.achN === achN && hit.scale === CONFIG.book.rewardScale) return hit.total;
   const total = emptyCollectionFx();
   for (const id of list) {
     const e = getSpecialReward(id)?.effect;
     if (!e) continue;
     for (const k of FX_KEYS) total[k] += e[k] ?? 0;
   }
-  for (const k of FX_KEYS) total[k] = Math.min(CONFIG.collection.effects[k].cap, total[k]);
-  cache.set(state, { len: list.length, ref: list, total });
+  const ach = achievementEffects(state); // 成就只有 7 種 key（不含戰力以外的其他收藏效果）；最終 = min(收藏上限, 收藏加總) + min(成就上限, 成就加總)
+  for (const k of FX_KEYS) total[k] = Math.min(CONFIG.collection.effects[k].cap, total[k]) + (ach[k] ?? 0);
+  cache.set(state, { len: list.length, ref: list, achN, scale: CONFIG.book.rewardScale, total });
   return total;
 }
 

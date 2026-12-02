@@ -32,6 +32,7 @@ import { dailyAutomation, newAutomationState, automationOf } from "./automation.
 import { dailyDrama } from "./drama.js"; // 同上（Phase 4-E-3 5:2:1 狗血事件）
 import { newSquadState, dailySquad, refreshCaptainBonus, squadUpkeepMult, communalInherit, styleOf, squadSteleMult } from "./squad.js"; // 同上（Phase 4-E 小隊隊長與流派）
 import { collectionEffects } from "./collectionFx.js"; // 特殊物品效果（14 種，data/collectionFx.js）
+import { newAchievements, ensureAchievements, achBonusOf, bumpCounter, checkAll, setAchQuiet } from "./globalAchievements.js"; // 全局成就（B 步）：只記計數、不抽亂數
 import { addLife, addLifeOnce, bioOf, compactBio } from "./life.js"; // 人物傳記（功能 5；循環引用只在執行時呼叫）
 import { newFacilities, dailyFacilities, refreshFacilityBonus, gravityPct, podsHeal, restSanityBonus } from "./facilities.js"; // 同上（Phase 4-F-3 永久基建）
 import { newRivalState, dailyRivals } from "./rivals.js"; // 同上（Phase 4-F-1／2 洲際宿敵團戰）
@@ -138,6 +139,7 @@ export function createNewGame(seed = freshSeed()) {
     },
     log: [],
     codex: { categories: [] }, // 詞條庫的自訂分類：[{ id, name, tags: [詞條 id] }]（玩家自己建，跟著存檔走）
+    achievements: newAchievements(), // 全局成就（B 步）：{ sets: { 成就id: 解鎖天數 }, counts: { 計數key: 次數 } }
     events: [], // 暫存、不進存檔
   };
 
@@ -180,6 +182,7 @@ export function createSamsarite(state, rank, rng = state) {
     geneLock: 0, // 基因鎖階數 0~4（上限依階級，見 RANKS.maxGene；engine/growth.js）
     enhanceCount: 0, // 個人強化累計次數（上限跟基因鎖階數走）
     insightCount: 0, // 通關頓悟累計次數（上限 = (基因鎖階數 + 1) × 4）
+    achBonus: achBonusOf(state), // 成就的全隊戰力加成（B 步；解鎖時由 refreshAchBonus 更新）
     relicBonus: relicBonusOf(state), // 奇物圖鑑的全隊戰力加成（4-D-4；圖鑑變動時由 refreshRelicBonus 更新）
     steleBonus: steleBonusOf(state), // 英靈碑的全隊戰力加成（4-C-5；碑變動時由 refreshSteleBonus 更新）
     facilityBonus: gravityPct(state), // 重力修煉室的全隊戰力加成（4-F-3；升級時由 refreshFacilityBonus 更新）
@@ -271,6 +274,7 @@ export function killSamsarite(state, s, cause, killer = null, stele = null) {
   if (stele) pressureRecord(state, "deaths", 1); // 考核：副本戰死／被抹殺才算（A-2）
   if (!communalInherit(state, s, style)) forfeitWallet(state, s, CONFIG.wallet.deathForfeitPct); // 私房錢 50% 充公、50% 消散（4-D-1）；共產流全進互助金（4-E-2）
   if (stele) enshrine(state, s, stele, steleMult); // 副本戰死／主神抹殺才入碑（4-C-5）
+  bumpCounter(state, "death"); // 成就：累計戰死
   emit(state, "death", logText(state, "death", { A: s, rank: s.rank, cause }), { samsariteId: s.id, killerId: killer?.id ?? null });
 }
 
@@ -750,8 +754,12 @@ export function deserialize(json) {
     r.greedy ??= false;
   }
   refreshRelicBonus(state);
+  ensureAchievements(state); // 全局成就（B 步）：舊存檔補欄位；回填收集冊期間靜音，之後完整檢查一次、只發一行彙總日誌
+  setAchQuiet(true);
   if (!state.collectionBook) backfillCollectionBook(state); // 收集冊（4-A）：舊存檔回填一次（標籤＝名冊＋死者傳記；房間＝首通世界估算）
   else recordRosterTags(state); // 已有收集冊的存檔：只補掃名冊
+  setAchQuiet(false);
+  checkAll(state);
   state.taxRate ??= CONFIG.tax.default; // Phase 4-D-1 之前的存檔沒有稅率與私房錢
   for (const s of state.samsarites) {
     s.wallet ??= 0;

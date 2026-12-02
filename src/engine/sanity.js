@@ -7,6 +7,7 @@ import { CONFIG } from "../data/config.js";
 import { rand, pick } from "./rng.js";
 import { emit, setInjury } from "./core.js"; // 循環引用：只在執行時呼叫，載入時不碰
 import { logText } from "./templates.js";
+import { bumpCounter } from "./globalAchievements.js"; // 成就（B 步）：只記計數、不抽亂數
 
 export function newSanityState(seed = 0) {
   return { rngState: (seed ^ 0x5a17) | 0 };
@@ -41,5 +42,6 @@ export function dailySanity(state) {
       emit(state, "sanityCrash", logText(state, "sanityCrashSelf", { A: s }), { samsariteId: s.id });
     }
     s.stats.sanity = CONFIG.sanity.crashRecoverTo;
+    bumpCounter(state, "rampage"); // 成就：理智歸零暴走
   }
 }

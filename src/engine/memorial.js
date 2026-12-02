@@ -8,6 +8,7 @@ import { emit, currentDay } from "./core.js"; // 循環引用：只在執行時�
 import { logText } from "./templates.js";
 import { squadSteleMult } from "./squad.js";
 import { addChronicle } from "./lineage.js";
+import { bumpCounter } from "./globalAchievements.js"; // 成就（B 步）：只記計數、不抽亂數
 
 /** 這個人死的時候夠不夠格入碑：基因鎖 ≥ 1 或生涯出戰 ≥ 15 場 */
 export function qualifiesForStele(s) {
@@ -35,6 +36,7 @@ export function enshrine(state, s, kind, steleMult = squadSteleMult(state)) {
   const gene = Math.min(s.geneLock ?? 0, CONFIG.stele.bonusByGene.length - 1);
   const entry = { name: s.name, rank: s.rank, geneLock: s.geneLock ?? 0, runs: s.runs ?? 0, day: currentDay(state), cause: kind === "purge" ? "被主神抹殺" : "副本戰死", kind, bonus: Math.round(CONFIG.stele.bonusByGene[gene] * steleMult * 10000) / 10000 }; // 羈絆流 ×1.5（4-E-2）
   list.push(entry);
+  bumpCounter(state, "stele"); // 成就：入英靈碑
   list.sort((a, b) => b.bonus - a.bonus || a.day - b.day); // 穩定排序：同加成先入碑者在前
   if (list.length > CONFIG.stele.keep) list.length = CONFIG.stele.keep;
   refreshSteleBonus(state);

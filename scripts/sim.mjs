@@ -34,6 +34,7 @@ import { enhance, checkEnhance, breakGene, checkBreakGene } from "../src/engine/
 import { setTaxRate } from "../src/engine/wallet.js";
 import { marketOf, buyMarketSlot, checkMarketBuy, slotPrice } from "../src/engine/market.js";
 import { styleOf } from "../src/engine/squad.js";
+import { allAchievements, unlockedCount, achievementEffects } from "../src/engine/globalAchievements.js";
 import { getShopItem, itemStat, GEAR_SLOTS } from "../src/data/shopItems.js";
 
 const args = Object.fromEntries(
@@ -68,6 +69,7 @@ if (args.growcost) {
   for (const p of CONFIG.gacha.pools) { p.base = Math.round(p.base * args.growcost); p.step = Math.round(p.step * args.growcost); }
 }
 if (args.rivalSeize !== undefined) CONFIG.personality.rivalSeize.enabled = args.rivalSeize !== 0 && args.rivalSeize !== '0'; // --rivalSeize=0：關閉野心競爭奪權（A1 對照）
+if (args.achReward !== undefined) CONFIG.book.rewardScale = Number(args.achReward); // --achReward=0：成就照常解鎖但不給獎勵（對照）；預設 1
 if (args.dungeonEvent !== undefined) CONFIG.dungeonEvent.enabled = args.dungeonEvent !== 0 && args.dungeonEvent !== '0'; // --dungeonEvent=0：關閉副本特殊事件（對照）
 if (args.traitChance !== undefined) CONFIG.personality.eventChance = args.traitChance; // --traitChance=0：關閉個性事件（個性系統對照）
 if (args.minClear) CONFIG.auto.minClearChance = args.minClear;
@@ -423,6 +425,8 @@ function playOne(seed) {
     walletSpent,
     botSpent,
     relics: state.relicCodex.length,
+    achIds: Object.keys(state.achievements?.sets ?? {}), // 成就解鎖（B 步；只進文字報表，不進 --json，維持與改動前逐位元組相同）
+    achFx: achievementEffects(state),
     counters: state.squad.counters ?? {}, // 政變／叛逃／討伐／子嗣／遺物／人際事件（4-E-6）
     styleDays,
     fund: state.squad.communalFund ?? 0,
@@ -531,6 +535,16 @@ console.log(`平均總收入（副本獎勵）：${avg(results.map((r) => r.inco
   console.log(`壓力系統（A-2，每局平均）：抽成累計 ${avg(pr.map((p) => p.titheTotal))}・罰金累計 ${avg(pr.map((p) => p.fineTotal))}・考核 ${(hist.length / SEEDS).toFixed(1)} 期、達標率 ${hist.length ? Math.round((hist.filter((h) => h.pass).length / hist.length) * 100) : 0}%、全過率 ${hist.length ? Math.round((hist.filter((h) => h.perfect).length / hist.length) * 100) : 0}%・期末連敗均值 ${avg(pr.map((p) => p.streak))}`);
 }
 console.log(`雙錢包（稅率 ${TAX}）：公庫期末均值 ${avg(results.map((r) => r.points))}（中位數 ${pctl(results.map((r) => r.points), 0.5)}）・輪迴者總消費 ${avg(results.map((r) => r.walletSpent))}・公庫（機器人）總支出 ${avg(results.map((r) => r.botSpent))}・期末私房錢合計 ${avg(results.map((r) => r.wallets))}`);
+{
+  const total = allAchievements().length;
+  const counts = results.map((r) => r.achIds.length);
+  const bucket = (lo, hi) => counts.filter((n) => n >= lo && n <= hi).length;
+  console.log(`成就解鎖數分布（共 ${total} 個，獎勵倍率 ×${CONFIG.book.rewardScale}）：平均 ${avg(counts)}・中位數 ${pctl(counts, 0.5)}・0～4 個 ${bucket(0, 4)} 局・5～9 個 ${bucket(5, 9)} 局・10～14 個 ${bucket(10, 14)} 局・15～19 個 ${bucket(15, 19)} 局・20 個以上 ${bucket(20, 99)} 局`);
+  const rate = allAchievements().map((a) => [a.name, results.filter((r) => r.achIds.includes(a.id)).length]).sort((x, y) => y[1] - x[1]);
+  console.log(`  各成就達成局數：${rate.map(([n, c]) => `${n} ${c}`).join("・")}`);
+  const fx = Object.keys(CONFIG.book.rewardCap).map((k) => `${k} ${(results.reduce((n, r) => n + (r.achFx?.[k] ?? 0), 0) / results.length).toFixed(4)}`);
+  console.log(`  期末成就獎勵平均：${fx.join("・")}`);
+}
 console.log(`奇物收集：平均 ${avg(results.map((r) => r.relics))} / 60（中位數 ${pctl(results.map((r) => r.relics), 0.5)}）`);
 const mandRuns = results.reduce((n, r) => n + r.mand.runs, 0);
 console.log(`強制任務（每局平均）：出征 ${(mandRuns / SEEDS).toFixed(1)} 場 / 通關率 ${mandRuns ? Math.round((results.reduce((n, r) => n + r.mand.wins, 0) / mandRuns) * 100) : 0}% / 戰死 ${avg(results.map((r) => r.mand.deaths))} 人；被主神抹殺 ${avg(results.map((r) => r.purged))} 人；英靈碑 ${avg(results.map((r) => r.stele))} 筆`);
