@@ -22,6 +22,7 @@ import { dailyShopping } from "./shopping.js"; // 同上（Phase 4-D-3 輪迴者
 import { newMarketState, refreshMarket, dailyMarket, refreshStaleSlots } from "./market.js";
 import { gearDaily } from "./gearFx.js"; // 裝備被動日結（4-E-8） // 同上（Phase 4-D-2 黑市）
 import { newBoardState, fillBoard, dailyBoard } from "./board.js"; // 同上（Phase 4-D-4 動態任務榜）
+import { newCollectionBook, recordRosterTags, recordTagsOf, backfillCollectionBook } from "./collectionBook.js"; // 收集冊（副本深化 4-A）：只記錄、不抽亂數
 import { relicBonusOf, refreshRelicBonus } from "./relics.js"; // 同上（Phase 4-D-4 奇物圖鑑）
 import { leaveHeirloom, dailyLineage } from "./lineage.js"; // 同上（Phase 4-E-4 遺物、子嗣、叛逃）
 import { newTraitState, rollTraits, ensureTraits } from "./personality.js"; // 輪迴者個性（隱藏維度，v1a）
@@ -143,6 +144,8 @@ export function createNewGame(seed = freshSeed()) {
   for (let i = 0; i < CONFIG.startingSamsarites; i++) {
     state.samsarites.push(createSamsarite(state, CONFIG.startingRank));
   }
+  state.collectionBook = newCollectionBook(); // 收集冊（4-A）：標籤／房間／環境標籤；物品、事件、奇物直接讀既有欄位
+  recordRosterTags(state);
   refreshMarket(state, { silent: true }); // 開局先上一批貨（不寫日誌）
   fillBoard(state); // 開局先貼好 3 張任務榜
   emit(state, "system", logText(state, "start", { n: CONFIG.startingSamsarites }));
@@ -249,6 +252,7 @@ export function setInjury(s, level) {
 
 /** killer：被同伴害死時的兇手（怪物殺的就不傳）。連鎖反應在 relations.js 的 afterDeath，由呼叫端接著呼叫 */
 export function killSamsarite(state, s, cause, killer = null, stele = null) {
+  recordTagsOf(state, s); // 收集冊：人死了標籤會消失，所以移出名冊前先記（4-A）
   if (stele === "dungeon") leaveHeirloom(state, s); // 副本戰死：老鳥／隊長的最高階裝備不消失，存進遺物庫（要在移出名冊前，4-E-4）
   // #12、#22：流派與英靈碑倍率都看隊長，隊長自己戰死時移出名冊後就查不到了，所以要在移出前先算好
   const style = styleOf(state);
@@ -347,6 +351,7 @@ export function announceDebtIfNew(state, wasInDebt) {
 
 /** 一天結束：留守人員扣維持費、休息養傷；負債就電擊 */
 export function endOfDay(state) {
+  recordRosterTags(state); // 收集冊（4-A）：每日掃一次名冊，抓事後取得的標籤（走火入魔、道心破碎、洗標籤、裝備詛咒）
   const day = state.tick / CONFIG.ticksPerDay; // 剛結束的那一天
   const atHome = state.samsarites.filter((s) => s.location === "space");
 
@@ -432,6 +437,7 @@ export function dailyAirdrop(state) {
 export function recycle(state, id) {
   const s = getSamsarite(state, id);
   if (!s || s.location !== "space") return false;
+  recordTagsOf(state, s); // 收集冊（4-A）
   addLife(state, s, "death", "被主管推進了回收爐。");
   const bio = compactBio(bioOf(state, s, { alive: false, deathDay: currentDay(state), cause: "被主管推進回收爐" }));
   state.samsarites = state.samsarites.filter((x) => x.id !== id);
@@ -549,6 +555,7 @@ export function pullGacha(state, poolId) {
 
   const s = createSamsarite(state, rank);
   state.samsarites.push(s);
+  recordTagsOf(state, s); // 收集冊（4-A）：入隊當下就記
   if (forced) emit(state, "gachaPity", logText(state, "gachaPity", { pool: pool.name, n: pityN, need: pool.pity.minRank }));
   emit(state, "gacha", logText(state, "gacha", { pool: pool.name, cost, rank, A: s, power: s.stats.power }), {
     samsariteId: s.id,
@@ -743,6 +750,8 @@ export function deserialize(json) {
     r.greedy ??= false;
   }
   refreshRelicBonus(state);
+  if (!state.collectionBook) backfillCollectionBook(state); // 收集冊（4-A）：舊存檔回填一次（標籤＝名冊＋死者傳記；房間＝首通世界估算）
+  else recordRosterTags(state); // 已有收集冊的存檔：只補掃名冊
   state.taxRate ??= CONFIG.tax.default; // Phase 4-D-1 之前的存檔沒有稅率與私房錢
   for (const s of state.samsarites) {
     s.wallet ??= 0;

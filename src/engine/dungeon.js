@@ -36,6 +36,7 @@ import { gearAfterRun } from "./gearFx.js";
 import { erosionBlock, applyErosion, erosionRewardMult } from "./erosion.js";
 import { RIVAL_ID, buildRivalDungeon, rivalOnStart, rivalFinish, rivalSpare } from "./rivals.js";
 import { intelGainBonus, rivalRewardBonus } from "./facilities.js";
+import { recordRoomPass, recordEnv } from "./collectionBook.js"; // 收集冊（4-A）
 import { rollRunEvent, maybeFireRunEvent } from "./dungeonEvents.js"; // 副本特殊事件（第 1 章試點）
 
 /** 關係加成（喜歡 +10%、愛慕 +20%、討厭 -10%、仇恨 -20%…，見 engine/relations.js） */
@@ -267,6 +268,7 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
   }
 
   const env = mandatory ? null : pick(state, ENV_TAGS); // 每次進副本隨機抽一個環境標籤（強制任務沒有）
+  if (env) recordEnv(state, env.id); // 收集冊（4-A）：進過帶該環境標籤的副本就算收集到
   const firstTime = mandatory ? false : !hasIntel(state, dungeon);
   const mutationId = slot?.mutationId ?? null;
   const run = { partyPostRunSanity: partySan, id: state.nextRunId++, startTick: state.tick, dungeonId, mutationId, slotId: slot?.id ?? null, greedy: !!opts.greedy, erosion, envId: env?.id ?? null, firstTime, intel, partyIds: [...partyIds], enteredInjury, roomIndex: 0, results: [], deaths: [] };
@@ -339,6 +341,7 @@ export function stepRun(state, run = state.runs[0]) {
     hurt(state, run, victim, dungeon);
   }
   run.results.push(passed);
+  if (passed) recordRoomPass(state, dungeon, run.roomIndex); // 收集冊（4-A）：通過才算，進入過不算
   maybeFireRunEvent(state, run, dungeon, partyOf(state, run)); // 副本特殊事件：用「剛結算完的房間序號」判斷，要在 roomIndex += 1 之前
   run.roomIndex += 1;
   maybeOpenHiddenRoom(state, run, dungeon, mut, party);
