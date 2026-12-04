@@ -31,6 +31,7 @@ import { roomPassRate, clearChance, chanceDisplay, deathRisk, chanceAtLeast, par
 import { boardTargets, boardOf } from "../engine/board.js";
 import { marketInfo, manualRefresh, lockSlot, buyMarketSlot, checkMarketBuy, intelFull } from "../engine/market.js";
 import { relicInfo } from "../engine/relics.js";
+import { collectionPanelHtml } from "./collectionPanel.js"; // 收集冊與成就面板（4-C）
 import { setTaxRate, taxRateOf } from "../engine/wallet.js";
 import { steleBonusOf } from "../engine/memorial.js";
 import { levyWallets, levyPreview, checkLevy } from "../engine/levy.js";
@@ -856,7 +857,7 @@ function renderModal() {
   document.body.classList.toggle("modal-open", Boolean(modal)); // 開著放大視窗時，角落的副本迷你小窗（#run-list）自動隱藏，關窗恢復（雙視窗互斥，4-E-7）
   $("modal-backdrop").style.display = modal ? "flex" : "none";
   if (!modal) return;
-  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, kpi, levy: levyPanel, squad, settings, runResult, gameOver, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory };
+  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, kpi, levy: levyPanel, squad, settings, runResult, gameOver, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
   $("modal").innerHTML = builders[modal.name]();
   if (modal.name === "gossip") drawGossipCard($("gossip-canvas"), buildGossip(state)); // 畫報紙圖卡（Canvas，要等 innerHTML 寫完才拿得到元素）
 }
@@ -2430,6 +2431,15 @@ const actions = {
   },
   "open-stele"() {
     modal = { name: "stele" };
+  },
+  "open-collection"() {
+    modal = { name: "collection", tab: "book", cat: "tags" };
+  },
+  "collection-tab"(el) {
+    modal.tab = el.dataset.id;
+  },
+  "collection-cat"(el) {
+    modal.cat = el.dataset.id;
   },
   "guide-tab"(el) {
     modal.tab = el.dataset.id;
