@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 B：深夜值班室</title>
+<meta name="claude:search" content="主神空間打工日記的美術探索預覽，方向 B「深夜值班室」。玩家是夜班主管，主畫面是一面監視器牆，輪迴者是熱成像般的白色剪影，日誌變成畫面中央的大型值班紀錄終端，副本是一疊各有訊號色的外勤檔案。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+Mono+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#08090b; --panel:#0f1114; --line:#23272d; --ph:#e9f1ea; --dim:#7b867f; --dim2:#3a423d;
+  --red:#ff3b30; --gold:#e8b52e;
+  --t1:#8dff9a; --t2:#ffb15e; --t3:#b394ff; --t4:#58e3ff; --t5:#f4f4f4;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ph);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ph);outline-offset:2px}
+.mono{font-family:"LXGW WenKai Mono TC",ui-monospace,monospace}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 20px;border-bottom:1px solid var(--line);background:#050607}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:18px}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.eye{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff6cf 0 18%,var(--gold) 40%,#6b4a00 72%,transparent 74%);box-shadow:0 0 22px 6px rgba(232,181,46,.45);animation:eye 4s ease-in-out infinite}
+@keyframes eye{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.read{display:flex;flex-direction:column;line-height:1.15}
+.read span{font-size:11px;color:var(--dim)}
+.read b{font-family:"LXGW WenKai Mono TC",monospace;font-size:20px;font-variant-numeric:tabular-nums}
+.read b.red{color:var(--red)}
+.clock{font-family:"LXGW WenKai Mono TC",monospace;font-size:26px;letter-spacing:.06em}
+.seg{display:flex;border:1px solid var(--dim2);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;padding:6px 11px;min-height:36px;color:var(--dim)}
+.seg button.on{background:var(--ph);color:#000;font-weight:700}
+.key{background:#16191d;border:1px solid #2d3238;border-bottom-width:3px;border-radius:8px;padding:8px 16px;min-height:42px;font-weight:700;transition:transform .06s}
+.key:active{transform:translateY(2px);border-bottom-width:1px}
+.key.red{background:#2a0c0a;border-color:#6d1a14;color:#ffb0aa}
+.key.big{font-size:17px;padding:10px 24px}
+.key.on{background:var(--ph);color:#000}
+.ml{margin-left:auto}
+
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:16px;padding:16px 20px}
+@media(max-width:1050px){.wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* 監視器牆 */
+.wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:10px}
+@media(max-width:700px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.feed{position:relative;aspect-ratio:4/3;background:#0b0d0c;border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:transform .3s}
+.feed.focus{grid-column:span 2;grid-row:span 2}
+.feed canvas.room{position:absolute;inset:0;width:100%;height:100%}
+.feed canvas.noise{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:.22;pointer-events:none}
+.feed::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+.feed::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75));}
+.feed .lab{position:absolute;left:8px;top:6px;z-index:4;font-family:"LXGW WenKai Mono TC",monospace;font-size:12px;text-shadow:0 0 6px rgba(255,255,255,.5)}
+.feed .lab b{font-size:14px}
+.feed .ts{position:absolute;right:8px;bottom:6px;z-index:4;font-family:"LXGW WenKai Mono TC",monospace;font-size:11px;color:var(--dim)}
+.feed .rec{position:absolute;right:8px;top:7px;z-index:4;font-size:11px;color:var(--red);display:flex;align-items:center;gap:5px}
+.feed .rec::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.feed.ext{border-color:color-mix(in srgb,var(--tint) 60%,transparent)}
+.feed.ext .lab{color:var(--tint)}
+.feed.lost canvas.noise{opacity:.75}
+.feed .lostmsg{position:absolute;inset:0;display:none;place-items:center;z-index:4;font-weight:900;font-size:20px;color:var(--red);letter-spacing:.1em}
+.feed.lost .lostmsg{display:grid}
+
+/* 熱成像小人 */
+.fig{position:absolute;z-index:2;width:30px;margin:-46px 0 0 -15px;background:none;border:0;padding:0;transition:left 2.4s ease-in-out,top 2.4s ease-in-out}
+.fig svg{width:30px;height:44px;filter:drop-shadow(0 0 4px rgba(255,255,255,.9)) drop-shadow(0 0 12px rgba(200,255,210,.45))}
+.fig .id{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-family:"LXGW WenKai Mono TC",monospace;font-size:10px;white-space:nowrap;color:var(--ph);opacity:.75}
+.fig.hurt svg{filter:drop-shadow(0 0 4px rgba(255,80,60,.95)) drop-shadow(0 0 12px rgba(255,59,48,.5))}
+.fig.sel::after{content:"";position:absolute;left:-10px;right:-10px;top:-4px;bottom:-8px;border:1.5px solid var(--ph);background:
+  linear-gradient(var(--bg),var(--bg)) top/60% 2px no-repeat,linear-gradient(var(--bg),var(--bg)) bottom/60% 2px no-repeat,linear-gradient(var(--bg),var(--bg)) left/2px 60% no-repeat,linear-gradient(var(--bg),var(--bg)) right/2px 60% no-repeat;animation:lock .5s ease-out}
+@keyframes lock{from{transform:scale(1.8);opacity:0}}
+
+/* 控制台 */
+.console{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:12px 14px}
+@media(max-width:760px){.console{grid-template-columns:minmax(0,1fr)}}
+.dossier{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.dos{flex:0 0 168px;text-align:left;background:#14171b;border:1px solid #2a2f35;border-left:3px solid var(--rc);border-radius:4px;padding:8px 10px;color:var(--ph)}
+.dos.sel{background:var(--ph);color:#000;border-color:var(--ph)}
+.dos .h{display:flex;justify-content:space-between;font-weight:700}
+.dos .h i{font-style:normal;color:var(--rc);font-family:"LXGW WenKai Mono TC",monospace}
+.dos.sel .h i{color:#000}
+.dos .m{font-size:12px;opacity:.7;display:flex;justify-content:space-between}
+.meter{height:4px;background:#2a2f35;margin-top:6px}
+.meter i{display:block;height:100%;background:currentColor}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.selinfo{grid-column:1/-1;font-size:14px;color:var(--dim);border-top:1px dashed var(--dim2);padding-top:9px}
+.selinfo b{color:var(--ph)}
+
+/* 外勤檔案（副本） */
+.files-h{display:flex;align-items:baseline;gap:12px;margin:18px 0 8px}
+.files-h h2{margin:0;font-size:18px}
+.files-h p{margin:0;font-size:13px;color:var(--dim)}
+.files{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px}
+.file{flex:0 0 150px;position:relative;text-align:left;background:#121418;border:1px solid #2a2f35;border-top:4px solid var(--tint);border-radius:2px 10px 4px 4px;padding:10px 10px 9px;color:var(--ph);transition:transform .15s}
+.file:hover{transform:translateY(-4px)}
+.file.pick{background:#1d2126;outline:1px solid var(--tint)}
+.file .code{font-family:"LXGW WenKai Mono TC",monospace;font-size:11px;color:var(--tint)}
+.file svg{position:absolute;right:8px;top:12px;width:34px;height:34px;color:var(--tint);opacity:.9;filter:drop-shadow(0 0 6px var(--tint))}
+.file b{display:block;font-size:20px;margin-top:6px;letter-spacing:.06em}
+.file small{display:block;color:var(--dim);font-size:12px}
+.file .risk{display:flex;gap:2px;margin-top:7px}
+.file .risk i{width:12px;height:4px;background:var(--dim2)}
+.file .risk i.on{background:var(--tint)}
+.file.boss{border-top-color:var(--red);background:#1a0c0b}
+.file.boss .code::after{content:"・尾王";color:var(--red)}
+.file.lock{opacity:.35}
+
+/* 值班紀錄終端 */
+.term{display:flex;flex-direction:column;border:1px solid #29302c;border-radius:8px;background:radial-gradient(ellipse at 50% 0%,#0f1a14,#060807 70%);min-height:560px;max-height:calc(100vh - 92px);position:relative;overflow:hidden}
+.term::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);z-index:2}
+.term-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #1c2420}
+.term-h h2{margin:0;font-size:20px;font-weight:900}
+.term-h span{font-size:12px;color:var(--dim)}
+.tabs{display:flex;gap:4px;padding:8px 12px;flex-wrap:wrap}
+.tabs button{background:none;border:1px solid #26302a;border-radius:4px;padding:4px 10px;min-height:32px;color:var(--dim);font-size:13px}
+.tabs button.on{border-color:var(--ph);color:var(--ph)}
+.tlog{list-style:none;margin:0;padding:4px 18px 18px;overflow-y:auto;flex:1;font-family:"LXGW WenKai Mono TC",monospace;font-size:17px;line-height:1.65;text-shadow:0 0 6px rgba(200,255,210,.25)}
+.tlog li{padding:7px 0;border-bottom:1px solid #121a15}
+.tlog .t{color:var(--dim);font-size:13px;margin-right:8px}
+.tlog .k{font-size:13px;margin-right:6px;color:var(--kc,var(--dim))}
+.tlog li.death{color:#ffb3ad;background:linear-gradient(90deg,rgba(255,59,48,.14),transparent)}
+.tlog li.typing::after{content:"▌";animation:blink .8s steps(2) infinite;margin-left:2px}
+.kc-death{--kc:var(--red)} .kc-runEnd{--kc:var(--ph)} .kc-gacha{--kc:var(--t3)} .kc-roomFail,.kc-injury{--kc:var(--t2)} .kc-relation,.kc-drama{--kc:#ff8fc4} .kc-runStart{--kc:var(--t4)} .kc-roomPass{--kc:var(--t1)}
+
+/* 彈窗 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.sheet{background:#0d0f12;border:1px solid #2d333a;border-radius:10px;padding:20px 22px;max-width:min(1100px,100%);max-height:92vh;overflow:auto;position:relative}
+.sheet h3{margin:0 0 6px;font-size:22px}
+.x{position:absolute;right:14px;top:12px}
+.grid30{display:grid;grid-template-columns:repeat(6,150px);gap:12px 10px;margin-top:10px}
+@media(max-width:1000px){.grid30{grid-template-columns:repeat(auto-fill,150px)}}
+.chrow{grid-column:1/-1;font-size:14px;color:var(--dim);margin-top:6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.recruit{width:min(560px,100%)}
+.rfeed{position:relative;aspect-ratio:4/3;background:#000;border:1px solid #333;overflow:hidden;margin-top:10px}
+.rfeed canvas{position:absolute;inset:0;width:100%;height:100%}
+.rfeed .who{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity 1.6s}
+.rfeed.on .who{opacity:1}
+.rfeed .who svg{width:90px;height:132px;filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 26px rgba(200,255,210,.6))}
+.stampr{position:absolute;right:16%;top:14%;border:4px solid var(--red);color:var(--red);font-weight:900;font-size:44px;padding:0 14px;transform:rotate(14deg) scale(2.2);opacity:0;transition:all .35s cubic-bezier(.3,1.6,.5,1) 1.4s}
+.rfeed.on .stampr{transform:rotate(14deg) scale(1);opacity:1}
+.rinfo{font-family:"LXGW WenKai Mono TC",monospace;font-size:16px;margin-top:10px;min-height:52px}
+
+.perf{margin-top:14px;border:1px dashed var(--dim2);border-radius:8px;padding:10px 14px}
+.perf summary{cursor:pointer;font-weight:700}
+.perf p{margin:.4em 0;font-size:14px;color:#c9d1cb}
+.perf label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.note{font-size:12px;color:var(--dim);margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="eye"></span><div>主神監控中心<small>夜班・值班主管</small></div></div>
+  <div class="clock" id="clock">02:47</div>
+  <div class="read"><span>主神公庫</span><b>12,480</b></div>
+  <div class="read"><span>稅率</span><b>40%</b></div>
+  <div class="read"><span>結晶</span><b>36</b></div>
+  <div class="read"><span>第 47 天・維持費</span><b class="red">−1,240</b></div>
+  <div class="seg" role="group" aria-label="速度"><button>1x</button><button class="on">2x</button><button>5x</button><button>10x</button></div>
+  <button class="key">暫停</button>
+  <button class="key red ml" id="openGacha">收容新人</button>
+</header>
+
+<div class="wrap">
+  <section>
+    <div class="wall" id="wall"></div>
+    <div class="console">
+      <div class="dossier" id="dossier"></div>
+      <div class="keys">
+        <button class="key big on" id="go" disabled>派遣</button>
+        <button class="key">商店</button><button class="key">物資</button><button class="key">更多</button>
+      </div>
+      <div class="selinfo" id="selinfo"></div>
+    </div>
+    <div class="files-h"><h2>外勤檔案</h2><p>每個副本一種訊號色，出勤時那台監視器就變成那個顏色。</p><button class="key ml" id="openAll">全部 30 份</button></div>
+    <div class="files" id="files"></div>
+    <details class="perf">
+      <summary>效能取捨（<span id="fps">–</span>）</summary>
+      <p>雜訊是開場先用 Canvas 2D 產生 6 張 160×120 的小圖，之後只輪播、不重算，約每秒 12 張；房間線稿只在尺寸改變時重畫。光暈用 CSS drop-shadow，數量跟人數成正比，20 人以內負擔不大。</p>
+      <p>真正的天花板：想做「鏡頭真的失焦」「光在牆上暈開」要逐像素運算，CSS 做不到，要改 WebGL（PixiJS 濾鏡）。這個方向用假手法（雜訊＋暗角＋掃描線）就能撐住氣氛，所以先不需要。</p>
+      <label><input type="checkbox" id="lite"> 省電模式（雜訊停格、關閉掃描線動畫）</label>
+    </details>
+    <p class="note">展示用假資料，不接真存檔。副本名稱取自現行 repo 的世界列表。</p>
+  </section>
+
+  <aside class="term">
+    <div class="term-h"><h2>值班紀錄</h2><span id="tcount">共 12 筆</span><span class="ml" style="color:var(--red)">● 連線中</span></div>
+    <div class="tabs" id="tabs"></div>
+    <ul class="tlog" id="tlog"></ul>
+  </aside>
+</div>
+
+<div class="modal" id="mAll"><div class="sheet"><button class="key x" data-close>關閉</button><h3>外勤檔案・30 份</h3><p class="note" style="margin:0">同章同危險度；訊號色、圖騰、兩字代號逐份不同。尾王是紅色封條。</p><div class="grid30" id="grid30"></div></div></div>
+<div class="modal" id="mGacha"><div class="sheet recruit"><button class="key x" data-close>關閉</button><h3>收容新人</h3><p class="note" style="margin:0">傳送訊號穩定中……點畫面接收。</p><div class="rfeed" id="rfeed"><canvas id="rnoise" width="160" height="120"></canvas><div class="who" id="who"></div><div class="stampr" id="stampr">S</div></div><p class="rinfo" id="rinfo"></p></div></div>
+
+<script>
+{
+/*COMMON*/
+
+const $ = (id) => document.getElementById(id);
+const TINT = ["", "var(--t1)", "var(--t2)", "var(--t3)", "var(--t4)", "var(--t5)"];
+const RANK_C = { S:"var(--gold)", A:"var(--t3)", B:"var(--t4)", C:"var(--dim)" };
+const FIG = '<svg viewBox="0 0 30 44"><circle cx="15" cy="7" r="6" fill="#fff"/><path d="M15 14c-6 0-9 4-9 10l2 2 1 16h12l1-16 2-2c0-6-3-10-9-10z" fill="#fff"/></svg>';
+const CAMS = [
+  { id:"dorm", cam:"CAM-01", label:"宿舍" }, { id:"canteen", cam:"CAM-02", label:"餐廳" }, { id:"training", cam:"CAM-03", label:"訓練場" },
+  { id:"shop", cam:"CAM-04", label:"商店" }, { id:"portal", cam:"CAM-05", label:"傳送門" }, { id:"ext", cam:"CAM-06", label:"外勤：猛鬼宿舍", ext:2 },
+];
+const sel = new Set(); let pick = 2; let focus = null;
+
+// 雜訊：先算好 6 張，之後輪播
+const NOISE = Array.from({length:6}, () => { const c = document.createElement("canvas"); c.width = 160; c.height = 120; const x = c.getContext("2d"); const d = x.createImageData(160,120); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random()*255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; } x.putImageData(d,0,0); return c; });
+
+$("wall").innerHTML = CAMS.map((c) => `<div class="feed ${c.ext?"ext":""}" id="f-${c.id}" style="--tint:${c.ext?TINT[1]:"var(--ph)"}"><canvas class="room"></canvas><canvas class="noise" width="160" height="120"></canvas><div class="lab"><b>${c.cam}</b> ${esc(c.label)}</div><span class="rec">REC</span><span class="ts">D47 02:47:12</span><div class="lostmsg">訊號中斷</div></div>`).join("");
+
+// 房間線稿（透視地板＋家具輪廓），只在尺寸改變時重畫
+function drawRoom(cv, id){
+  const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio; const g = cv.getContext("2d");
+  const ext = id === "ext";
+  const tint = ext ? "rgba(141,255,154," : "rgba(214,232,220,";
+  g.fillStyle = ext ? "#07120a" : "#0c0f0d"; g.fillRect(0,0,W,H);
+  const hy = H*.36; g.lineWidth = devicePixelRatio;
+  g.strokeStyle = tint+".18)";
+  for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(W/2 + i*W*.05, hy); g.lineTo(W/2 + i*W*.32, H); g.stroke(); }
+  for (let j = 1; j < 7; j++) { const y = hy + (H-hy) * (j/7)**1.6; g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
+  g.strokeStyle = tint+".45)"; g.beginPath(); g.moveTo(0,hy); g.lineTo(W,hy); g.stroke();
+  // 天花板燈：一圈柔光
+  const lamp = g.createRadialGradient(W*.5, H*.05, 0, W*.5, H*.05, W*.55); lamp.addColorStop(0, tint+".22)"); lamp.addColorStop(1, "transparent"); g.fillStyle = lamp; g.fillRect(0,0,W,H);
+  g.strokeStyle = tint+".55)"; g.lineWidth = 1.4*devicePixelRatio;
+  const box = (x,y,w,h) => g.strokeRect(x*W, y*H, w*W, h*H);
+  if (id==="dorm") { for (let k=0;k<4;k++) box(.08+k*.22,.46,.16,.12); box(.8,.2,.12,.26); }
+  if (id==="canteen") { box(.1,.24,.5,.12); box(.18,.62,.24,.12); box(.56,.62,.24,.12); }
+  if (id==="training") { g.beginPath(); g.arc(W*.5,H*.2,H*.08,0,7); g.stroke(); box(.12,.5,.3,.08); box(.62,.42,.08,.26); }
+  if (id==="shop") { box(.08,.22,.3,.3); box(.62,.22,.3,.3); box(.3,.62,.4,.1); }
+  if (id==="portal") { for (let r=0;r<3;r++){ g.beginPath(); g.ellipse(W*.5,H*.62,W*(.28-r*.07),H*(.12-r*.03),0,0,7); g.stroke(); } }
+  if (ext) { g.strokeStyle = tint+".5)"; for (let k=0;k<5;k++){ box(.06+k*.18,.18,.12,.4); } g.fillStyle = tint+".08)"; g.fillRect(0,0,W,H); }
+}
+const ro = new ResizeObserver((es) => es.forEach(e => drawRoom(e.target, e.target.parentElement.id.slice(2))));
+document.querySelectorAll("canvas.room").forEach(c => ro.observe(c));
+
+let frame = 0, lite = false, last = 0;
+const noiseCtx = [...document.querySelectorAll("canvas.noise")].map(c => c.getContext("2d"));
+function tick(t){
+  if (!lite && t - last > 83) { last = t; frame++; noiseCtx.forEach((g, i) => g.drawImage(NOISE[(frame + i) % 6], 0, 0)); }
+  requestAnimationFrame(tick);
+}
+noiseCtx.forEach((g,i)=>g.drawImage(NOISE[i],0,0));
+if (!REDUCED) requestAnimationFrame(tick);
+
+// 小人（白色熱成像剪影）
+const where = {};
+function place(c, k){
+  const feed = $("f-" + c.room); const n = (where[c.room] = (where[c.room] ?? -1) + 1);
+  return { feed, x: 22 + (n % 3) * 26 + (Math.random()*6-3), y: 70 + Math.floor(n/3) * 14 };
+}
+const figs = CREW.map((c, i) => {
+  const p = place(c); const b = document.createElement("button");
+  b.className = "fig" + (c.hurt ? " hurt" : ""); b.innerHTML = `<span class="id">${esc(c.name)}</span>${FIG}`;
+  b.setAttribute("aria-label", `${c.name}，${c.st}`);
+  b.style.left = p.x + "%"; b.style.top = p.y + "%"; b.onclick = () => toggle(i);
+  p.feed.appendChild(b); return b;
+});
+// 外勤畫面裡的三個人
+["ext1","ext2","ext3"].forEach((n, k) => { const b = document.createElement("div"); b.className = "fig"; b.innerHTML = FIG; b.style.left = (30 + k*18) + "%"; b.style.top = "78%"; b.style.opacity = .85; $("f-ext").appendChild(b); });
+// 小人慢慢走動
+if (!REDUCED) setInterval(() => { if (lite) return; figs.forEach((f) => { if (Math.random() < .35) { f.style.left = (15 + Math.random()*70) + "%"; } }); }, 2600);
+
+function renderDossier(){
+  $("dossier").innerHTML = CREW.map((c,i)=>`<button class="dos ${sel.has(i)?"sel":""}" style="--rc:${RANK_C[c.rank]}" data-i="${i}"><div class="h"><span>${esc(c.name)}</span><i>${c.rank}</i></div><div class="m"><span>${esc(ROOMS.find(r=>r.id===c.room).label)}・${esc(c.st)}</span><span>${c.pow}</span></div><div class="meter" title="理智 ${c.san}" style="color:${c.san<30?"var(--red)":"var(--ph)"}"><i style="width:${c.san}%"></i></div></button>`).join("");
+}
+$("dossier").onclick = (e) => { const b = e.target.closest(".dos"); if (b) toggle(+b.dataset.i); };
+function toggle(i){
+  sel.has(i) ? sel.delete(i) : sel.size < 4 && sel.add(i);
+  figs.forEach((f,j)=>f.classList.toggle("sel", sel.has(j)));
+  // 點到誰，那台監視器就放大：眼睛跟著操作走
+  const room = sel.has(i) ? CREW[i].room : null;
+  document.querySelectorAll(".feed").forEach(f => f.classList.toggle("focus", room && f.id === "f-" + room));
+  renderDossier(); info();
+}
+function info(){
+  const w = WORLDS[pick]; const names = [...sel].map(i=>CREW[i].name).join("、");
+  $("selinfo").innerHTML = sel.size ? `已鎖定 <b>${esc(names)}</b>（${sel.size}/4）→ 外勤檔案〔<b>${esc(w.name)}</b>〕` : "點監視器裡的人影，或點上面的人事檔案。";
+  $("go").disabled = !sel.size;
+}
+$("go").onclick = () => {
+  const w = WORLDS[pick]; const team = [...sel];
+  team.forEach(i => { figs[i].style.opacity = 0; });
+  const ext = $("f-ext"); ext.style.setProperty("--tint", TINT[w.ch]); ext.querySelector(".lab").innerHTML = `<b>CAM-06</b> 外勤：${esc(w.name)}`;
+  ext.classList.add("lost"); setTimeout(() => ext.classList.remove("lost"), 1400);
+  addLog("runStart", `${team.map(i=>CREW[i].name).join("、")} 進入〔${w.name}〕。CAM-06 切換訊號。`);
+  sel.clear(); figs.forEach(f=>f.classList.remove("sel")); document.querySelectorAll(".feed.focus").forEach(f=>f.classList.remove("focus")); renderDossier(); info();
+};
+
+// 外勤檔案
+const fileCard = (w, locked) => `<button class="file ${w.boss?"boss":""} ${locked?"lock":""} ${w.id===pick?"pick":""}" style="--tint:${TINT[w.ch]}" data-w="${w.id}" ${locked?"disabled":""}><span class="code">C${w.ch}-${w.boss?"X":String((w.id%6)+1).padStart(2,"0")}</span>${motifSvg(w.motif)}<b>${esc(w.short)}</b><small>${esc(w.name)}</small><span class="risk">${[1,2,3,4,5].map(r=>`<i class="${r<=w.ch?"on":""}"></i>`).join("")}</span></button>`;
+$("files").innerHTML = WORLDS.slice(0,9).map(w=>fileCard(w, w.ch>1)).join("");
+$("files").onclick = (e) => { const c = e.target.closest(".file"); if (!c || c.disabled) return; pick = +c.dataset.w; document.querySelectorAll(".file").forEach(x=>x.classList.toggle("pick", x===c)); info(); };
+$("grid30").innerHTML = [1,2,3,4,5].map(ch => `<div class="chrow">${CH_NAMES[ch]}・危險度 ${ch}</div>` + WORLDS.filter(w=>w.ch===ch).map(w=>fileCard(w,false)).join("")).join("");
+
+// 值班紀錄
+const TABS = ["全部","死亡","結算","受傷","關係","招募"];
+const MAP = { 死亡:["death"], 結算:["runEnd"], 受傷:["roomFail","injury"], 關係:["relation","drama","social"], 招募:["gacha"] };
+let tab = "全部";
+$("tabs").innerHTML = TABS.map(t=>`<button class="${t===tab?"on":""}">${t}</button>`).join("");
+$("tabs").onclick = (e) => { if (e.target.tagName!=="BUTTON") return; tab = e.target.textContent; [...$("tabs").children].forEach(b=>b.classList.toggle("on",b.textContent===tab)); renderLog(); };
+const entries = LOG.map(([k,t],i)=>({k,t,time:`02:${String(10+i*3).padStart(2,"0")}`}));
+const line = (e) => `<li class="kc-${e.k} ${e.k==="death"?"death":""}"><span class="t">${e.time}</span><span class="k">[${LOG_LABEL[e.k]}]</span>${esc(e.t)}</li>`;
+function renderLog(){ $("tlog").innerHTML = entries.filter(e=>tab==="全部"||MAP[tab].includes(e.k)).map(line).join(""); $("tlog").scrollTop = 1e6; $("tcount").textContent = `共 ${entries.length} 筆`; }
+function addLog(k, t){
+  const e = { k, t, time:"02:" + String(47 + entries.length % 12).padStart(2,"0") }; entries.push(e);
+  if (!(tab==="全部"||MAP[tab].includes(k))) return;
+  const li = document.createElement("li"); li.className = `kc-${k} typing`; li.innerHTML = `<span class="t">${e.time}</span><span class="k">[${LOG_LABEL[k]}]</span><span class="tx"></span>`;
+  $("tlog").appendChild(li); const tx = li.querySelector(".tx"); let n = 0;
+  const step = () => { tx.textContent = t.slice(0, ++n); $("tlog").scrollTop = 1e6; if (n < t.length && !lite) setTimeout(step, 28); else { tx.textContent = t; li.classList.remove("typing"); } };
+  step(); $("tcount").textContent = `共 ${entries.length} 筆`;
+}
+renderLog();
+const amb = [["roomPass","CAM-06：午夜走廊，小隊停步、不回頭。"],["social","CAM-02：陳默把最後一碗湯推給葉知秋。"],["roomFail","CAM-06：公共浴室的鏡子起霧了，有人被拉了一下。"]];
+let ai = 0; if (!REDUCED) setInterval(() => addLog(...amb[ai++ % amb.length]), 6500);
+
+// 時鐘
+let mins = 2*60+47; setInterval(() => { mins++; $("clock").textContent = `${String(Math.floor(mins/60)%24).padStart(2,"0")}:${String(mins%60).padStart(2,"0")}`; }, 1000);
+
+// 彈窗
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("on"));
+document.querySelectorAll(".modal").forEach(m => m.onclick = (e) => { if (e.target === m) m.classList.remove("on"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal.on").forEach(m=>m.classList.remove("on")); });
+$("openAll").onclick = () => $("mAll").classList.add("on");
+let ri = 0, rt = null;
+const rg = $("rnoise").getContext("2d");
+$("openGacha").onclick = () => { $("rfeed").classList.remove("on"); $("rinfo").textContent = ""; $("mGacha").classList.add("on"); clearInterval(rt); let k = 0; rt = setInterval(() => rg.drawImage(NOISE[k++ % 6], 0, 0), 70); };
+$("rfeed").onclick = () => {
+  const f = $("rfeed");
+  if (f.classList.contains("on")) { f.classList.remove("on"); $("rinfo").textContent = ""; ri++; return; }
+  const r = RECRUITS[ri % RECRUITS.length];
+  $("who").innerHTML = FIG; $("stampr").textContent = r.rank; $("stampr").style.color = $("stampr").style.borderColor = r.rank==="S" ? "var(--red)" : "var(--ph)";
+  f.classList.add("on");
+  setTimeout(() => $("rinfo").innerHTML = `收容編號 Z-${1200+ri}・<b>${esc(r.name)}</b>・${esc(r.tag)}<br>${esc(r.line)}`, 1500);
+};
+
+fpsMeter($("fps"));
+$("lite").onchange = (e) => { lite = e.target.checked; };
+renderDossier(); info();
+toggle(0); toggle(4);
+}
+</script>
+</body>
+</html>
