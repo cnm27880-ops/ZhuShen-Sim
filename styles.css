@@ -104,7 +104,7 @@ main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px 18px; }
 .dungeon-back small { opacity: 0.75; }
 .follow-btn { cursor: pointer; opacity: 0.35; font-size: 13px; }
 .follow-btn:hover, .follow-btn.on { opacity: 1; }
-.mini.followed .mini-head, .mini.followed .mini-body { border-color: var(--accent); }
+.mini.followed .fb, .mini.followed .fo { stroke: var(--accent); }
 @media (max-width: 700px) { #run-list { width: 150px; } #dungeon-view { padding-right: 170px; } }
 
 /* 主神空間的天空：暖色雲海，頂端是主神的光 */
@@ -248,31 +248,27 @@ button.room:focus-visible .room-label { outline: 3px solid #e8a000; }
 /* 操作列：舞台上有建築可點時，同功能的按鈕收起來 */
 #actions:not(.no-scene) .scene-btn { display: none; }
 
-/* ── 迷你小人：無面、圓頭、斗篷身體 ── */
+/* ── 迷你小人：貼紙風豆形（圖形在 src/ui/figure.js） ── */
 .mini {
-  position: absolute; width: 48px; margin-left: -24px; margin-top: -40px;
+  position: absolute; width: 50px; margin-left: -25px; margin-top: -44px;
   display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 2;
   transition: left calc(1.6s / var(--speed, 1)) ease-in-out, top calc(1.6s / var(--speed, 1)) ease-in-out;
 }
-.mini-emoji { height: 20px; font-size: 15px; line-height: 20px; animation: float 2.4s ease-in-out infinite; }
-.mini-figure { display: flex; flex-direction: column; align-items: center; animation: bob 2.4s ease-in-out infinite; }
-.mini-head {
-  width: 17px; height: 17px; border-radius: 50%; z-index: 1;
-  background: radial-gradient(circle at 35% 30%, #ffffff, #e9ecf3 70%); border: 1.5px solid #a3aabb;
-}
-.mini-body {
-  width: 18px; height: 24px; margin-top: -3px;
-  border-radius: 45% 45% 22% 22% / 75% 75% 12% 12%;
-  background: linear-gradient(180deg, #ffffff, #e3e7f0); border: 1.5px solid #a3aabb;
-}
-.mini-shadow { width: 22px; height: 6px; margin-top: -3px; border-radius: 50%; background: rgba(31, 36, 48, 0.14); }
+.mini-emoji { position: relative; width: 100%; height: 18px; z-index: 1; animation: float 2.4s ease-in-out infinite; }
+.cloud { position: absolute; left: calc(50% + 3px); bottom: -4px; width: 28px; height: 29px; }
+.cloud-act { width: 22px; height: 23px; opacity: 0.85; }
+.mini-figure { margin-top: -8px; animation: bob 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.mini-svg { display: block; width: 50px; height: 57px; overflow: visible; }
+.mini-shadow { width: 24px; height: 6px; margin-top: -5px; border-radius: 50%; background: rgba(31, 36, 48, 0.18); }
+.mini-figure, .mini-shadow { flex: none; }
 .mini-name {
   margin-top: 2px; padding: 0 5px; font-size: 10px; white-space: nowrap; color: #5c6373;
   background: rgba(255, 255, 255, 0.85); border-radius: 6px;
 }
-.mini:hover .mini-head, .mini:hover .mini-body { border-color: var(--accent); }
+.mini:hover .fb, .mini:hover .fo { stroke: var(--accent); }
 .mini:hover .mini-name { color: var(--accent); }
-.mini.injured .mini-head, .mini.injured .mini-body { background: #ffe3e3; border-color: #f08a8a; }
+.mini.injured .fb { fill: #ffd9d9; }
+.mini.injured .fa { stroke: #ffd9d9; }
 .mini.injured .mini-figure { animation: none; transform: rotate(-8deg); }
 
 /* ── 副本路線圖 ── */
@@ -316,7 +312,7 @@ button.room:focus-visible .room-label { outline: 3px solid #e8a000; }
 .route-node-label { position: absolute; top: 38px; width: 96px; text-align: center; font-size: 11px; font-weight: 400; color: rgba(255, 255, 255, 0.7); }
 .route.dense .route-node-label { display: none; } /* 房間超過 6 間（第 2 章起）：名字會擠在一起，改成滑鼠移到節點上看 */
 .route-party { position: absolute; top: 60%; display: flex; gap: 0; transform: translate(-50%, -112%); transition: left calc(1.2s / var(--speed, 1)) ease-in-out; }
-.route-party .mini { position: static; margin: 0; width: 38px; cursor: default; }
+.route-party .mini { position: static; margin: 0; width: 44px; cursor: default; }
 .route-party .mini-name { color: #e9ecf3; background: rgba(0, 0, 0, 0.35); }
 .route-party .mini-shadow { background: rgba(0, 0, 0, 0.4); }
 .dungeon-status { font-size: 12px; opacity: 0.8; padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); align-self: flex-start; }
@@ -562,18 +558,7 @@ table.stats td:first-child { color: var(--muted); width: 34%; }
 @media (max-width: 560px) { .bio-grid { grid-template-columns: repeat(2, 1fr); } }
 @keyframes spin2 { to { transform: rotate(360deg); } }
 
-/* ── 小人頭頂持續狀態泡泡（CSS 圖形）＋活動姿勢（優先 3／9） ── */
-.mini-emoji { display: flex; align-items: center; justify-content: center; }
-.bub { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #fff; border: 1.5px solid #1f2430; font-size: 10px; font-weight: 700; line-height: 1; position: relative; }
-.bub-act { border-color: #c4c8d2; color: #5b6270; }
-.bub-heart { width: 20px; background: #fff; border-color: #e64980; }
-.bub-heart::before, .bub-heart::after { content: ""; position: absolute; width: 5px; height: 8px; background: #e64980; border-radius: 5px 5px 0 0; top: 3px; }
-.bub-heart::before { left: 4px; transform: rotate(-45deg); transform-origin: 100% 100%; }
-.bub-heart::after { left: 9px; transform: rotate(45deg); transform-origin: 0 100%; }
-.bub-anger { background: #dc2626; border-color: #dc2626; color: #fff; }
-.bub-bandage { width: 20px; background: #f7f7f5; border-color: #dc2626; }
-.bub-bandage::before { content: ""; width: 10px; height: 3px; background: #dc2626; border-radius: 1px; }
-.bub-bandage::after { content: ""; position: absolute; width: 3px; height: 10px; background: #dc2626; border-radius: 1px; }
+/* ── 小人活動姿勢 ── */
 .mini[data-act="dorm"] .mini-figure { animation: none; transform: rotate(78deg) translateY(2px); }
 .mini[data-act="training"] .mini-figure { animation-duration: 0.7s; }
 .mini[data-act="canteen"] .mini-figure { animation-duration: 1.2s; }

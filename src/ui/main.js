@@ -79,6 +79,7 @@ import { pairSummary, moodOf, partyRelationBonus } from "../engine/relations.js"
 import { parentNames } from "../engine/children.js";
 import { squadUnlocked, captainOf, styleOf, candidateStyle, replacePreview, checkReplace, appointCaptain, replaceCaptain, squadMembers } from "../engine/squad.js";
 import { bestowHeirloom, heirloomHeirs, speedUpPod, speedUpCost, rogueDungeon } from "../engine/lineage.js";
+import { figureSvg, cloudSvg, lookOf } from "./figure.js";
 import { SQUAD_STYLES, TAG_STYLE } from "../data/squadStyles.js";
 import { LEVEL_LABELS, STATUS_LABELS } from "../data/relations.js";
 
@@ -227,7 +228,7 @@ function render() {
   watchEmoji(); // 第一次全掃一遍，之後只處理新插入／變動的節點（不再每 tick 走遍 7 個區塊的全部文字）
 }
 
-/** DESIGN.md：不用 emoji 當裝飾。畫面文字統一在這裡濾掉（小人頭頂泡泡是 CSS 圖形，不受影響；副本路線圖保留原樣） */
+/** DESIGN.md：不用 emoji 當裝飾。畫面文字統一在這裡濾掉（小人頭上的漫畫雲是 SVG 圖形，不受影響；副本路線圖保留原樣） */
 const EMOJI_RE = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu;
 const EMOJI_TEST = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/u; // 判斷用（不帶 g，避免 lastIndex 跳過節點）
 /** 單一文字節點去 emoji（含 data-keep-emoji 保留區判斷）；沒有 emoji 就什麼都不做，所以重複呼叫很便宜 */
@@ -335,23 +336,27 @@ function renderTopbar() {
   $("btn-inventory").textContent = `物資${stockTotal ? ` (${stockTotal})` : ""}`;
 }
 
-function miniHtml(s, emoji) {
-  return `<span class="mini-emoji">${emoji}</span>
-    <div class="mini-figure"><div class="mini-head"></div><div class="mini-body"></div></div>
+function miniHtml(s, cloud) {
+  return `<span class="mini-emoji">${cloud}</span>
+    <div class="mini-figure">${figureSvg(lookOf(s))}</div>
     <div class="mini-shadow"></div><span class="mini-name">${s.name}</span>`;
 }
 
-const ROOM_ACT = { dorm: "睡", canteen: "吃", training: "練", shop: "逛", portal: "候" };
-/** 小人頭頂的持續狀態泡泡：催熟 > 受傷 > 鎖定 > 戀愛 > 怒氣 > 該房間的活動 */
-function bubbleOf(s, mood, room) {
-  if (s.location === "pod") return { key: "pod", html: `<span class="bub bub-txt">育</span>` };
-  if (s.injury > 0) return { key: "injury", html: `<span class="bub bub-bandage"></span>` };
-  if (s.locked) return { key: "lock", html: `<span class="bub bub-txt">鎖</span>` };
-  if (mood === "love") return { key: "love", html: `<span class="bub bub-heart"></span>` };
-  if (mood === "anger") return { key: "anger", html: `<span class="bub bub-anger">怒</span>` };
-  const t = ROOM_ACT[room] ?? "";
-  return { key: `act-${room}`, html: t ? `<span class="bub bub-txt bub-act">${t}</span>` : "" };
+const ROOM_EMOTE = { dorm: "sleep", canteen: "eat", training: "train", shop: "shop", portal: "wait" };
+/** 小人頭頂的漫畫雲：催熟 > 受傷 > 鎖定 > 快崩潰 > 怨氣 > 心情 > 戀愛 > 怒氣 > 該房間的活動 */
+function emoteOf(s, mood, room) {
+  if (s.location === "pod") return "pod";
+  if (s.injury > 0) return "injury";
+  if (s.locked) return "lock";
+  if (s.stats.sanity < CONFIG.sanity.tiers[1].min) return "sweat";
+  if ((s.grudge ?? 0) >= CONFIG.tension.warnAt) return "anger";
+  if (s.mood?.kind === "upset") return "upset";
+  if (s.mood?.kind === "happy") return "happy";
+  if (mood) return mood; // love／anger
+  return ROOM_EMOTE[room] ?? null;
 }
+/** 房間活動的雲畫小一點，讓真正的情緒比較顯眼 */
+const emoteHtml = (key) => cloudSvg(key, Object.values(ROOM_EMOTE).includes(key));
 
 /** 劇情事件發生時，在牽涉到的小人身上跳出提示（用名字比對事件文字） */
 const POP_LABELS = { death: "死亡", relation: "感情／恩怨", scheme: "陰謀", drama: "狗血", injurySevere: "重傷", lowSanity: "崩潰", clash: "內鬥", sanityCrash: "暴走", birth: "新生命" };
@@ -451,11 +456,11 @@ function renderDungeonView(run) {
   view.querySelector(".route-progress").style.width = `${10 + frac * 80}%`;
   view.querySelector(".route-party").style.left = `${10 + frac * 80}%`;
 
-  const partyKey = party.map((s) => `${s.id}:${s.injury}:${s.id === state.settings.followId ? 1 : 0}`).join(",");
+  const partyKey = party.map((s) => `${s.id}:${s.injury}:${JSON.stringify(lookOf(s))}`).join(",");
   if (view.dataset.party !== partyKey) {
     view.dataset.party = partyKey;
     view.querySelector(".route-party").innerHTML = party
-      .map((s) => `<div class="mini">${miniHtml(s, s.id === state.settings.followId ? "👁️" : s.injury > 0 ? "🩹" : "🔦")}</div>`)
+      .map((s) => `<div class="mini${s.injury > 0 ? " injured" : ""}">${miniHtml(s, s.injury > 0 ? cloudSvg("injury") : "")}</div>`)
       .join("");
   }
 
@@ -524,10 +529,16 @@ function renderSpace() {
       mini.el.style.top = `${spot.y}%`;
     }
     const mood = moodOf(state, s); // 有戀人 love、在家有仇人 anger
-    const bub = bubbleOf(s, mood, mini.room);
-    if (mini.bub !== bub.key) {
-      mini.bub = bub.key;
-      mini.el.querySelector(".mini-emoji").innerHTML = bub.html;
+    const emote = emoteOf(s, mood, mini.room);
+    if (mini.emote !== emote) {
+      mini.emote = emote;
+      mini.el.querySelector(".mini-emoji").innerHTML = emoteHtml(emote);
+    }
+    const look = lookOf(s); // 換裝備就換配件
+    const lookKey = JSON.stringify(look);
+    if (mini.lookKey !== lookKey) {
+      mini.lookKey = lookKey;
+      mini.el.querySelector(".mini-figure").innerHTML = figureSvg(look);
     }
     mini.el.dataset.act = s.injury > 0 || s.location === "pod" ? "" : mini.room; // 活動姿勢：宿舍睡、訓練場練（見 styles.css）
     mini.el.classList.toggle("injured", s.injury > 0);
