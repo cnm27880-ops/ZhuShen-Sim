@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 D：主神系統</title>
+<meta name="claude:search" content="主神空間打工日記的美術探索預覽，方向 D「主神系統」。冷白色的系統介面：無限延伸的透視網格、懸浮的主神核心、全像投影的房間平台、白色人形、任務編號與系統提示。用 PixiJS（WebGL）畫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--ink:#0f1a22;--ink2:#566874;--line:#9fb2bd;--sys:#0d9fb3;--sysd:#08707f;--warn:#d89a00;--red:#c8302a;--glass:rgba(246,249,251,.78);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(#f5f8fa,#dde5ea);color:var(--ink);font:14px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+.en{font-family:"Chakra Petch","Noto Sans TC",sans-serif;letter-spacing:.06em}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--sys);outline-offset:2px}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+.fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px}
+.fallback.on{display:grid}
+/* 切角面板 */
+.ch{--c:12px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line)}
+.ui{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ui>*{pointer-events:auto}
+.top{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;padding:14px 22px}
+.brand{display:flex;flex-direction:column;justify-content:center;padding:6px 16px 6px 12px;border-left:4px solid var(--ink)}
+.brand b{font-size:20px;font-weight:900;letter-spacing:.14em}
+.brand small{font-size:11px;color:var(--ink2)}
+.brand small i{font-style:normal;color:var(--sys)}
+.read{display:flex;gap:0}
+.read div{padding:6px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.read span{font-size:11px;color:var(--ink2)}
+.read b{font-family:"Chakra Petch";font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.read b em{font-style:normal;font-size:12px;color:var(--ink2);margin-left:2px}
+.speed{display:flex;align-items:center;gap:0;border:1px solid var(--line);align-self:center}
+.speed button{background:none;border:0;padding:6px 10px;min-height:34px;font-family:"Chakra Petch";color:var(--ink2)}
+.speed button.on{background:var(--ink);color:#e9f6f8}
+.btn{background:#fff;border:1px solid var(--ink);padding:8px 18px;min-height:40px;font-weight:700;letter-spacing:.08em;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);transition:background .15s,color .15s}
+.btn:hover{background:var(--ink);color:#fff}
+.btn.sys{background:var(--sys);border-color:var(--sys);color:#fff}
+.btn.sys:hover{background:var(--sysd)}
+.btn.sys:disabled{background:#b8c6cd;border-color:#b8c6cd;cursor:not-allowed}
+.btn.ghost{border-color:var(--line);color:var(--ink2);font-weight:500}
+.ml{margin-left:auto}
+.top .btn{align-self:center}
+
+.mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,390px);min-height:0;padding:0 22px 8px}
+@media(max-width:860px){.mid{grid-template-columns:minmax(0,1fr)}.logp{display:none!important}}
+.logp{display:flex;flex-direction:column;min-height:0;padding:12px 0 0}
+.logp .hd{display:flex;align-items:center;gap:8px;padding:0 14px 8px;border-bottom:1px solid var(--line)}
+.logp h2{margin:0;font-size:15px;font-weight:900;letter-spacing:.12em}
+.logp .live{font-family:"Chakra Petch";font-size:11px;color:var(--sys)}
+.logp .live::before{content:"";display:inline-block;width:7px;height:7px;background:var(--sys);margin-right:5px;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.filt{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px 6px}
+.filt button{background:none;border:1px solid transparent;padding:2px 8px;font-size:12px;color:var(--ink2)}
+.filt button.on{border-color:var(--ink);color:var(--ink)}
+.lines{list-style:none;margin:0;padding:0 14px 10px;overflow-y:auto;flex:1;scrollbar-width:thin}
+.lines li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 8px;padding:7px 0;border-bottom:1px dashed #c9d5dc;font-size:14.5px;line-height:1.55}
+.lines time{font-family:"JetBrains Mono";font-size:11.5px;color:var(--ink2);padding-top:2px}
+.lines code{font-family:"JetBrains Mono";font-size:11px;padding:1px 5px;border:1px solid currentColor;height:fit-content;margin-top:1px;color:var(--ink2)}
+.lines li.new{animation:flash 1.4s ease-out}
+@keyframes flash{0%{background:rgba(13,159,179,.22)}100%{background:transparent}}
+.k-death code,.k-death{color:var(--red)} .k-death p{font-weight:700}
+.k-runEnd code{color:var(--sysd)} .k-gacha code{color:var(--warn)} .k-injury code,.k-roomFail code{color:#b8621b}
+.lines p{margin:0}
+
+.bottom{padding:0 22px 16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:8px}
+.bar .lab{font-size:12px;color:var(--ink2);letter-spacing:.1em}
+.team{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.team span{border:1px solid var(--ink);padding:2px 10px;font-weight:700;background:#fff}
+.team span::before{content:"#";font-family:"JetBrains Mono";color:var(--sys);margin-right:3px;font-weight:400}
+.team em{font-style:normal;font-family:"Chakra Petch";color:var(--sysd)}
+.missions{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+.mc{flex:0 0 176px;text-align:left;padding:10px 12px 10px;--c:10px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 10px;align-items:center;transition:transform .15s}
+.mc:hover{transform:translateY(-3px)}
+.mc .hx{grid-row:1/3;width:40px;height:44px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ink);color:#e8fbfd}
+.mc .hx svg{width:22px;height:22px}
+.mc code{font-family:"JetBrains Mono";font-size:11px;color:var(--ink2)}
+.mc b{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .hz{grid-column:1/-1;display:flex;gap:2px;margin-top:6px}
+.mc .hz i{flex:1;height:4px;background:#cfd9df}
+.mc .hz i.on{background:var(--ink)}
+.mc.boss .hx{background:var(--red)}
+.mc.boss .hz i.on{background:var(--red)}
+.mc .tag{grid-column:1/-1;font-size:11px;color:var(--ink2);display:flex;justify-content:space-between}
+.mc.boss .tag b{color:var(--red);font-size:11px}
+.mc.pick{border-color:var(--sys);background:rgba(232,250,252,.92);box-shadow:inset 0 0 0 1px var(--sys)}
+.mc.pick .hx{background:var(--sys)}
+.mc.lock{opacity:.42}
+.mc.lock .hx{background:#9aaab3}
+
+.toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-12px);opacity:0;padding:10px 22px;--c:10px;background:rgba(15,26,34,.9);color:#e9f8fa;border:0;transition:opacity .3s,transform .3s;z-index:15;font-weight:700;letter-spacing:.08em;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast i{font-style:normal;color:#56d8e9;margin-right:6px}
+
+.tag3d{position:fixed;z-index:5;pointer-events:none;display:none;transform:translate(14px,-100%);padding:6px 10px;--c:8px;font-size:12.5px;white-space:nowrap}
+.tag3d b{font-size:14px}
+.tag3d code{font-family:"JetBrains Mono";font-size:11px;color:var(--sysd)}
+
+.perf{position:fixed;left:22px;bottom:178px;max-width:330px;padding:8px 12px;font-size:12.5px;z-index:4}
+.perf summary{cursor:pointer;font-weight:700}
+.perf p{margin:.45em 0}
+.perf label{display:flex;gap:6px;align-items:center}
+.note{font-size:12px;color:var(--ink2)}
+
+.dlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(222,231,236,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;padding:16px}
+.dlg.on{display:grid}
+.dlg .box{width:min(560px,100%);--c:18px;padding:0;background:#f8fbfc;border:1px solid var(--ink);position:relative;overflow:hidden}
+.dlg .box::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,rgba(13,159,179,.05) 3px 4px);pointer-events:none}
+.dlg .bh{background:var(--ink);color:#e8fbfd;padding:10px 18px;display:flex;justify-content:space-between;font-weight:700;letter-spacing:.14em}
+.dlg .bh i{font-style:normal;font-family:"Chakra Petch";color:#56d8e9}
+.dlg .bb{padding:22px 24px 20px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 20px;align-items:center}
+.dlg .rank{grid-row:1/5;font-family:"Chakra Petch";font-weight:700;font-size:112px;line-height:1;text-align:center;color:var(--ink);border:1px solid var(--ink);padding:6px 0 10px}
+.dlg .rank.s{color:var(--warn);border-color:var(--warn)}
+.dlg .nm{font-size:30px;font-weight:900;letter-spacing:.1em}
+.dlg .kv{font-family:"JetBrains Mono";font-size:12px;color:var(--ink2)}
+.dlg .ln{font-size:16px;min-height:1.6em}
+.dlg .bf{display:flex;justify-content:flex-end;gap:8px;padding:0 24px 20px}
+.scan{animation:scan 1s ease-out}
+@keyframes scan{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+
+.modal{position:fixed;inset:0;background:rgba(15,26,34,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal.on{display:flex}
+.sheet{background:#f5f8fa;--c:16px;padding:18px 20px;max-width:min(1180px,100%);max-height:92vh;overflow:auto;position:relative}
+.sheet h3{margin:0;font-size:20px;font-weight:900;letter-spacing:.12em}
+.x{position:absolute;right:16px;top:12px}
+.grid30{display:grid;grid-template-columns:repeat(6,176px);gap:8px;margin-top:8px}
+@media(max-width:1180px){.grid30{grid-template-columns:repeat(auto-fill,176px)}}
+.grid30 .row{grid-column:1/-1;font-weight:900;letter-spacing:.12em;margin-top:8px;border-bottom:1px solid var(--line);padding-bottom:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="fallback" id="fallback"><div><b style="font-size:20px">這台裝置沒有開啟 WebGL</b><br>正式版要退回 CSS 畫法；介面仍可操作。</div></div>
+
+<div class="ui">
+  <header class="top">
+    <div class="brand"><b>主神空間</b><small class="en">ZHUSHEN SYSTEM ／ <i>ONLINE</i></small></div>
+    <div class="read ch" style="--c:8px">
+      <div><span>主神公庫</span><b>12,480<em>分</em></b></div>
+      <div><span>稅率</span><b>40<em>%</em></b></div>
+      <div><span>因果結晶</span><b>36</b></div>
+      <div><span>運行日</span><b>D47<em> 02:14</em></b></div>
+    </div>
+    <div class="speed" role="group" aria-label="速度"><button>1x</button><button class="on">2x</button><button>5x</button><button>10x</button></div>
+    <button class="btn ghost">暫停</button>
+    <button class="btn sys ml" id="openGacha">公開招募</button>
+  </header>
+
+  <div class="mid">
+    <div></div>
+    <section class="logp ch" aria-label="系統訊息">
+      <div class="hd"><h2>系統訊息</h2><span class="live">LIVE</span></div>
+      <div class="filt" id="filters"></div>
+      <ul class="lines" id="lines"></ul>
+    </section>
+  </div>
+
+  <footer class="bottom">
+    <div class="bar ch" style="--c:10px">
+      <span class="lab">派遣隊伍</span>
+      <div class="team" id="team"></div>
+      <button class="btn sys" id="go" disabled>執行派遣</button>
+      <button class="btn ghost">商店</button><button class="btn ghost">物資</button><button class="btn ghost">更多</button>
+      <button class="btn ghost ml" id="openAll">全部任務（30）</button>
+    </div>
+    <div class="missions" id="missions"></div>
+  </footer>
+</div>
+
+<details class="perf ch" id="perf" style="--c:8px">
+  <summary>效能取捨（<span id="fps">–</span>）</summary>
+  <p>PixiJS（WebGL）：透視網格、掃描光帶、核心光暈與資料粒子都在 GPU 上畫。網格和房間平台是一次畫好的向量，每格只移動掃描帶與粒子，負擔比方向 C 輕。</p>
+  <p>省電：關掉掃描光帶與粒子、解析度固定 1 倍。</p>
+  <label><input type="checkbox" id="lite"> 省電模式</label>
+  <p class="note">展示用假資料，不接真存檔。</p>
+</details>
+<div class="tag3d ch" id="pop"></div>
+<div class="toast ch" id="toast"></div>
+
+<div class="dlg" id="dlg"><div class="box ch">
+  <div class="bh"><span>公開招募・結果</span><i id="dcode">RC-047-01</i></div>
+  <div class="bb scan" id="dbody"><div class="rank" id="rrank">S</div><div class="nm" id="rname"></div><div class="kv" id="rkv"></div><div class="ln" id="rline"></div></div>
+  <div class="bf"><button class="btn" id="rnext">確認簽約</button></div>
+</div></div>
+<div class="modal" id="mAll"><div class="sheet ch"><button class="btn ghost x" data-close>關閉</button><h3>任務列表</h3><p class="note" style="margin:2px 0 0">每個任務一個編號、一個六角圖騰、一條危險度。尾王是紅色的強制任務。</p><div class="grid30" id="grid30"></div></div></div>
+
+<script>/*VENDOR:pixi.min.js*/</script>
+<script>
+{
+/*COMMON*/
+
+const $ = (id) => document.getElementById(id);
+const sel = new Set(); let pick = 2, lite = false;
+const code = (w) => `M${w.ch}-${w.boss ? "B" : String(WORLDS.filter(x=>x.ch===w.ch).indexOf(w)+1).padStart(2,"0")}`;
+const SIG = [0, 0x0d9fb3, 0xd89a00, 0x8e5bd6, 0x2f7fd8, 0xc8302a]; // 每章訊號色
+
+/* ── 任務卡 ── */
+const mcard = (w, locked) => { const lv = Math.min(10, w.ch*2 - 1 + (w.boss?1:0) + (w.id%2));
+  return `<button class="mc ch ${w.boss?"boss":""} ${w.id===pick?"pick":""} ${locked?"lock":""}" data-w="${w.id}" ${locked?"disabled":""}>
+  <span class="hx">${motifSvg(w.motif)}</span><code>${code(w)}</code><b>${esc(w.name)}</b>
+  <span class="hz" aria-label="危險度 ${lv}／10">${Array.from({length:10},(_,i)=>`<i class="${i<lv?"on":""}"></i>`).join("")}</span>
+  <span class="tag"><span>${CH_NAMES[w.ch]}</span>${w.boss?"<b>強制任務・尾王</b>":locked?"<span>權限不足</span>":"<span>可接取</span>"}</span></button>`; };
+$("missions").innerHTML = WORLDS.slice(0, 9).map(w => mcard(w, w.ch > 1)).join("");
+$("grid30").innerHTML = [1,2,3,4,5].map(ch => `<div class="row">${CH_NAMES[ch]}</div>` + WORLDS.filter(w=>w.ch===ch).map(w=>mcard(w,false)).join("")).join("");
+
+/* ── 系統訊息 ── */
+const KC = { system:"SYS", runStart:"RUN", roomPass:"PASS", roomFail:"HIT", social:"LIFE", relation:"REL", gacha:"RCT", drama:"GSP", runEnd:"CLR", injury:"MED", death:"KIA" };
+const F = ["全部","死亡","結算","受傷","關係","招募"]; const MAP = { 死亡:["death"], 結算:["runEnd"], 受傷:["roomFail","injury"], 關係:["relation","drama","social"], 招募:["gacha"] };
+let filt = "全部", clock = 2*60 + 3; const entries = LOG.map(([k,t], i)=>({ k, t, tm: clock - (LOG.length - i) }));
+const hhmm = (m) => `${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+$("filters").innerHTML = F.map(f=>`<button class="${f===filt?"on":""}">${f}</button>`).join("");
+$("filters").onclick = (e) => { if (e.target.tagName!=="BUTTON") return; filt = e.target.textContent; [...$("filters").children].forEach(b=>b.classList.toggle("on",b.textContent===filt)); render(); };
+const li = (e, n) => `<li class="k-${e.k} ${n?"new":""}"><time>D47 ${hhmm(e.tm)}</time><code>${KC[e.k]}</code><p>${esc(e.t)}</p></li>`;
+const ok = (k) => filt==="全部" || MAP[filt].includes(k);
+function render(){ $("lines").innerHTML = entries.filter(e=>ok(e.k)).map(e=>li(e)).join(""); $("lines").scrollTop = 1e6; }
+function addLog(k, t){ const e = { k, t, tm: ++clock }; entries.push(e); if (ok(k)) { $("lines").insertAdjacentHTML("beforeend", li(e, true)); $("lines").scrollTop = 1e6; } }
+render();
+let tt; function toast(msg){ $("toast").innerHTML = `<i>【主神提示】</i>${esc(msg)}`; $("toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(()=>$("toast").classList.remove("on"), 2600); }
+
+/* ── 舞台 ── */
+const VP = { x: 800, y: 300 };
+const PLAT = [ // 房間平台中心（地面座標）
+  { id:"dorm", x:470, y:470, w:250, info:"休息中 2" },
+  { id:"canteen", x:1110, y:462, w:240, info:"用餐 2" },
+  { id:"training", x:380, y:700, w:290, info:"訓練 2" },
+  { id:"shop", x:780, y:730, w:250, info:"逛街 1" },
+  { id:"portal", x:1190, y:700, w:300, info:"待命 1" },
+];
+let app; const pawns = [], TEX = {};
+const tex = (size, stops) => { const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); const gr = g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2); stops.forEach(([o,col])=>gr.addColorStop(o,col)); g.fillStyle = gr; g.fillRect(0,0,size,size); return PIXI.Texture.from(c); };
+const band = () => { const c = document.createElement("canvas"); c.width = 4; c.height = 128; const g = c.getContext("2d"); const gr = g.createLinearGradient(0,0,0,128); gr.addColorStop(0,"rgba(13,159,179,0)"); gr.addColorStop(.85,"rgba(13,159,179,.35)"); gr.addColorStop(1,"rgba(170,245,255,.9)"); g.fillStyle = gr; g.fillRect(0,0,4,128); return PIXI.Texture.from(c); };
+
+async function boot(){
+  try { app = new PIXI.Application(); await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, preference: "webgl" }); }
+  catch (e) { $("fallback").classList.add("on"); return; }
+  $("stage").appendChild(app.canvas);
+  await Promise.race([document.fonts.load('600 16px "Chakra Petch"'), new Promise(r=>setTimeout(r, 2500))]);
+  TEX.glow = tex(256, [[0,"rgba(255,255,255,1)"],[.3,"rgba(200,240,248,.6)"],[1,"rgba(180,230,240,0)"]]);
+  TEX.core = tex(256, [[0,"#ffffff"],[.55,"#f4fbfd"],[.68,"#c7e6ee"],[.7,"rgba(199,230,238,0)"],[1,"rgba(0,0,0,0)"]]);
+  TEX.band = band();
+
+  const world = new PIXI.Container(); app.stage.addChild(world);
+  const floor = new PIXI.Container(), mid = new PIXI.Container(), fx = new PIXI.Container(); world.addChild(floor, mid, fx);
+
+  // 地平線霧
+  const haze = new PIXI.Graphics().rect(-2000, VP.y - 50, 5600, 90).fill({ color:0xffffff, alpha:.5 }); floor.addChild(haze);
+  // 透視網格
+  const grid = new PIXI.Graphics(); floor.addChild(grid);
+  for (let i = -60; i <= 60; i++) { const xb = VP.x + i*120; grid.moveTo(VP.x + (xb-VP.x)*.02, VP.y + 2).lineTo(xb, 1400).stroke({ width: i % 5 ? 1 : 1.6, color: 0x7f94a1, alpha: i % 5 ? .22 : .38 }); }
+  for (let k = 1; k <= 34; k++) { const t = k/26, y = VP.y + 2 + Math.pow(t, 2.2) * 680; grid.moveTo(-3000, y).lineTo(4600, y).stroke({ width: k % 5 ? 1 : 1.6, color: 0x7f94a1, alpha: (k % 5 ? .14 : .3) * Math.min(1.3, 0.35 + t) }); }
+  const horizon = new PIXI.Graphics().moveTo(-3000, VP.y).lineTo(4600, VP.y).stroke({ width:1, color:0x0d9fb3, alpha:.45 }); floor.addChild(horizon);
+  // 掃描光帶
+  const scan = new PIXI.Sprite(TEX.band); scan.width = 3200; scan.height = 34; scan.x = -3000; scan.width = 7600; scan.blendMode = "add"; floor.addChild(scan);
+
+  // 主神核心：光暈、核心、三道環、刻度
+  const god = new PIXI.Container(); god.position.set(800, 150); floor.addChild(god);
+  const halo = new PIXI.Sprite(TEX.glow); halo.anchor.set(.5); halo.scale.set(1.9); halo.blendMode = "add"; god.addChild(halo);
+  const core = new PIXI.Sprite(TEX.core); core.anchor.set(.5); core.scale.set(.62); god.addChild(core);
+  const rings = [0, 1, 2].map(r => { const c = new PIXI.Container(); const g = new PIXI.Graphics(); const R = 96 + r*26;
+    g.ellipse(0, 0, R, R).stroke({ width: r===1 ? 2 : 1, color: r===1 ? 0x0d9fb3 : 0x0f1a22, alpha: r===1 ? .7 : .35 });
+    for (let i = 0; i < 48; i++) { const a = i/48*Math.PI*2, L = i%6 ? 4 : 10; g.moveTo(Math.cos(a)*R, Math.sin(a)*R).lineTo(Math.cos(a)*(R+L), Math.sin(a)*(R+L)).stroke({ width:1, color:0x0f1a22, alpha: r===2 ? .3 : 0 }); }
+    g.rect(R-3, -3, 6, 6).fill(0x0d9fb3);
+    c.addChild(g); c.scale.y = [.32, .2, .42][r]; c.rotation = [-.18, .1, .26][r]; god.addChild(c); return g; });
+  const gl = new PIXI.Text({ text:"主神", style:{ fontFamily:'"Noto Sans TC"', fontWeight:"900", fontSize:15, fill:0x0f1a22, letterSpacing:8 } }); gl.anchor.set(.5); gl.position.set(0, 92); god.addChild(gl);
+  const gl2 = new PIXI.Text({ text:"CORE ／ 穩定 99.2%", style:{ fontFamily:'"Chakra Petch"', fontSize:11, fill:0x566874, letterSpacing:2 } }); gl2.anchor.set(.5); gl2.position.set(0, 112); god.addChild(gl2);
+
+  // 房間：等角平台＋全像框＋家具輪廓
+  const plats = {};
+  function box(g, x, y, w, d, h, top, side, line, a = 1){ // 以底面中心 (x,y) 畫等角方塊
+    const ax = w*.5, ay = w*.25, bx = d*.5, by = d*.25; // 近似成菱形：左、前、右、後
+    const l = [x - (ax+bx)/2, y], f = [x, y + (ay+by)/2], r = [x + (ax+bx)/2, y], bk = [x, y - (ay+by)/2];
+    const up = (p) => [p[0], p[1] - h];
+    g.poly([...l, ...f, ...up(f), ...up(l)]).fill({ color: side, alpha: a }).stroke({ width:1, color: line, alpha: .5*a });
+    g.poly([...f, ...r, ...up(r), ...up(f)]).fill({ color: side, alpha: a*.8 }).stroke({ width:1, color: line, alpha: .5*a });
+    g.poly([...up(l), ...up(f), ...up(r), ...up(bk)]).fill({ color: top, alpha: a }).stroke({ width:1, color: line, alpha: .7*a });
+  }
+  const FURN = {
+    dorm: [[-60,-6,50,28,12],[-10,-26,50,28,12],[40,-46,50,28,12],[70,20,26,26,34]],
+    canteen: [[0,-10,120,40,18],[-70,24,20,20,10],[70,-44,20,20,10],[60,30,30,30,40]],
+    training: [[-40,0,110,70,4],[60,-30,22,22,60],[-90,-40,30,30,22]],
+    shop: [[0,-10,110,30,26],[-70,-50,40,20,54],[70,30,20,20,14]],
+    portal: [],
+  };
+  for (const P of PLAT) {
+    const c = new PIXI.Container(); c.position.set(P.x, P.y); const s = .78 + (P.y - 430)/300*.32; c.scale.set(s);
+    const g = new PIXI.Graphics(); const w = P.w, h = w*.5;
+    // 平台厚度
+    g.poly([-w/2,0, 0,h/2, 0,h/2+14, -w/2,14]).fill(0xc5d1d8);
+    g.poly([0,h/2, w/2,0, w/2,14, 0,h/2+14]).fill(0xaebdc6);
+    g.poly([0,-h/2, w/2,0, 0,h/2, -w/2,0]).fill({ color:0xffffff, alpha:.92 }).stroke({ width:1.5, color:0x0d9fb3, alpha:.8 });
+    // 平台網格
+    for (let i = 1; i < 6; i++) { const t = i/6;
+      g.moveTo(-w/2*(1-t), -h/2*t).lineTo(w/2*t, h/2*(1-t)).stroke({ width:1, color:0x0d9fb3, alpha:.14 });
+      g.moveTo(w/2*(1-t), -h/2*t).lineTo(-w/2*t, h/2*(1-t)).stroke({ width:1, color:0x0d9fb3, alpha:.14 }); }
+    // 家具輪廓（白色等角方塊）
+    for (const [fx2, fy2, fw, fd, fh] of FURN[P.id]) box(g, fx2*w/250, fy2*w/250, fw*w/250, fd*w/250, fh, 0xffffff, 0xe3ebef, 0x0f1a22, .95);
+    // 全像框：四根柱＋頂框
+    const H = P.id === "portal" ? 0 : 92;
+    if (H) { const T = [[-w/2,0],[0,-h/2],[w/2,0],[0,h/2]];
+      T.forEach(([x,y]) => g.moveTo(x,y).lineTo(x,y-H).stroke({ width:1, color:0x0d9fb3, alpha:.35 }));
+      g.poly(T.flatMap(([x,y])=>[x,y-H])).stroke({ width:1, color:0x0d9fb3, alpha:.35 }); }
+    c.addChild(g);
+    if (P.id === "portal") { // 直立的環
+      const ringC = new PIXI.Container(); ringC.position.set(0, -10); c.addChild(ringC);
+      const col = new PIXI.Sprite(TEX.band); col.anchor.set(.5, 1); col.width = 150; col.height = 230; col.blendMode = "add"; col.alpha = .9; col.position.set(0, 10); c.addChild(col); c.col = col;
+      const rg = new PIXI.Graphics(); rg.ellipse(0, -90, 52, 92).stroke({ width:6, color:0x0f1a22 }).ellipse(0, -90, 44, 82).stroke({ width:1.5, color:0x0d9fb3 }); ringC.addChild(rg);
+      const inner = new PIXI.Graphics(); inner.ellipse(0, -90, 42, 80).fill({ color:0xffffff }); inner.alpha = .55; ringC.addChild(inner); c.inner = inner;
+    }
+    // 標籤（引線＋文字）
+    const lab = new PIXI.Container(); lab.position.set(w/2 - 10, -h/2 - 40); c.addChild(lab);
+    const ln = new PIXI.Graphics().moveTo(-30, 46).lineTo(0, 16).lineTo(110, 16).stroke({ width:1, color:0x0f1a22, alpha:.6 }); lab.addChild(ln);
+    const t1 = new PIXI.Text({ text: ROOMS.find(r=>r.id===P.id).label, style:{ fontFamily:'"Noto Sans TC"', fontWeight:"900", fontSize:20, fill:0x0f1a22, letterSpacing:4 } }); t1.position.set(4, -10); lab.addChild(t1);
+    const t2 = new PIXI.Text({ text: `${P.id.toUpperCase()} ／ ${P.info}`, style:{ fontFamily:'"Chakra Petch","Noto Sans TC"', fontSize:12, fill:0x566874, letterSpacing:1 } }); t2.position.set(4, 20); lab.addChild(t2);
+    lab.scale.set(1/s);
+    c.P = P; mid.addChild(c); plats[P.id] = c;
+  }
+
+  // 白色人形
+  const per = {};
+  CREW.forEach((cr, i) => {
+    const pl = plats[cr.room]; const k = per[cr.room] = (per[cr.room] ?? -1) + 1; const w = pl.P.w;
+    const p = new PIXI.Container(); p.scale.set(1.45);
+    const spots = [[-.16,.06],[.06,.16],[-.02,-.08],[.18,0]]; const [sx, sy] = cr.room==="portal" ? [.22,.1] : spots[k%4]; p.position.set(sx*w, sy*w*.5);
+    const sh = new PIXI.Graphics().ellipse(0, 0, 11, 4).fill({ color:0x0f1a22, alpha:.18 });
+    const ret = new PIXI.Graphics(); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b]) => ret.moveTo(a*14, b*26-22 + (b>0?0:0)).lineTo(a*14, b*26-22 - b*7).moveTo(a*14, b*26-22).lineTo(a*14 - a*7, b*26-22).stroke({ width:2, color:0x0d9fb3 })); ret.visible = false;
+    const b = new PIXI.Graphics();
+    b.circle(0,-40,6).fill(0xffffff).stroke({ width:1.2, color:0x0f1a22, alpha:.7 });
+    b.roundRect(-6,-33,12,17,4).fill(0xffffff).stroke({ width:1.2, color:0x0f1a22, alpha:.7 });
+    b.roundRect(-5.5,-17,4.5,17,2).fill(0xffffff).stroke({ width:1.2, color:0x0f1a22, alpha:.7 });
+    b.roundRect(1,-17,4.5,17,2).fill(0xffffff).stroke({ width:1.2, color:0x0f1a22, alpha:.7 });
+    b.roundRect(-9.5,-32,3.5,14,1.8).fill(0xffffff).stroke({ width:1.2, color:0x0f1a22, alpha:.7 });
+    b.roundRect(6,-32,3.5,14,1.8).fill(0xffffff).stroke({ width:1.2, color:0x0f1a22, alpha:.7 });
+    if (cr.hurt) b.rect(-6,-28,12,2.5).fill(0xc8302a);
+    p.addChild(sh, ret, b); p.ret = ret; p.b = b; p.i = i; p.phase = Math.random()*6;
+    p.eventMode = "static"; p.cursor = "pointer"; p.hitArea = new PIXI.Rectangle(-14,-50,28,54);
+    p.on("pointertap", () => toggle(i)); p.on("pointerover", () => showTag(p, cr)); p.on("pointerout", () => { if (!sel.has(i)) $("pop").style.display = "none"; });
+    pl.addChild(p); pawns.push(p);
+  });
+
+  // 資料粒子（小方塊上升）
+  const bits = []; for (let i = 0; i < 90; i++) { const g = new PIXI.Graphics().rect(-1.5,-1.5,3,3).fill(i%7 ? 0x0d9fb3 : 0x0f1a22); g.position.set(Math.random()*1600, 300 + Math.random()*600); g.alpha = .15 + Math.random()*.45; g.vy = .2 + Math.random()*.5; fx.addChild(g); bits.push(g); }
+
+  function layout(){ // 舞台只填「日誌左邊、操作列上面」那一塊，網格自己往外延伸
+    const W = app.screen.width, H = app.screen.height, wide = W > 860;
+    const aw = W - (wide ? 440 : 0), top = 70, ah = H - top - 200;
+    const s = Math.min(aw/1240, ah/780); world.scale.set(s);
+    world.position.set(aw/2 - 800*s, top + ah/2 - 440*s); }
+  layout(); addEventListener("resize", () => setTimeout(layout, 0));
+
+  let t = 0; const anims = [];
+  app.ticker.add((tk) => { const dt = tk.deltaTime; t += dt/60;
+    rings.forEach((g, r) => g.rotation += (r===1 ? .004 : -.002*(r+1)) * dt);
+    halo.alpha = .85 + Math.sin(t*1.5)*.15; core.scale.set(.62 + Math.sin(t*1.5)*.01);
+    scan.visible = !lite; scan.y = VP.y + ((t*90) % 620); scan.alpha = .55 * Math.min(1, (scan.y - VP.y)/120);
+    bits.forEach((g, i) => { g.visible = !lite; g.y -= g.vy*dt; if (g.y < VP.y) { g.y = 900; g.x = Math.random()*1600; } });
+    for (const p of pawns) if (!p.gone) p.b.y = sel.has(p.i) ? -4 : 0;
+    plats.portal.col.alpha = .7 + Math.sin(t*2)*.2;
+    for (let k = anims.length - 1; k >= 0; k--) if (anims[k](dt)) anims.splice(k, 1);
+    const s = [...sel].at(-1); if (s != null) placeTag(pawns[s]);
+  });
+
+  window.setWorld = (w) => { const c = SIG[w.ch]; plats.portal.inner.tint = c; plats.portal.col.tint = c; };
+  window.setWorld(WORLDS[pick]);
+  // 派遣：人形被拉成一道光柱後消失，傳送門閃一下
+  window.launch = (team) => team.forEach((i, n) => { const p = pawns[i]; p.ret.visible = false; let a = -n*.18;
+    const beam = new PIXI.Sprite(TEX.band); beam.anchor.set(.5, 1); beam.width = 24; beam.height = 0; beam.blendMode = "add"; p.addChild(beam);
+    anims.push((dt) => { a += .018*dt; if (a < 0) return false; const k = Math.min(1, a);
+      beam.height = 160*Math.sin(k*Math.PI); p.b.scale.set(1 - k, 1 + k*1.5); p.b.alpha = 1 - k; if (k >= 1) { p.visible = false; p.gone = true; return true; } return false; }); });
+  window.reflow = () => { try { app.renderer.resolution = lite ? 1 : Math.min(devicePixelRatio, 2); app.resize(); layout(); } catch {} };
+  toggle(0); toggle(4);
+}
+
+function showTag(p, cr){ $("pop").innerHTML = `<code>ID-${String(p.i+1).padStart(3,"0")}</code> <b>${esc(cr.name)}</b> ${cr.rank} 級・${esc(cr.tag)}<br>戰力 ${cr.pow}／理智 ${cr.san}／狀態：${esc(cr.st)}`; $("pop").style.display = "block"; placeTag(p); }
+function placeTag(p){ const g = p.getGlobalPosition(); const s = p.worldTransform.a; $("pop").style.left = (g.x + 6*s) + "px"; $("pop").style.top = (g.y - 44*s) + "px"; }
+function toggle(i){ if (pawns[i]?.gone) return; sel.has(i) ? sel.delete(i) : sel.size < 4 && sel.add(i); pawns.forEach((p, j) => p.ret.visible = sel.has(j));
+  const last = [...sel].at(-1); if (last != null) showTag(pawns[last], CREW[last]); else $("pop").style.display = "none"; team(); }
+function team(){ const w = WORLDS[pick];
+  $("team").innerHTML = sel.size ? [...sel].map(i=>`<span>${esc(CREW[i].name)}</span>`).join("") + `<em>→ ${code(w)} ${esc(w.name)}</em>` : `<em>點選場上的人形加入隊伍（最多 4 名）</em>`;
+  $("go").disabled = !sel.size; }
+$("go").onclick = () => { const w = WORLDS[pick], tm = [...sel]; launch(tm); addLog("runStart", `${tm.map(i=>CREW[i].name).join("、")} 已傳送至 ${code(w)}〔${w.name}〕。`); toast(`任務 ${code(w)} 已開始，預計 3 天後回傳結果`); sel.clear(); $("pop").style.display = "none"; team(); };
+document.addEventListener("click", (e) => { const c = e.target.closest(".mc"); if (!c || c.disabled) return; pick = +c.dataset.w; document.querySelectorAll(".mc").forEach(x=>x.classList.toggle("pick", +x.dataset.w===pick)); window.setWorld?.(WORLDS[pick]); team(); toast(`已鎖定任務 ${code(WORLDS[pick])}〔${WORLDS[pick].name}〕`); });
+
+let ri = 0;
+$("openGacha").onclick = () => { const r = RECRUITS[ri % RECRUITS.length]; $("rrank").textContent = r.rank; $("rrank").className = "rank" + (r.rank==="S"?" s":""); $("rname").textContent = r.name; $("rkv").textContent = `ID-${String(9+ri).padStart(3,"0")} ／ 能力：${r.tag} ／ 合約期限：∞`; $("dcode").textContent = `RC-047-${String(ri+1).padStart(2,"0")}`;
+  $("rline").textContent = ""; const b = $("dbody"); b.classList.remove("scan"); void b.offsetWidth; b.classList.add("scan"); $("dlg").classList.add("on");
+  let n = 0; const s = setInterval(() => { $("rline").textContent = r.line.slice(0, ++n); if (n >= r.line.length) clearInterval(s); }, REDUCED ? 0 : 45); };
+$("rnext").onclick = () => { const r = RECRUITS[ri % RECRUITS.length]; $("dlg").classList.remove("on"); addLog("gacha", `公開招募：${r.rank} 級 ${r.name} 簽約完成，已分配至宿舍。`); toast(`新成員 ${r.name} 已登錄`); ri++; };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("on"));
+document.querySelectorAll(".modal,.dlg").forEach(m => m.onclick = (e) => { if (e.target === m) m.classList.remove("on"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal.on,.dlg.on").forEach(m=>m.classList.remove("on")); });
+$("openAll").onclick = () => $("mAll").classList.add("on");
+const amb = [["social","陳默替葉知秋更換了繃帶。醫療物資 -1。"],["system","維持費已扣除。主神公庫餘額 12,480。"],["drama","方小滿申請把積分兌換成糖果。申請已駁回。"]];
+let ai = 0; if (!REDUCED) setInterval(() => addLog(...amb[ai++ % amb.length]), 7000);
+fpsMeter($("fps")); $("lite").onchange = (e) => { lite = e.target.checked; window.reflow?.(); };
+team(); boot();
+}
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const dir = new URL(".", import.meta.url).pathname;
 const common = readFileSync(dir + "common.js", "utf8");
 const vendor = (p) => readFileSync(dir + "vendor/" + p, "utf8").replace(/\/\/# sourceMappingURL=.*$/m, "").replace(/<\/script/gi, "<\\/script");
-for (const f of ["a-board", "b-night", "c-sky"]) {
+for (const f of ["a-board", "b-night", "c-sky", "d-system", "e-void", "f-temple"]) {
   let html;
   try { html = readFileSync(dir + f + ".src.html", "utf8"); } catch { continue; }
   html = html.replace("/*COMMON*/", () => common).replace(/\/\*VENDOR:([\w.-]+)\*\//g, (_, p) => vendor(p));
