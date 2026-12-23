@@ -34,7 +34,7 @@ import { enhance, checkEnhance, breakGene, checkBreakGene } from "../src/engine/
 import { setTaxRate } from "../src/engine/wallet.js";
 import { marketOf, buyMarketSlot, checkMarketBuy, slotPrice } from "../src/engine/market.js";
 import { styleOf } from "../src/engine/squad.js";
-import { allAchievements, unlockedCount, achievementEffects } from "../src/engine/globalAchievements.js";
+import { allAchievements, unlockedCount, achievementEffects, counterValue } from "../src/engine/globalAchievements.js";
 import { getShopItem, itemStat, GEAR_SLOTS } from "../src/data/shopItems.js";
 
 const args = Object.fromEntries(
@@ -312,8 +312,15 @@ function playOne(seed) {
   let ledgerBot = 0; // 流水帳（--ledger=1 + --trace）：當天機器人動作造成的公庫變化
   let ledgerStep = 0; // 流水帳：當天每日結算（step）造成的公庫變化（含收入、維持費、自動建設等）
   const pointsAt = {}; // 公庫走勢：Day 100／200／300／450／900 第一次到達時的公庫（--json 的 perSeed.pointsAt；沒撐到的局沒有）
+  const ctrAt = {}; // 成就計數器走勢（只進文字報表，不進 --json）：各檢查點第一次到達時的計數器值
   while (currentDay(state) <= DAYS && !state.gameOver) {
     for (const d of [100, 200, 300, 450, 900]) if (currentDay(state) >= d && pointsAt[d] === undefined) pointsAt[d] = state.points;
+    for (const d of [100, 450, 900, 1500, 2000, 3000]) {
+      if (currentDay(state) >= d && ctrAt[d] === undefined) {
+        ctrAt[d] = Object.fromEntries(["clears", "events", "death", "defect", "birth", "stele", "rampage", "elope", "bossChapters"].map((k) => [k, counterValue(state, k)]));
+        ctrAt[d].ach = unlockedCount(state);
+      }
+    }
     if (state.tick % CONFIG.ticksPerDay === botTick) {
       const before = state.totalSpent;
       const ptsBefore = state.points; // 流水帳：機器人動作前的公庫
@@ -427,6 +434,8 @@ function playOne(seed) {
     relics: state.relicCodex.length,
     achIds: Object.keys(state.achievements?.sets ?? {}), // 成就解鎖（B 步；只進文字報表，不進 --json，維持與改動前逐位元組相同）
     achFx: achievementEffects(state),
+    achDays: { ...(state.achievements?.sets ?? {}) }, // 成就 id → 解鎖天數
+    ctrAt,
     counters: state.squad.counters ?? {}, // 政變／叛逃／討伐／子嗣／遺物／人際事件（4-E-6）
     styleDays,
     fund: state.squad.communalFund ?? 0,
@@ -544,6 +553,18 @@ console.log(`雙錢包（稅率 ${TAX}）：公庫期末均值 ${avg(results.map
   console.log(`  各成就達成局數：${rate.map(([n, c]) => `${n} ${c}`).join("・")}`);
   const fx = Object.keys(CONFIG.book.rewardCap).map((k) => `${k} ${(results.reduce((n, r) => n + (r.achFx?.[k] ?? 0), 0) / results.length).toFixed(4)}`);
   console.log(`  期末成就獎勵平均：${fx.join("・")}`);
+  // 成就節奏（露葵 2026-12 拍板方向：前期容易、後期變慢、撐不到 Day 3000 就往後加）：各檢查點的計數器中位數與解鎖數
+  const cps = [100, 450, 900, 1500, 2000, 3000].filter((d) => results.some((r) => r.ctrAt?.[d]));
+  for (const d of cps) {
+    const rs = results.filter((r) => r.ctrAt?.[d]);
+    const med = (k) => pctl(rs.map((r) => r.ctrAt[d][k]), 0.5);
+    console.log(`  成就節奏 Day ${d}（${rs.length} 局撐到）：解鎖中位 ${med("ach")}・通關 ${med("clears")}・事件 ${med("events")}・戰死 ${med("death")}・叛逃 ${med("defect")}・生子 ${med("birth")}・入碑 ${med("stele")}・暴走 ${med("rampage")}・私奔 ${med("elope")}・尾王章 ${med("bossChapters")}`);
+  }
+  const days = allAchievements().map((a) => {
+    const ds = results.map((r) => r.achDays?.[a.id]).filter((x) => x !== undefined);
+    return [a.name, ds.length, ds.length ? pctl(ds, 0.5) : null];
+  }).filter((x) => x[1] > 0).sort((x, y) => x[2] - y[2]);
+  console.log(`  各成就解鎖天數中位（局數）：${days.map(([n, c, m]) => `${n} Day${m}(${c})`).join("・")}`);
 }
 console.log(`奇物收集：平均 ${avg(results.map((r) => r.relics))} / 60（中位數 ${pctl(results.map((r) => r.relics), 0.5)}）`);
 const mandRuns = results.reduce((n, r) => n + r.mand.runs, 0);
