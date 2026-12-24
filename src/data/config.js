@@ -864,6 +864,8 @@ export const CONFIG = {
   },
 
   // ── 4-F-4 《主神八卦日報》圖卡 ──
+  // 墓園（陣亡紀錄）每一筆都留在存檔裡，是存檔最大的一塊：只有最近這麼多人保留完整傳記，更早的只留摘要，存檔才不會大到傳不上雲端
+  graveyard: { fullBios: 200 },
   scene: { memorialStones: 8 }, // 主神空間紀念碑島上最多立幾塊墓碑（最近陣亡的）
   gossip: { width: 900, height: 1260, nodes: 6, steles: 3 },
 

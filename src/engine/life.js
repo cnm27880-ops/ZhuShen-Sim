@@ -117,6 +117,24 @@ export function compactBio(bio) {
   return { ...rest, tagIds: tags.map((t) => t.id), achIds: achievements.map((a) => a.id), ...(statuses?.length ? { statuses } : {}) };
 }
 
+/** 年代久遠的傳記只留這些欄位（大事記、關係、裝備、狀態丟掉；名字、階級、死因本來就記在墓園那一筆上） */
+const SHORT_KEYS = ["id", "generation", "geneLock", "power", "sanity", "wallet", "runs", "kills", "joinedDay", "deathDay", "parentIds", "parentNames", "tagIds", "achIds"];
+
+function shortBio(bio) {
+  const full = bio.tagIds || !bio.tags ? bio : compactBio({ ...bio, achievements: bio.achievements ?? [] }); // 舊存檔的完整格式先轉精簡
+  const kept = SHORT_KEYS.filter((k) => full[k] !== undefined && !(Array.isArray(full[k]) && full[k].length === 0)).map((k) => [k, full[k]]);
+  return { short: true, ...Object.fromEntries(kept) };
+}
+
+/** 只讓最近 CONFIG.graveyard.fullBios 位死者保留完整傳記，更早的壓成摘要（墓園人數不變，一個都不刪） */
+export function trimOldBios(state) {
+  const graves = state.graveyard ?? [];
+  for (let i = 0; i < graves.length - CONFIG.graveyard.fullBios; i++) {
+    const g = graves[i];
+    if (g.bio && !g.bio.short) g.bio = shortBio(g.bio);
+  }
+}
+
 /** compactBio 的反向：補回畫面要用的完整傳記。舊存檔的完整傳記（沒有 tagIds）原樣回傳 */
 function expandBio(bio) {
   if (!bio.tagIds) return bio;
@@ -133,10 +151,14 @@ function expandBio(bio) {
 export function graveBio(state, index) {
   const g = state.graveyard?.[index];
   if (!g) return null;
-  if (g.bio) return expandBio(g.bio);
-  return {
+  if (g.bio && !g.bio.short) return expandBio(g.bio);
+  const basic = {
     alive: false, name: g.name, rank: g.rank, generation: 1, geneLock: 0, power: 0, sanity: 0, wallet: 0, runs: 0, kills: 0, joinedDay: 1, injury: 0,
     parentNames: [], tags: [], gear: {}, relations: { partner: null, likes: [], dislikes: [], nemeses: [], mentor: null }, children: [], achievements: [], statuses: [],
     life: [{ day: g.day, kind: "death", text: `${g.cause}。` }], deathDay: g.day, cause: g.cause,
   };
+  if (!g.bio) return basic;
+  const { short, tagIds = [], achIds = [], ...kept } = g.bio;
+  basic.life[0].text += "（年代久遠，只留下摘要）";
+  return { ...basic, ...expandBio({ ...kept, tagIds, achIds }) };
 }

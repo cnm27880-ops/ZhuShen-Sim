@@ -33,7 +33,7 @@ import { dailyDrama } from "./drama.js"; // 同上（Phase 4-E-3 5:2:1 狗血事
 import { newSquadState, dailySquad, refreshCaptainBonus, squadUpkeepMult, communalInherit, styleOf, squadSteleMult } from "./squad.js"; // 同上（Phase 4-E 小隊隊長與流派）
 import { collectionEffects } from "./collectionFx.js"; // 特殊物品效果（14 種，data/collectionFx.js）
 import { newAchievements, ensureAchievements, achBonusOf, bumpCounter, checkAll, setAchQuiet } from "./globalAchievements.js"; // 全局成就（B 步）：只記計數、不抽亂數
-import { addLife, addLifeOnce, bioOf, compactBio } from "./life.js"; // 人物傳記（功能 5；循環引用只在執行時呼叫）
+import { addLife, addLifeOnce, bioOf, compactBio, trimOldBios } from "./life.js"; // 人物傳記（功能 5；循環引用只在執行時呼叫）
 import { newFacilities, dailyFacilities, refreshFacilityBonus, gravityPct, podsHeal, restSanityBonus } from "./facilities.js"; // 同上（Phase 4-F-3 永久基建）
 import { newRivalState, dailyRivals } from "./rivals.js"; // 同上（Phase 4-F-1／2 洲際宿敵團戰）
 import { newEndingState, endingOf, dailyEnding, checkRosterEnding } from "./ending.js"; // 團滅結局與評分（A-3）；同樣是循環引用，只在執行時呼叫
@@ -271,6 +271,7 @@ export function killSamsarite(state, s, cause, killer = null, stele = null) {
   cancelWishesOf(state, s.id);
   cancelGodOf(state, s.id);
   state.graveyard.push({ name: s.name, rank: s.rank, day: currentDay(state), cause, killer: killer?.name ?? null, bio });
+  trimOldBios(state);
   if (stele) pressureRecord(state, "deaths", 1); // 考核：副本戰死／被抹殺才算（A-2）
   if (!communalInherit(state, s, style)) forfeitWallet(state, s, CONFIG.wallet.deathForfeitPct); // 私房錢 50% 充公、50% 消散（4-D-1）；共產流全進互助金（4-E-2）
   if (stele) enshrine(state, s, stele, steleMult); // 副本戰死／主神抹殺才入碑（4-C-5）
@@ -446,6 +447,7 @@ export function recycle(state, id) {
   const bio = compactBio(bioOf(state, s, { alive: false, deathDay: currentDay(state), cause: "被主管推進回收爐" }));
   state.samsarites = state.samsarites.filter((x) => x.id !== id);
   state.graveyard.push({ name: s.name, rank: s.rank, day: currentDay(state), cause: "被主管推進回收爐", bio });
+  trimOldBios(state);
   forgetRelations(state, id);
   cancelWishesOf(state, id);
   cancelGodOf(state, id);
@@ -638,6 +640,7 @@ export function deserialize(json) {
   state.events = [];
   state.collection ??= []; // 舊存檔沒有這個欄位
   state.inventory ??= {}; // 物資倉庫（功能 2）
+  trimOldBios(state); // 舊存檔的墓園太大時，讀檔就順便瘦身
   // Phase 3-A 之前收藏存的是名字，現在存 id；對不上的丟掉
   state.collection = state.collection
     .map((x) => (getSpecialReward(x) ? x : findSpecialRewardByName(x)?.id))
