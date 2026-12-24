@@ -25,7 +25,15 @@ export { shopTier };
 export function nextTierInfo(state) {
   const tier = shopTier(state);
   const chapter = CONFIG.shopTierBossChapter[tier]; // 索引 tier = 下一階
-  return chapter === undefined ? null : { tier: tier + 1, chapter };
+  if (chapter !== undefined) return { tier: tier + 1, chapter };
+  const level = CONFIG.shopTierSpaceLevel[tier + 1];
+  return level === undefined ? null : { tier: tier + 1, level };
+}
+
+/** 解鎖某一階要做什麼（畫面與失敗原因共用） */
+export function tierNeed(tier) {
+  const level = CONFIG.shopTierSpaceLevel[tier];
+  return level === undefined ? `打通第 ${CONFIG.shopTierBossChapter[tier - 1]} 章尾王` : `把空間升到 Lv.${level}`;
 }
 
 /** 常駐商店賣的商品：常駐裝備（8 件／階）+ 常備耗材（permanent：治傷藥、鎮靜劑）。tier 省略 = 全部階層 */
@@ -77,7 +85,7 @@ export function checkBuy(state, item, s, opts = {}) {
   const payer = opts.payer ?? "treasury";
   const price = opts.price ?? shopPrice(state, item);
   if (item.tier > shopTier(state)) {
-    return { ok: false, reason: `Tier ${item.tier} 還沒解鎖（要先打通第 ${CONFIG.shopTierBossChapter[item.tier - 1]} 章尾王）` };
+    return { ok: false, reason: `Tier ${item.tier} 還沒解鎖（要先${tierNeed(item.tier)}）` };
   }
   if ((opts.source ?? "shop") === "shop" && !isPermanent(item)) return { ok: false, reason: "這件商品只在黑市出現" };
   if (!s) return { ok: false, reason: "請先選一個人" };

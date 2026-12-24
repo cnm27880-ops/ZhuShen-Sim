@@ -317,12 +317,13 @@ function bossCleared(state, chapter) {
   return (state.dungeonStats?.[boss?.id]?.clears ?? 0) > 0;
 }
 
-/** 商店目前開到第幾階（1~6）：Tier N 需要首通第 N-1 章尾王（CONFIG.shopTierBossChapter）；累積花費不再影響階級 */
+/** 商店目前開到第幾階（1~7）：Tier 2～6 需要首通第 N-1 章尾王（CONFIG.shopTierBossChapter），Tier 7 看空間等級（CONFIG.shopTierSpaceLevel）；累積花費不再影響階級 */
 export function shopTier(state) {
   let tier = 1;
   CONFIG.shopTierBossChapter.forEach((ch, i) => {
     if (ch === 0 || bossCleared(state, ch)) tier = Math.max(tier, i + 1);
   });
+  for (const [t, lv] of Object.entries(CONFIG.shopTierSpaceLevel)) if ((state.spaceLevel ?? 1) >= lv) tier = Math.max(tier, Number(t));
   return tier;
 }
 

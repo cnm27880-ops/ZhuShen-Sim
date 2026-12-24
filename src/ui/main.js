@@ -41,7 +41,7 @@ import { getTensionKind, CLIMATE_LEVELS } from "../data/tensionEvents.js";
 import { kpiStatus, exemptOf, titheMultOf, pressureActive } from "../engine/pressure.js";
 import { MANDATORY_ID, pendingMandatory, buildMandatoryDungeon } from "../engine/mandatory.js";
 import { RIVAL_ID, pendingRival, buildRivalDungeon, rivalInfo } from "../engine/rivals.js";
-import { erosionUnlocked, applyErosion, erosionBlock, erosionRMult, erosionRewardMult } from "../engine/erosion.js";
+import { erosionUnlocked, applyErosion, erosionBlock, erosionRMult, erosionRewardMult, spaceGate } from "../engine/erosion.js";
 import { facilityInfo, upgradeFacility, facilityTotal } from "../engine/facilities.js";
 import { automationInfo, buyAutomation, repairModule, setRecruitTarget, automationOf, recruitCap } from "../engine/automation.js";
 import { buildGossip } from "../engine/gossip.js";
@@ -66,7 +66,7 @@ import {
 } from "../engine/growth.js";
 import { effectivePower, subStat, defenseChance, speedSaveChance, themeOfDay } from "../engine/tags.js";
 import { isTagCollected } from "../engine/collectionBook.js";
-import { shopTier, nextTierInfo, checkBuy, buyItem, collectionEffects, shopItemsOfTier, shopPrice } from "../engine/shop.js";
+import { shopTier, nextTierInfo, tierNeed, checkBuy, buyItem, collectionEffects, shopItemsOfTier, shopPrice } from "../engine/shop.js";
 import { SHOP_KIND_LABELS, SHOP_CATEGORY_LABELS, SHOP_SLOT_LABELS, getShopItem } from "../data/shopItems.js";
 import { getSpecialReward } from "../data/dungeons.js";
 import { COLLECTION_FX, FX_KEYS } from "../data/collectionFx.js";
@@ -1106,7 +1106,7 @@ function dispatch() {
       relic ? `<li><b>${relic.icon} ${relic.name}</b><small>必得首通奇物：全隊戰力 +${(relic.powerPct * 100).toFixed(1)}%</small></li>` : "",
       specials.length ? `<li><b>🎁 特殊獎勵 ×1</b><small>從 ${specials.length} 件裡隨機掉一件：${specials.join("、")}</small></li>` : "",
       `<li><b>📡 解鎖副本情報</b><small>通關後情報條開始累積，之後通關率會慢慢提高</small></li>`,
-      dungeon.boss ? `<li><b>🏛️ 空間升級</b><small>首通尾王：空間等級 +1，解鎖下一章與更多商店／抽卡</small></li>` : "",
+      dungeon.boss && dungeon.chapter < CONFIG.space.chapters ? `<li><b>🏛️ 空間升級</b><small>首通尾王：空間等級 +1，解鎖下一章與更多商店／抽卡</small></li>` : "",
     ].join("");
     const open = dispatchPick.firstOpen;
     return `<div class="first-box"><button type="button" class="first-toggle" data-action="toggle-first" aria-expanded="${open ? "true" : "false"}"><span class="first-title">🎁 首通獎勵<small>第一次通關【${dungeon.name}】才拿得到</small></span><span class="first-arrow">${open ? "收起 ▲" : "展開 ▼"}</span></button>${open ? `<ul>${lines}</ul>` : ""}<small class="warn">⚠️ 首次開荒傷勢較重，建議帶傷藥再去。</small></div>`;
@@ -1118,7 +1118,14 @@ function dispatch() {
     ? `<label class="toggle"><input type="checkbox" data-greedy ${dispatchPick.greedy ? "checked" : ""} /> 貪婪探索</label>`
     : "";
 
+  // 空間 Lv.6 進度（A2）：只有停在 Lv.5 時才有
+  const gate = spaceGate(state);
+  const gateHint = gate
+    ? `<div class="summary">🌌 <b>空間 Lv.${gate.level}</b>：第 ${gate.chapter} 章世界侵蝕 ${gate.star}★ 通關 <b>${gate.done}/${gate.total}</b><br /><small>還沒過：${gate.pending.map((d) => d.name).join("、")}</small></div>`
+    : "";
+
   return `<h3>派遣</h3>
+    ${gateHint}
     <div class="option-list">${mandatoryOption}${rivalOption}
       <h4 class="chapter-head">任務榜（${daysToRotate} 天後輪換）</h4>${boardOptions}
       ${mutation ? `<small class="muted mut-desc">突變詞綴【${mutation.name}】：${mutation.desc}</small>` : ""}
@@ -1176,7 +1183,7 @@ function shop() {
   const target = getSamsarite(state, modal.targetId);
   if (!home.some((s) => s.id === modal.victimId && s.id !== modal.targetId)) modal.victimId = home.find((s) => s.id !== modal.targetId)?.id ?? null;
   const progress = next
-    ? `目前 Tier <b>${tier}</b>，打通第 <b>${next.chapter}</b> 章尾王解鎖 Tier ${next.tier}`
+    ? `目前 Tier <b>${tier}</b>，<b>${tierNeed(next.tier)}</b>解鎖 Tier ${next.tier}`
     : `商店已全部解鎖（Tier ${tier}）`;
 
   const tabs = [["shop", "🛒 常駐制式商店"], ["market", "🕶️ 8 格黑市"], ["relics", `🏺 奇物圖鑑 ${relicInfo(state).owned}/${relicInfo(state).total}`]]
@@ -1205,7 +1212,7 @@ function shop() {
   else body = shopRelicTab();
 
   return `<h3>商店 <small>Tier ${tier}</small></h3>
-    <p>公庫 <b>${state.points}</b>・${next ? `打通第 <b>${next.chapter}</b> 章尾王解鎖 Tier ${next.tier}` : "已全部解鎖"}</p>
+    <p>公庫 <b>${state.points}</b>・${next ? `<b>${tierNeed(next.tier)}</b>解鎖 Tier ${next.tier}` : "已全部解鎖"}</p>
     <div class="tabs">${tabs}</div>
     ${tab === "relics" || (tab === "shop" && !modal.lockTarget && ["medicine", "skill", "special"].includes(modal.cat ?? "medicine")) ? "" : picker}
     ${target && (tab === "market" || (tab === "shop" && ["gear", "bloodline"].includes(modal.cat))) ? `<div class="shop-now"><b>👀 ${target.name} 現在穿的</b>${Object.entries(SHOP_SLOT_LABELS).map(([slot, label]) => { const it = getShopItem(target.gear?.[slot]); return `<div class="shop-now-row"><span class="bio-gear-slot">${label}</span><span class="${it ? "" : "muted"}">${it ? `${it.name}${target.soulbound?.[slot] ? " 🔒" : ""}` : "（空）"}</span>${it ? `<small class="good">${Object.entries(it.stats ?? {}).map(([k, v]) => `${STAT_LABEL[k]}${v >= 0 ? "+" : ""}${v}`).join(" ")}</small>` : ""}</div>`; }).join("")}<small class="muted">買同一欄的裝備會直接換掉現有的那件。</small></div>` : ""}
@@ -1253,12 +1260,11 @@ function shopStandardTab(tier, target) {
       <button class="primary" data-action="buy" data-id="${item.id}" ${check.ok ? "" : `disabled title="${check.reason ?? ""}"`}>${locked ? "未解鎖" : shopPrice(state, item) + " 分"}</button>
     </div>`;
   };
-  const sections = CONFIG.shopTierBossChapter
-    .map((_, i) => i + 1)
+  const sections = [...CONFIG.shopTierBossChapter.map((_, i) => i + 1), ...Object.keys(CONFIG.shopTierSpaceLevel).map(Number)]
     .map((t) => {
-      const need = CONFIG.shopTierBossChapter[t - 1];
-      const label = t <= tier ? `Tier ${t}` : `Tier ${t}（打通第 ${need} 章尾王解鎖）`;
-      return `<h3>${label}</h3><div class="option-list">${shopItemsOfTier(t).filter(inCat).map(itemRow).join("")}</div>`;
+      const label = t <= tier ? `Tier ${t}` : `Tier ${t}（${tierNeed(t)}解鎖）`;
+      const rows = shopItemsOfTier(t).filter(inCat).map(itemRow).join("");
+      return rows ? `<h3>${label}</h3><div class="option-list">${rows}</div>` : "";
     })
     .join("");
   const fx = collectionEffects(state);
@@ -1477,7 +1483,7 @@ function bioCard(b, s) {
       <small>每次強化：戰力 +${gain.power}、生命 +${gain.hp}、防禦／速度／運氣各 +${gain.defense}（成長倍率 ×${RANKS[s.rank].growthMult}）</small>
       <div class="pill-row">
         <button class="pill primary" data-action="enhance" data-id="${s.id}" ${enh.ok ? "" : "disabled"} title="${enh.ok ? "" : enh.reason}">💪 強化${enh.cost ? `（${enh.cost} 分）` : ""}</button>
-        <button class="pill primary" data-action="break-gene" data-id="${s.id}" ${brk.ok ? "" : "disabled"} title="${brk.ok ? "" : brk.reason}">🧬 突破基因鎖${brk.cost ? `（${brk.cost} 分）` : ""}</button>
+        <button class="pill primary" data-action="break-gene" data-id="${s.id}" ${brk.ok ? "" : "disabled"} title="${brk.ok ? "" : brk.reason}">🧬 突破基因鎖${brk.cost ? `（${brk.cost} 分${brk.crystals ? `＋侵蝕結晶 ${brk.crystals}` : ""}）` : ""}</button>
       </div>
       ${enh.ok ? "" : `<small class="muted">強化：${enh.reason}</small>`}${brk.ok ? "" : `<small class="muted">基因鎖：${brk.reason}</small>`}
     </section>`;
@@ -2009,7 +2015,7 @@ function runResult() {
       ${r.hidden ? `🔍 貪婪探索：隱藏房 <b class="${r.hidden === "passed" ? "good" : "bad"}">${r.hidden === "passed" ? "闖過了" : "失敗"}</b><br />` : r.greedy ? "🔍 貪婪探索：這次沒有開出隱藏房<br />" : ""}
       ${r.events?.length ? r.events.map((e) => `✨ 副本事件「${esc(e.name)}」：${esc(e.line)}<br />`).join("") : ""}
       ${r.relics?.length ? `🏺 奇物：<b class="good">${r.relics.map((x) => `${x.name}（${x.kind === "first" ? "首通" : "隱藏"}${x.dup ? "・已擁有，轉為積分" : ""}）`).join("、")}</b><br />` : ""}
-      ${r.levelUp ? `🏛️ <b class="good">主神空間升到 Lv.${r.levelUp}，第 ${r.levelUp} 章解鎖！</b><br />` : ""}
+      ${r.levelUp ? `🏛️ <b class="good">主神空間升到 Lv.${r.levelUp}，${r.levelUp > CONFIG.space.chapters ? "基因鎖第 5 階、商店 Tier 7 解鎖" : `第 ${r.levelUp} 章解鎖`}！</b><br />` : ""}
       ${r.specialReward ? `🎁 特殊獎勵：<b class="good">${r.specialReward}</b>（已永久生效）<br />` : ""}
       ${r.erosion ? `🌌 位面侵蝕 <b>${r.erosion}★</b>${r.erosionCrystals ? `：侵蝕結晶 <b class="good">+${r.erosionCrystals}</b> 顆（持有 ${state.erosionCrystals ?? 0} 顆）` : "（失敗，沒有結晶）"}<br />` : ""}
       ${r.rival ? `⚔️ 洲際碰撞：${r.rival.icon} ${r.rival.name} <b class="${r.rival.win ? "good" : "bad"}">${r.rival.win ? "戰勝" : "落敗"}</b>${r.rival.revolt ? "（肉豬策反）" : ""}${r.rival.notes.length ? `<br />　${r.rival.notes.join("、")}` : ""}<br />` : ""}
@@ -2131,10 +2137,10 @@ const GUIDE_PAGES = {
 // 「系統說明」頁：各面板拿掉的說明文字都集中在這裡（數字讀 CONFIG，改設定不用回來改文案）
 GUIDE_PAGES.rules = [
   ["派遣與任務榜", () => `任務榜 ${CONFIG.board.slots} 槽，每 ${CONFIG.board.rotateDays} 天輪換，每槽帶一個**突變詞綴**（吊橋效應、斷電黑夜、分贓誘惑、血月狂躁、濃霧走散、風平浪靜）。尾王常駐，要先把該章常規關累計通關 ${CONFIG.bossGate.requiredClears} 次。**首次開荒**傷勢較重，首通多拿 ${Math.round(CONFIG.dungeon.firstClearBonusPct * 100)}% 獎勵與一件首通奇物；尾王首通讓主神空間升級。通關率是樂觀估計，沒算途中有人受傷戰死；帶傷出征死亡率更高。隊內有仇人，每個房間都可能先打起來。`],
-  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。`],
+  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。第 5 章的 5 個一般世界都通關侵蝕 ${CONFIG.space.erosionGates[0].star}★，空間升到 Lv.6：解鎖基因鎖第 5 階（S 級限定，要侵蝕結晶）與商店 Tier 7。`],
   ["抽卡", () => `四個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。每週另有一套**主題**（成就的標籤套裝輪流上），抽卡時那三個標籤的抽選權重 ×${CONFIG.tags.themeWeightMult}。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**。`],
-  ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1（最高 Tier 6）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
-  ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級。`],
+  ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1；空間 Lv.6 再開 Tier 7（最高）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
+  ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；Lv.5 時先打還沒過 Lv.6 條件的第 5 章世界。`],
   ["自動派遣策略", () => `穩健＝通關率 85%、每天 1 隊、留 2 人在家、不派傷員；均衡＝75%／2 隊／留 1 人／可接受輕傷；激進＝60%／不限隊數／不留人／受傷也派。空間 Lv.1 新手期的均衡放寬到通關率 60%。勾了「禁止自動派遣受傷人員」時，任何策略都不派傷員。`],
   ["英靈碑與小隊", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人，戰死在副本或被主神抹殺會入碑；碑上加成最高的前 ${CONFIG.stele.topN} 名生效。隊長個人戰力 +${Math.round(CONFIG.squad.captainPowerPct * 100)}%，**流派由隊長的性格詞條決定**，不能直接切換。撤換令要花公庫與因果結晶。隊長陣亡時依原流派順延；戰力前兩名太接近且互相討厭會爆發爭奪戰。陣亡名單人數不限，但只有最近 ${CONFIG.graveyard.fullBios} 位保留完整傳記，更早的只留摘要。`],
   ["登入與雲端存檔", () => `用 Google 登入後，存檔會自動同步到雲端（最快每 ${CLOUD.saveIntervalMs / 60000} 分鐘一次），換裝置登入同一個帳號就能繼續玩。訪客模式的存檔只留在這台裝置。第一次登入時，如果雲端與這台裝置都有存檔，遊戲會問你要用哪一份，**不會自己覆蓋**。切到別的分頁或縮小視窗時會馬上補傳；直接關掉頁面時最後一段可能來不及上傳，下次在這台裝置打開會自動補傳（換裝置玩之前，先切走畫面一下再關比較保險）。同一台裝置開兩個分頁時，只有最後開的那個能玩。到設定可以按「立即同步」或登出。`],

@@ -36,6 +36,9 @@ test("商店階級改看章節尾王首通：Tier 1 開局就有，打通第 N �
     got.push(shopTier(state));
   }
   assert.deepEqual(got, [2, 3, 4, 5, 6]);
+  assert.deepEqual(nextTierInfo(state), { tier: 7, level: 6 }); // 第 7 階看空間等級
+  state.spaceLevel = 6;
+  assert.equal(shopTier(state), 7);
   assert.equal(nextTierInfo(state), null);
   // 舊存檔沒有 chapterClearDay 但該尾王有通關次數，也認
   const s2 = setup().state;
@@ -43,16 +46,16 @@ test("商店階級改看章節尾王首通：Tier 1 開局就有，打通第 N �
   assert.equal(shopTier(s2), 3);
 });
 
-test("商品資料表：id 不重複、階層 1~6、種類合法、有價格；常駐武器白值對齊各章錨點（±10%）", () => {
+test("商品資料表：id 不重複、階層 1~7、種類合法、有價格；常駐武器白值對齊各章錨點（±10%）", () => {
   const ids = new Set(SHOP_ITEMS.map((i) => i.id));
   assert.equal(ids.size, SHOP_ITEMS.length);
   for (const i of SHOP_ITEMS) {
-    assert.ok([1, 2, 3, 4, 5, 6].includes(i.tier), i.id);
+    assert.ok([1, 2, 3, 4, 5, 6, 7].includes(i.tier), i.id);
     assert.ok(i.kind in SHOP_KIND_LABELS, i.id);
     assert.ok(i.price > 0, i.id);
     if (i.kind === "gear") assert.ok(["weapon", "armor", "accessory", "bloodline"].includes(i.slot) && Object.keys(i.stats).length > 0, i.id);
   }
-  for (const t of [1, 2, 3, 4, 5, 6]) assert.ok(SHOP_ITEMS.some((i) => i.tier === t), `Tier ${t} 沒有商品`);
+  for (const t of [1, 2, 3, 4, 5, 6, 7]) assert.ok(SHOP_ITEMS.some((i) => i.tier === t), `Tier ${t} 沒有商品`);
   const anchors = [18, 60, 220, 900, 3500];
   anchors.forEach((want, i) => {
     for (const w of SHOP_ITEMS.filter((x) => x.tier === i + 1 && x.category === "standard" && x.slot === "weapon")) {

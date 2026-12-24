@@ -13,7 +13,7 @@ import { effectivePower } from "./tags.js";
 import { clearChance, deathRisk, partyPower, startRun, stepDueRooms, settleRuns, unlockedDungeons, isUnlocked, hasIntel } from "./dungeon.js";
 import { boardTargets } from "./board.js";
 import { intelFull } from "./market.js";
-import { erosionUnlocked, applyErosion, erosionRewardMult } from "./erosion.js";
+import { erosionUnlocked, applyErosion, erosionRewardMult, spaceGate } from "./erosion.js";
 
 // 兩人是否為仇恨／死敵（關係系統在 engine/relations.js）
 export function areEnemies(state, a, b) {
@@ -158,23 +158,34 @@ export function planAutoDispatch(state) {
   const normal = bestPlan(state, candidates, autoTargets(state));
   // 位面侵蝕（4-F-3）：自動挑戰侵蝕開著時，只在「主線卡關」（打得過的任務都低於最前線章節）或「全通後」才改打已首通世界的侵蝕星級，
   // 賺結晶與高倍率積分；最前線章節還有打得過的任務時，主線優先（侵蝕獎勵 ×1.32^k 很大，不能搶走推進主線的人手）
-  const frontier = (state.spaceLevel ?? 1) >= CONFIG.space.maxLevel && !!state.chapterClearDay?.[CONFIG.space.maxLevel] ? false : true;
-  const blocked = !frontier || !normal || normal.dungeon.chapter < (state.spaceLevel ?? 1);
+  const mainlineDone = !!state.chapterClearDay?.[CONFIG.space.chapters];
+  const blocked = mainlineDone || !normal || normal.dungeon.chapter < Math.min(state.spaceLevel ?? 1, CONFIG.space.chapters);
   if (state.autoErosion && erosionUnlocked(state) && blocked) {
     const eros = bestErosionPlan(state, candidates);
-    if (eros && (!normal || eros.reward > normal.reward)) return eros;
+    if (eros && (eros.gate || !normal || eros.reward > normal.reward)) return eros; // 升級關卡要打的世界優先，不跟積分比
   }
   return normal;
 }
 
 /**
- * 侵蝕方案：從已首通、已解鎖的世界裡挑獎勵最高的前 CONFIG.erosion.autoWorlds 個，
- * 對每個隊伍組合找「可安全吃下」（通關率達 minClearChance、戰力達 autoStrategy 門檻）的最高星級。
+ * 侵蝕方案。有「升級關卡」（例如 Lv.6）時，先打還沒過關的世界（打剛好要求的星級，最容易過）；
+ * 打不動或沒有關卡，才從已首通、已解鎖的世界裡挑獎勵最高的前 CONFIG.erosion.autoWorlds 個打最高星級。
  */
 function bestErosionPlan(state, candidates) {
-  const worlds = DUNGEONS.filter((d) => hasIntel(state, d) && isUnlocked(state, d))
+  const open = (d) => hasIntel(state, d) && isUnlocked(state, d);
+  const gate = spaceGate(state);
+  if (gate) {
+    const plan = erosionPlanFor(state, candidates, gate.pending.filter(open), gate.star, gate.star);
+    if (plan) return { ...plan, gate: true };
+  }
+  const worlds = DUNGEONS.filter(open)
     .sort((a, b) => b.reward - a.reward)
     .slice(0, CONFIG.erosion.autoWorlds);
+  return erosionPlanFor(state, candidates, worlds, CONFIG.erosion.maxStar, 1);
+}
+
+/** 對每個隊伍組合 × worlds，在 minStar～maxStar 裡找「可安全吃下」（通關率達標、戰力達 autoStrategy 門檻）的最高星級 */
+function erosionPlanFor(state, candidates, worlds, maxStar, minStar) {
   if (worlds.length === 0) return null;
   const gate = autoRatioGate(state);
   const rules = autoRules(state);
@@ -184,7 +195,7 @@ function bestErosionPlan(state, candidates) {
     if (state.settings.protect.noEnemies && hasEnemyPair(state, party)) continue;
     const power = partyPower(party);
     for (const world of worlds) {
-      for (let k = CONFIG.erosion.maxStar; k >= 1; k--) {
+      for (let k = maxStar; k >= minStar; k--) {
         const dungeon = applyErosion(world, k);
         if (gate > 0 && power < dungeon.recommendedPower * gate) continue;
         const chance = clearChance(state, party, dungeon);

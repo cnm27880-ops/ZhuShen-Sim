@@ -276,6 +276,25 @@ test("功德無量笑面虎偷遺產：全屬性永久 +10%，所有人對他好
   assert.equal(getRel(state, other, tiger).love, 15);
 });
 
+test("笑面虎遺產加成：每人最多 inheritMax 次，超過仍扣好感，舊存檔沒有欄位也能用", () => {
+  const cfg = CONFIG.relations;
+  const { state, people: [tiger, watcher, ...others] } = setup(6);
+  tiger.tags = ["smiling_tiger"];
+  delete tiger.inheritBonuses;
+  addLove(state, watcher, tiger, 50);
+  let expected = tiger.stats.power;
+  others.forEach((dead, i) => {
+    const love = getRel(state, watcher, tiger).love;
+    state.samsarites = state.samsarites.filter((s) => s !== dead);
+    afterDeath(state, dead, null);
+    if (i < cfg.inheritMax) expected = Math.round(expected * cfg.inheritMult);
+    assert.equal(tiger.stats.power, expected);
+    assert.equal(getRel(state, watcher, tiger).love, love + cfg.inheritLove);
+  });
+  assert.equal(others.length > cfg.inheritMax, true);
+  assert.equal(tiger.inheritBonuses, cfg.inheritMax);
+});
+
 test("被同伴害死：死者的戀人鎖定兇手（死敵＋復仇旗標）", () => {
   const { state, people: [dead, lover, killer] } = setup(3);
   bothLove(state, dead, lover, 80);
