@@ -27,7 +27,7 @@ test("每個分頁與類別都能產生 HTML、沒有 undefined／NaN", () => {
   }
   const ach = collectionPanelHtml(state, { tab: "ach" });
   assert.ok(!/undefined|NaN|\[object/.test(ach));
-  assert.ok(ach.includes("已解鎖 <b>0 / 34</b>"));
+  assert.ok(ach.includes("已解鎖 <b>0 / 47</b>"));
 });
 
 test("收集冊劇透：沒收集到的標籤名稱不出現，只有「？？？」；收集到的才顯示名稱", () => {
@@ -81,5 +81,5 @@ test("成就面板：已解鎖顯示天數與獎勵、未解鎖顯示進度；�
   assert.ok(html.includes("已解鎖・第 1 天"));
   assert.ok(html.includes("情報獲取 +2%"));
   assert.ok(html.includes("3 / 5"), "叛逃 5 人的進度");
-  assert.ok(html.includes("上限 +10%") && html.includes("上限 -5%"), "上限顯示");
+  assert.ok(html.includes("上限 +14%") && html.includes("上限 -7%"), "上限顯示");
 });
