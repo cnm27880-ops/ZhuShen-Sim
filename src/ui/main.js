@@ -375,10 +375,22 @@ function popOnMinis(ev) {
   }
 }
 
-function randomSpot(roomId) {
+const SPOT_X = [0.5, 0.18, 0.82]; // 同一座島的站位（橫向比例）；超過三個人就往上排第二列
+
+/** 這座島上還沒人站的第一個站位編號 */
+function freeSlot(roomId, self) {
+  const used = new Set([...minis.values()].filter((m) => m !== self && m.room === roomId).map((m) => m.slot));
+  let n = 0;
+  while (used.has(n)) n++;
+  return n;
+}
+
+function spotFor(roomId, slot) {
   const r = ROOMS[roomId];
-  // 島置中在範圍裡；往上扣 4% 是因為小人的腳在定位點下方約 20px
-  return { x: r.x + r.w * (0.3 + Math.random() * 0.4), y: r.y + r.h * (0.45 + Math.random() * 0.1) - 4 };
+  const jitter = () => (Math.random() - 0.5) * 0.04;
+  const row = Math.floor(slot / SPOT_X.length);
+  // 島置中在範圍裡；往上扣 7%，名牌才不會蓋住下方的建築名稱
+  return { x: r.x + r.w * (SPOT_X[slot % SPOT_X.length] + jitter()), y: r.y + r.h * (0.5 + jitter()) - 7 - row * 4 };
 }
 
 function pickRoom(s) {
@@ -525,7 +537,8 @@ function renderSpace() {
     // 新來的、或每個時段有三成機率：換一個房間（位置一改，CSS transition 就會讓小人滑過去）
     if (isNew || (!state.settings.paused && Math.random() < 0.3)) {
       mini.room = isNew ? "portal" : pickRoom(s);
-      const spot = randomSpot(mini.room);
+      mini.slot = freeSlot(mini.room, mini);
+      const spot = spotFor(mini.room, mini.slot);
       mini.el.style.left = `${spot.x}%`;
       mini.el.style.top = `${spot.y}%`;
     }
@@ -887,13 +900,22 @@ function syncAutoPause() {
   }
 }
 
+let shownModal = null; // 上一次畫的是哪個彈窗
+
 function renderModal() {
   syncAutoPause();
   document.body.classList.toggle("modal-open", Boolean(modal)); // 開著放大視窗時，角落的副本迷你小窗（#run-list）自動隱藏，關窗恢復（雙視窗互斥，4-E-7）
   $("modal-backdrop").style.display = modal ? "flex" : "none";
-  if (!modal) return;
+  if (!modal) {
+    shownModal = null;
+    return;
+  }
   const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
   $("modal").innerHTML = builders[modal.name]();
+  // 換了一個彈窗就捲回最上面（同一個彈窗重畫、切分頁則保留位置）
+  const key = `${modal.name}:${modal.id ?? modal.dead ?? ""}`;
+  if (key !== shownModal) $("modal").scrollTop = 0;
+  shownModal = key;
   if (modal.name === "gossip") drawGossipCard($("gossip-canvas"), buildGossip(state)); // 畫報紙圖卡（Canvas，要等 innerHTML 寫完才拿得到元素）
 }
 
