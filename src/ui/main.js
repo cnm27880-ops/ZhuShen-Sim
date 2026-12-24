@@ -99,7 +99,12 @@ const ROOMS = {
   memorial: { label: "紀念碑", fn: "英靈", action: "open-stele", x: 36, y: 73, w: 28, h: 27, noMinis: true, decor: [["obelisk", 50, 36]] },
 };
 
-let state = loadGame() ?? createNewGame();
+let reloading = false; // 剛寫入雲端存檔、等重新整理：不准再存檔，免得畫面上的舊局蓋掉它
+let state = loadGame();
+if (!state) {
+  cloud.clearMeta(); // 本機沒有讀得懂的存檔，舊的同步紀錄不能留，否則新局會默默蓋掉雲端
+  state = createNewGame();
+}
 let timer = null;
 let modal = null; // 目前開著的彈出視窗：{ name, ...參數 }
 let bannerText = "";
@@ -133,6 +138,7 @@ function loadGame() {
 }
 
 function saveGame() {
+  if (reloading) return;
   try {
     // 自動暫停只是暫時的：存檔時寫回「開窗前」的暫停狀態，免得重新整理後莫名停住
     const real = state.settings.paused;
@@ -236,7 +242,7 @@ const EMOJI_TEST = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/u; // �
 function stripTextNode(n) {
   if (!EMOJI_TEST.test(n.nodeValue) || n.parentElement?.closest("[data-keep-emoji]")) return;
   const cleaned = n.nodeValue.replace(EMOJI_RE, "").replace(/^\s+/, (m) => (n.previousSibling ? m : ""));
-  n.nodeValue = cleaned.trim() === "" && n.parentElement?.textContent.trim() === "" ? "鎖" : cleaned;
+  n.nodeValue = cleaned; // 只有圖示的按鈕會變空白，所以按鈕一定要自己寫文字
 }
 function stripEmoji(root) {
   if (!root) return;
@@ -376,6 +382,7 @@ function popOnMinis(ev) {
 }
 
 const SPOT_X = [0.5, 0.18, 0.82]; // 同一座島的站位（橫向比例）；超過三個人就往上排第二列
+const BUILDING_SPOT_X = [0.2, 0.8, 0.5]; // 可以點的建築先站兩側，中間留給點擊
 
 /** 這座島上還沒人站的第一個站位編號 */
 function freeSlot(roomId, self) {
@@ -388,9 +395,10 @@ function freeSlot(roomId, self) {
 function spotFor(roomId, slot) {
   const r = ROOMS[roomId];
   const jitter = () => (Math.random() - 0.5) * 0.04;
-  const row = Math.floor(slot / SPOT_X.length);
+  const spots = r.action ? BUILDING_SPOT_X : SPOT_X;
+  const row = Math.floor(slot / spots.length);
   // 島置中在範圍裡；往上扣 7%，名牌才不會蓋住下方的建築名稱
-  return { x: r.x + r.w * (SPOT_X[slot % SPOT_X.length] + jitter()), y: r.y + r.h * (0.5 + jitter()) - 7 - row * 4 };
+  return { x: r.x + r.w * (spots[slot % spots.length] + jitter()), y: r.y + r.h * (0.5 + jitter()) - 7 - row * 4 };
 }
 
 function pickRoom(s) {
@@ -521,6 +529,12 @@ function renderSpace() {
 
   for (const s of state.samsarites) {
     let mini = minis.get(s.id);
+    // 副本中的人不在主神空間；回來時重新從傳送門出現
+    if (s.location === "dungeon") {
+      mini?.el.remove();
+      minis.delete(s.id);
+      continue;
+    }
     const isNew = !mini;
     if (isNew) {
       const el = document.createElement("div");
@@ -763,7 +777,7 @@ function cardInner(s) {
       <div class="strip-power" title="戰力">${effectivePower(s)}</div>
     </div>
     <div class="card-rest">
-      <div class="card-top"><span class="grow">${s.name}</span><span class="tag-dots">${tagDots(s)}</span><span class="follow-btn ${s.id === state.settings.followId ? "on" : ""}" data-action="toggle-follow" data-id="${s.id}" title="${s.id === state.settings.followId ? "取消鎖定視角" : "鎖定視角（他下副本時畫面跟著切）"}">👁</span></div>
+      <div class="card-top"><span class="grow">${s.name}</span><span class="tag-dots">${tagDots(s)}</span><span class="follow-btn ${s.id === state.settings.followId ? "on" : ""}" data-action="toggle-follow" data-id="${s.id}" title="${s.id === state.settings.followId ? "取消鎖定視角" : "鎖定視角（他下副本時畫面跟著切）"}">視角</span></div>
       <div class="card-meta"><span>戰力 <b>${effectivePower(s)}</b></span><span>理智 <b>${s.stats.sanity}</b></span></div>
       <div class="bar ${s.stats.sanity < 40 ? "low" : ""}" title="理智"><i style="width:${s.stats.sanity}%"></i></div>
       ${(s.grudge ?? 0) > 0 ? `<div class="bar grudge" title="怨氣 ${CONFIG.tension.warnAt <= s.grudge ? "（已過警戒線）" : ""}"><i style="width:${s.grudge}%"></i></div>` : ""}
@@ -1198,7 +1212,7 @@ function shopStandardTab(tier, target) {
     return `<div class="option ${locked ? "locked" : ""}" style="${locked ? "opacity:.45" : ""}">
       <span class="option-icon">${item.icon}</span>
       <span class="grow"><b>${item.name}</b> <small>${SHOP_SLOT_LABELS[item.slot] ?? ""}</small>${itemFx(item)}${replaceNote(item, target)}${why}</span>
-      <button class="primary" data-action="buy" data-id="${item.id}" ${check.ok ? "" : "disabled"}>${locked ? "🔒" : shopPrice(state, item) + " 分"}</button>
+      <button class="primary" data-action="buy" data-id="${item.id}" ${check.ok ? "" : "disabled"}>${locked ? "未解鎖" : shopPrice(state, item) + " 分"}</button>
     </div>`;
   };
   const sections = CONFIG.shopTierBossChapter
@@ -1231,10 +1245,10 @@ function shopMedicineTab(tier) {
   const common = [best("healInjury"), best("sanity")].filter(Boolean);
   const row = (item) => {
     const locked = item.tier > tier;
-    const buttons = [1, 5, 10]
+    const buttons = (locked ? [1] : [1, 5, 10])
       .map((n) => {
         const c = checkBuyStock(state, item.id, n);
-        return `<button class="${n === 1 ? "primary" : ""}" data-action="buy-stock" data-id="${item.id}" data-qty="${n}" ${c.ok ? "" : `disabled title="${c.reason ?? ""}"`}>${locked ? "🔒" : `買 ${n}（${shopPrice(state, item) * n}）`}</button>`;
+        return `<button class="${n === 1 ? "primary" : ""}" data-action="buy-stock" data-id="${item.id}" data-qty="${n}" ${c.ok ? "" : `disabled title="${c.reason ?? ""}"`}>${locked ? "未解鎖" : `買 ${n}（${shopPrice(state, item) * n}）`}</button>`;
       })
       .join("");
     const useBtn = modal.lockTarget && !locked ? `<button class="primary" data-action="buy-use-stock" data-id="${item.id}" ${checkBuyStock(state, item.id, 1).ok ? "" : "disabled"}>買 1 並給他用</button>` : "";
@@ -2193,13 +2207,14 @@ async function openSyncChoice(reason) {
 async function adoptCloudSave() {
   const r = await cloud.fetchCloudSave(false);
   if (!r.ok || !r.save) {
-    showToast("讀取雲端存檔失敗，請稍後再試");
+    showToast("讀取雲端存檔失敗，請重新整理再試");
     return;
   }
   try {
     deserialize(r.save.data); // 先確認讀得懂，免得壞檔蓋掉本機
     localStorage.setItem(SAVE_KEY, r.save.data);
     cloud.setMeta(account.user.id, r.save.updatedAt);
+    reloading = true;
     location.reload();
   } catch {
     showToast("雲端存檔格式不對，已保留這台裝置的存檔");
@@ -2219,8 +2234,10 @@ async function startupSync() {
   }
   const meta = cloud.getMeta();
   const plan = planSync({ userId: user.id, local: { exists, hasProgress: hasLocalProgress() }, cloud: res.save, meta });
-  if (plan.action === "adopt-cloud") await adoptCloudSave();
-  else if (plan.action === "offer-upload" || plan.action === "conflict") {
+  if (plan.action === "adopt-cloud") {
+    syncer.blocked = true; // 萬一載入失敗，也不能把這局空白的遊戲傳上去
+    await adoptCloudSave();
+  } else if (plan.action === "offer-upload" || plan.action === "conflict") {
     syncer.blocked = true; // 玩家決定之前不自動上傳
     await openSyncChoice(plan.action === "offer-upload" ? "offer-upload" : plan.reason);
   }

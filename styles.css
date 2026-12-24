@@ -102,8 +102,9 @@ main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px 18px; }
 #dungeon-view { padding-right: 240px; } /* 留位置給右側 #run-list 卡片 */
 .dungeon-back { margin-top: 8px; } .dungeon-back button { font-size: 12px; }
 .dungeon-back small { opacity: 0.75; }
-.follow-btn { cursor: pointer; opacity: 0.35; font-size: 13px; }
+.follow-btn { cursor: pointer; opacity: 0.6; font-size: 11px; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; }
 .follow-btn:hover, .follow-btn.on { opacity: 1; }
+.follow-btn.on { color: var(--accent); border-color: var(--accent); font-weight: 700; }
 .mini.followed .fb, .mini.followed .fo { stroke: var(--accent); }
 @media (max-width: 700px) { #run-list { width: 150px; } #dungeon-view { padding-right: 170px; } }
 
@@ -252,6 +253,7 @@ button.room:focus-visible .room-label { outline: 3px solid #e8a000; }
 .mini {
   position: absolute; width: 50px; margin-left: -25px; margin-top: -44px;
   display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 2;
+  pointer-events: none; /* 空白處讓點擊穿過去點到建築；人形和名牌才算點到人 */
   transition: left calc(1.6s / var(--speed, 1)) ease-in-out, top calc(1.6s / var(--speed, 1)) ease-in-out;
 }
 .mini-emoji { position: relative; width: 100%; height: 18px; z-index: 1; animation: float 2.4s ease-in-out infinite; }
@@ -261,6 +263,7 @@ button.room:focus-visible .room-label { outline: 3px solid #e8a000; }
 .mini-svg { display: block; width: 50px; height: 57px; overflow: visible; }
 .mini-shadow { width: 24px; height: 6px; margin-top: -5px; border-radius: 50%; background: rgba(31, 36, 48, 0.18); }
 .mini-figure, .mini-shadow { flex: none; }
+.mini-figure, .mini-name { pointer-events: auto; }
 .mini-name {
   margin-top: 2px; padding: 0 5px; font-size: 10px; white-space: nowrap; color: #5c6373;
   background: rgba(255, 255, 255, 0.85); border-radius: 6px;
