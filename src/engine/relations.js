@@ -443,8 +443,15 @@ export function afterDeath(state, dead, killer = null, teammates = null) {
     if (!isLover && getRel(state, m, dead).love < R().mournLove) continue;
 
     const type = weighted(state, status === "soulmate" ? R().soulmateRoll : R().mournerRoll).type;
-    if (type === "breakthrough") scaleStats(m, R().breakthroughMult);
-    else if (type === "broken") {
+    let logKey = MOURN_KEYS[type];
+    if (type === "breakthrough") {
+      // 有上限，否則長局反覆喪偶會讓屬性無限疊乘；舊存檔沒有這個欄位 = 0 次（已經加上去的屬性不回收）
+      const used = m.mournBreakthroughs ?? 0;
+      if (used < R().breakthroughMax) {
+        scaleStats(m, R().breakthroughMult);
+        m.mournBreakthroughs = used + 1;
+      } else logKey = "mournSteady";
+    } else if (type === "broken") {
       scaleStats(m, R().brokenMult);
       gainTag(m, "broken_heart");
       m.stats.sanity = Math.max(0, m.stats.sanity - R().brokenSanityLoss);
@@ -452,7 +459,7 @@ export function afterDeath(state, dead, killer = null, teammates = null) {
       gainTag(m, "demon_path");
       m.stats.sanity = Math.max(0, m.stats.sanity - R().demonSanityLoss);
     }
-    emit(state, "relation", logText(state, MOURN_KEYS[type], { D: dead, B: m }));
+    emit(state, "relation", logText(state, logKey, { D: dead, B: m }));
 
     if (killer) {
       const r = ensureRel(state, m, killer);

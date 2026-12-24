@@ -708,6 +708,7 @@ export const CONFIG = {
       { type: "demon", weight: 1 },
     ],
     breakthroughMult: 1.3, // 頓悟：全屬性 +30%
+    breakthroughMax: 2, // 每人一生最多頓悟突破幾次（2 次 = 1.69 倍；超過的只記日誌、不加屬性）
     brokenMult: 0.8, // 道心破碎：全屬性 -20%
     demonSanityLoss: 20,
     brokenSanityLoss: 15,

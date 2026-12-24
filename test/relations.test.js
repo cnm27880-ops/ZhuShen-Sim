@@ -230,6 +230,27 @@ test("死亡連鎖：戀人／死黨有三種反應、其他人害怕、關係�
   assert.deepEqual([...seen].sort(), ["breakthrough", "broken", "demon"]);
 });
 
+test("哀悼頓悟突破：每人最多 breakthroughMax 次，舊存檔沒有欄位也能用", () => {
+  const cfg = CONFIG.relations;
+  const saved = cfg.mournerRoll;
+  cfg.mournerRoll = [{ type: "breakthrough", weight: 1 }];
+  try {
+    const { state, people: [mourner, ...others] } = setup(5);
+    delete mourner.mournBreakthroughs;
+    let expected = mourner.stats.power;
+    others.forEach((dead, i) => {
+      bothLove(state, dead, mourner, 90);
+      state.samsarites = state.samsarites.filter((s) => s !== dead);
+      afterDeath(state, dead, null);
+      if (i < cfg.breakthroughMax) expected = Math.round(expected * cfg.breakthroughMult);
+      assert.equal(mourner.stats.power, expected);
+    });
+    assert.equal(mourner.mournBreakthroughs, cfg.breakthroughMax);
+  } finally {
+    cfg.mournerRoll = saved;
+  }
+});
+
 test("靈魂伴侶死了：另一半只會崩潰或黑化，不會頓悟", () => {
   for (let seed = 1; seed <= 40; seed++) {
     const { state, people: [dead, mate] } = setup(2, "C", seed);
