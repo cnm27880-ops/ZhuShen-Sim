@@ -76,13 +76,16 @@ export function refreshAchBonus(state) {
 
 // ───────── 判定 ─────────
 
-function describeFx(fx) {
-  const NAMES = { powerPct: "全隊戰力", shopDiscount: "商店價格", upkeepCut: "維持費", rewardPct: "通關積分", intelGain: "情報獲取", sanityRegen: "每日理智回復", insightChance: "頓悟機率" };
-  return Object.entries(fx ?? {}).map(([k, v]) => {
-    const neg = k === "shopDiscount" || k === "upkeepCut";
-    const val = k === "sanityRegen" ? `+${v}` : `${neg ? "-" : "+"}${Math.round(v * 10000) / 100}%`;
-    return `${NAMES[k] ?? k} ${val}`;
-  }).join("、");
+export const FX_LABELS = { powerPct: "全隊戰力", shopDiscount: "商店價格", upkeepCut: "維持費", rewardPct: "通關積分", intelGain: "情報獲取", sanityRegen: "每日理智回復", insightChance: "頓悟機率" };
+/** 單一數值的顯示文字：商店價格／維持費是減、其餘是加；理智回復是整數單位、不帶 % */
+export function fxValueText(key, v) {
+  if (v === 0) return key === "sanityRegen" ? "0" : "0%"; // 沒加成不要顯示成「-0%」
+  const neg = key === "shopDiscount" || key === "upkeepCut";
+  return key === "sanityRegen" ? `+${Math.round(v * 1000) / 1000}` : `${neg ? "-" : "+"}${Math.round(v * 10000) / 100}%`;
+}
+/** 獎勵 { key: 數值 } 的顯示文字，給日誌與成就面板共用 */
+export function describeFx(fx) {
+  return Object.entries(fx ?? {}).map(([k, v]) => `${FX_LABELS[k] ?? k} ${fxValueText(k, v)}`).join("、");
 }
 
 function unlock(state, ach, silent = false) {

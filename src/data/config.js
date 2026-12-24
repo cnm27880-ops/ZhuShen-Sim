@@ -58,7 +58,7 @@ export const CONFIG = {
   // rewardScale：成就獎勵總倍率（1 = 正常，0 = 全關，給 sim 對照用）。**數字是暫定值，需 sim 校正。成就獎勵絕對不用通過率。**
   book: {
     rewardScale: 1,
-    rewardCap: { powerPct: 0.04, shopDiscount: 0.04, upkeepCut: 0.05, rewardPct: 0.06, intelGain: 0.1, sanityRegen: 1, insightChance: 0.03 },
+    rewardCap: { powerPct: 0.06, shopDiscount: 0.05, upkeepCut: 0.07, rewardPct: 0.09, intelGain: 0.14, sanityRegen: 1.5, insightChance: 0.045 }, // 2026-12 露葵拍板調高（新增後期高門檻成就，撐到 Day 3000）
   },
   // 副本特殊物品（收藏）效果（露葵 2026-11-26 拍板：絕對不加通過率、不加戰力）。unit = 單件預設數值（尾王 ×bossMult），cap = 跨物品加總後的上限。
   // 效果名稱／說明文字在 data/collectionFx.js，掛鉤位置見該檔檔頭。**數字全是暫定值，需 sim 驗證**。
