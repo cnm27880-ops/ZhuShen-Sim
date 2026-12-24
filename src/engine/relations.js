@@ -472,9 +472,15 @@ export function afterDeath(state, dead, killer = null, teammates = null) {
 
   for (const t of living) {
     if (!hasTag(t, "smiling_tiger")) continue;
-    scaleStats(t, R().inheritMult);
+    // 有上限，否則長局每死一人就再乘一次；舊存檔沒有這個欄位 = 0 次（已經加上去的屬性不回收）
+    const used = t.inheritBonuses ?? 0;
+    const gains = used < R().inheritMax;
+    if (gains) {
+      scaleStats(t, R().inheritMult);
+      t.inheritBonuses = used + 1;
+    }
     for (const o of living) if (o.id !== t.id) addLove(state, o, t, R().inheritLove);
-    emit(state, "relation", logText(state, "inherit", { A: t, D: dead }));
+    emit(state, "relation", logText(state, gains ? "inherit" : "inheritSteady", { A: t, D: dead }));
   }
 
   if (teammates) {

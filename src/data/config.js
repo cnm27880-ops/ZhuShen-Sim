@@ -718,6 +718,7 @@ export const CONFIG = {
     demonSanityLoss: 20,
     brokenSanityLoss: 15,
     inheritMult: 1.1, // 笑面虎偷遺產：全屬性永久 +10%
+    inheritMax: 2, // 每隻笑面虎一生最多吃幾次遺產加成（2 次 = 1.21 倍；超過的照樣惹人厭、只是不再加屬性）
     inheritLove: -5, // 所有人對笑面虎好感 -5（沒人喜歡他）
     deathFearSanity: 3, // 其他人看到有人死，理智 -3
     // 副本內的互相傷害
