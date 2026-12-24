@@ -114,7 +114,7 @@ const minis = new Map(); // 輪迴者 id → { el, room }
 let dismissed = { wish: false, god: false, gameOver: false }; // #3：玩家手動關掉許願／主神搞事彈窗後，不再自動以強制版重開（直到那批事件處理完）
 let resumeAfterReports = null; // #4：副本結算彈窗之前的暫停狀態，關掉最後一場結算時還原
 let dispatchHint = ""; // 派遣畫面的無效點擊提示（放假／休眠艙／鎖定／滿員／未解鎖），下一次有效操作或重新開窗時清掉
-const dispatchPick = { dungeonId: null, slotId: null, party: new Set(), greedy: false, erosion: 0 }; // slotId：任務榜的槽（尾王／指定任務／強制任務為 null）
+const dispatchPick = { dungeonId: null, slotId: null, party: new Set(), greedy: false, erosion: 0, firstOpen: false }; // slotId：任務榜的槽（尾王／指定任務／強制任務為 null）
 let peekRunId = null; // 玩家點右側卡片、手動想看的那一場副本 id（只給畫面用，不存檔）
 let lastFollowRunId = null; // 上一次鎖定對象所在的副本 id，用來偵測他進／出副本
 
@@ -1078,12 +1078,14 @@ function dispatch() {
     : `<div class="empty">主神空間裡沒有人可以派。</div>`;
 
   let summary = "請至少選一個人。";
+  let shortSummary = `已選 0/${CONFIG.partyMax} 人，先選隊員`;
   if (party.length > 0) {
     const rate = Math.round(roomPassRate(state, party, dungeon, null, 0, isMand ? 0 : null) * 100);
     const rawChance = isMand ? chanceAtLeast(roomCount(dungeon), roomsToClear(dungeon), roomPassRate(state, party, dungeon, null, 0, 0)) : clearChance(state, party, dungeon);
     const { pct: chance, failPct, capped } = chanceDisplay(rawChance);
     const deathPct = Math.round(deathRisk(state, party, dungeon) * 100);
     const cls = chance >= 75 ? "good" : chance >= 50 ? "warn" : "bad";
+    shortSummary = `已選 ${party.length}/${CONFIG.partyMax}・戰力 <b>${partyPower(party)}</b>/${dungeon.recommendedPower}・通關 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
     summary = `小隊戰力 <b>${partyPower(party)}</b> / 推薦 ${dungeon.recommendedPower}・預估通關率 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死風險 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
     summary += `<br /><small class="muted">單房通過率 ${rate}%・${roomCount(dungeon)} 房要過 ${roomsToClear(dungeon)} 房。單房不是必過；預估不含途中受傷、戰死、內鬥的連鎖影響，實際會略有出入。</small>`;
     const enemyPairs = [];
@@ -1106,7 +1108,8 @@ function dispatch() {
       `<li><b>📡 解鎖副本情報</b><small>通關後情報條開始累積，之後通關率會慢慢提高</small></li>`,
       dungeon.boss ? `<li><b>🏛️ 空間升級</b><small>首通尾王：空間等級 +1，解鎖下一章與更多商店／抽卡</small></li>` : "",
     ].join("");
-    return `<div class="first-box"><div class="first-title">🎁 首通獎勵<small>第一次通關【${dungeon.name}】才拿得到</small></div><ul>${lines}</ul><small class="warn">⚠️ 首次開荒傷勢較重，建議帶傷藥再去。</small></div>`;
+    const open = dispatchPick.firstOpen;
+    return `<div class="first-box"><button type="button" class="first-toggle" data-action="toggle-first" aria-expanded="${open ? "true" : "false"}"><span class="first-title">🎁 首通獎勵<small>第一次通關【${dungeon.name}】才拿得到</small></span><span class="first-arrow">${open ? "收起 ▲" : "展開 ▼"}</span></button>${open ? `<ul>${lines}</ul>` : ""}<small class="warn">⚠️ 首次開荒傷勢較重，建議帶傷藥再去。</small></div>`;
   })();
   const erosionBox = canErode
     ? `<label class="toggle">位面侵蝕 <select data-erosion>${Array.from({ length: CONFIG.erosion.maxStar + 1 }, (_, k) => `<option value="${k}" ${k === dispatchPick.erosion ? "selected" : ""}>${k === 0 ? "無" : `${k}★`}</option>`).join("")}</select></label>`
@@ -1118,14 +1121,17 @@ function dispatch() {
   return `<h3>派遣</h3>
     <div class="option-list">${mandatoryOption}${rivalOption}
       <h4 class="chapter-head">任務榜（${daysToRotate} 天後輪換）</h4>${boardOptions}
+      ${mutation ? `<small class="muted mut-desc">突變詞綴【${mutation.name}】：${mutation.desc}</small>` : ""}
       <h4 class="chapter-head">尾王挑戰區</h4>${bossOptions}
       ${extraOptions ? `<h4 class="chapter-head">指定任務</h4>${extraOptions}` : ""}
     </div>
     ${firstClearBox}
     <h3>選擇隊員（${party.length}/${CONFIG.partyMax}）</h3>
     <div class="option-list">${memberOptions}</div>
-    <div class="summary">${dispatchHint ? `<div class="bad" style="margin-bottom:6px">⚠ ${dispatchHint}</div>` : ""}${summary}${erosionBox || greedyBox ? `<div class="summary-opts">${erosionBox}${greedyBox}</div>` : ""}</div>
-    <div class="modal-actions">${closeButton}
+    <div class="summary">${summary}${erosionBox || greedyBox ? `<div class="summary-opts">${erosionBox}${greedyBox}</div>` : ""}</div>
+    <div class="modal-actions dispatch-actions">
+      <div class="dispatch-short">${dispatchHint ? `<span class="bad">⚠ ${dispatchHint}</span>` : shortSummary}</div>
+      ${closeButton}
       <button class="primary" data-action="confirm-dispatch" ${party.length === 0 ? "disabled" : ""}>出發</button>
     </div>`;
 }
@@ -1151,11 +1157,11 @@ function gacha() {
   const theme = themeOfDay(currentDay(state));
   const themeTags = theme.set.members
     .map(getTag)
-    .map((t) => `<span class="tag-chip tag-${t.rarity}" title="${tagTitle(t).replace(/"/g, "&quot;")}">${t.name}</span> <small>${isTagCollected(state, t.id) ? "已收集" : "未收集"}</small>`)
-    .join("　");
+    .map((t) => `<span class="theme-tag"><span class="tag-chip tag-${t.rarity} ${modal.tagId === t.id ? "picked" : ""}" data-action="show-tag" data-id="${t.id}" title="${tagTitle(t).replace(/"/g, "&quot;")}">${t.name}</span> <small>${isTagCollected(state, t.id) ? "已收集" : "未收集"}</small></span>`)
+    .join("");
   return `<h3>抽卡</h3>
     <p>積分 <b>${state.points}</b>${state.points < 0 ? ` <span class="bad">（負債中）</span>` : ""}・因果結晶 <b>${state.karmaCrystals ?? 0}</b></p>
-    <div class="summary gacha-theme">本週主題：<b>${theme.set.name}</b>（${theme.daysLeft} 天後換）<br />${themeTags}<br /><small>抽卡時這三個標籤比較容易出現；階級機率、價格、保底不變。</small></div>
+    <div class="summary gacha-theme">本週主題：<b>${theme.set.name}</b>（${theme.daysLeft} 天後換）<div class="theme-tags">${themeTags}</div>${tagPanel()}<small>抽卡時這三個標籤比較容易出現；階級機率、價格、保底不變。</small></div>
     <div class="option-list">${pools}</div>${result}
     <div class="modal-actions">${closeButton}</div>`;
 }
@@ -1244,7 +1250,7 @@ function shopStandardTab(tier, target) {
     return `<div class="option ${locked ? "locked" : ""}" style="${locked ? "opacity:.45" : ""}">
       <span class="option-icon">${item.icon}</span>
       <span class="grow"><b>${item.name}</b> <small>${SHOP_SLOT_LABELS[item.slot] ?? ""}</small>${itemFx(item)}${replaceNote(item, target)}${why}</span>
-      <button class="primary" data-action="buy" data-id="${item.id}" ${check.ok ? "" : "disabled"}>${locked ? "未解鎖" : shopPrice(state, item) + " 分"}</button>
+      <button class="primary" data-action="buy" data-id="${item.id}" ${check.ok ? "" : `disabled title="${check.reason ?? ""}"`}>${locked ? "未解鎖" : shopPrice(state, item) + " 分"}</button>
     </div>`;
   };
   const sections = CONFIG.shopTierBossChapter
@@ -1485,7 +1491,7 @@ function bioCard(b, s) {
   return `<div class="bio ${b.alive ? "" : "bio-dead"}">
     <div class="bio-head bio-rank-${b.rank}">
       <div class="bio-avatar">${b.name.slice(0, 1)}</div>
-      <div class="bio-title"><div class="bio-name">${rankBadge(b.rank)} ${b.name}${b.alive ? "" : "　<small>（已逝）</small>"}<span class="bio-name-tags">${b.tags.map((t) => `<span class="tag-chip tag-${t.rarity}" ${s ? `data-action="codex-open" data-tag="${t.id}"` : ""} title="點一下到詞條庫看說明">${t.rarity}｜${t.name}</span>`).join("")}</span></div>
+      <div class="bio-title"><div class="bio-name">${rankBadge(b.rank)} ${b.name}${b.alive ? "" : "　<small>（已逝）</small>"}<span class="bio-name-tags">${b.tags.map((t) => `<span class="tag-chip tag-${t.rarity}" ${s ? `data-action="codex-open" data-tag="${t.id}" title="點一下到詞條庫看說明"` : `title="${tagTitle(getTag(t.id) ?? t).replace(/"/g, "&quot;")}"`}>${t.rarity}｜${t.name}</span>`).join("")}</span></div>
         <div class="bio-sub">第 ${b.generation} 代・基因鎖 ${b.geneLock} 階・出征 ${b.runs} 場</div></div>
     </div>
     ${statuses ? `<div class="bio-status">${statuses}</div>` : ""}
@@ -1989,6 +1995,13 @@ function runResult() {
   const survivors = r.survivors.length
     ? r.survivors.map((s) => `${s.name}（${INJURIES[s.injury].name}）`).join("、")
     : "無";
+  const nextSteps = r.success ? "" : (() => {
+    const tips = [];
+    if (r.survivors.some((s) => s.injury > 0)) tips.push("受傷的人先休養，帶傷出征更容易戰死。");
+    tips.push("到祭壇抽新人，湊滿人數戰力更高。");
+    tips.push("到訓練場強化隊員，或挑推薦戰力較低的副本。");
+    return `<div class="next-steps"><b>接下來可以</b><ul>${tips.map((t) => `<li>${t}</li>`).join("")}</ul></div>`;
+  })();
   return `<h3>${r.success ? "🏆 通關" : "💀 失敗"}：${r.dungeonName}</h3>
     <div class="summary">
       <span class="result-rooms">${rooms}</span><br />房間通過 ${r.passedCount}/${r.rooms ?? r.results.length}<br />
@@ -2006,6 +2019,7 @@ function runResult() {
       死亡：<span class="${r.deaths.length ? "bad" : ""}">${r.deaths.length ? r.deaths.join("、") : "無"}</span>
       ${waiting > 0 ? `<br /><small>還有 ${waiting} 場副本結算排隊中</small>` : ""}
     </div>
+    ${nextSteps}
     <div class="modal-actions"><button class="primary" data-action="close-run-report">${waiting > 0 ? "下一場" : "知道了"}</button></div>`;
 }
 
@@ -2101,7 +2115,7 @@ function godEvent() {
 const GUIDE_PAGES = {
   newbie: [
     ["1. 🌌 你是誰？怎麼贏？", "你是「主神空間」的新任主管！目標是**招募輪迴者、派去幻想世界闖關賺積分**，培養神級強者擊敗各章尾王升級空間，順便吃瓜看他們談戀愛或內鬥。"],
-    ["2. ⚔️ 第一步：派人打工", "點擊畫面下方的**【派遣】**，挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
+    ["2. ⚔️ 第一步：派人打工", "點一下空島上的**【傳送門】**（派遣），挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
     ["3. 💰 第二步：收稅與逛街", "獎金會按稅率分給**「主神公庫」與「隊員私房錢」**。隊員每晚會自己花私房錢買藥換裝；公庫則用來**抽卡招募新人、付維持費，或買神裝賞賜愛將**。"],
     ["4. 🧬 第三步：開鎖推尾王", "隊員換上好裝、解開**「基因鎖」**戰力暴漲後，即可挑戰章節**【尾王關卡】**！首通尾王就能升級主神空間，解鎖新章節、更高階的商品與小隊隊長。"],
     ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）或上方的暫停鈕可隨時暫停／繼續**，上方也能調倍速。想掛機就按下方的**【自動】**打開自動小幫手、開啟自動派遣，你只需在主神事件或定期強制大考時出手決策！"],
@@ -2579,6 +2593,9 @@ const actions = {
   "guide-tab"(el) {
     modal.tab = el.dataset.id;
   },
+  "toggle-first"() {
+    dispatchPick.firstOpen = !dispatchPick.firstOpen;
+  },
   "show-tag"(el) {
     modal.tagId = modal.tagId === el.dataset.id ? null : el.dataset.id; // 再點一次收起
   },
@@ -2823,6 +2840,20 @@ const actions = {
     resumeAfterReports = null;
   },
 };
+
+// 手機沒有滑鼠懸浮：點「有說明但沒有動作」的東西，或按不下去的按鈕，把 title 說明跳成提示
+document.addEventListener("click", (event) => {
+  if (!window.matchMedia("(hover: none)").matches) return;
+  // 按不下去的按鈕不收點擊（styles.css 設了 pointer-events: none），改用座標找
+  const dead = [...document.querySelectorAll("button:disabled[title]")].find((b) => {
+    if (!event.target.contains(b)) return false; // 只算真的點到的那一層，不抓被彈窗蓋住的按鈕
+    const r = b.getBoundingClientRect();
+    return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+  });
+  let text = dead?.title;
+  if (!text && !event.target.closest("[data-action], button, a, input, select, label")) text = event.target.closest("[title]")?.title;
+  if (text) showToast(text);
+});
 
 document.addEventListener("click", (event) => {
   // 點到視窗外面的暗色區域 = 關閉（遊戲結束視窗除外）
