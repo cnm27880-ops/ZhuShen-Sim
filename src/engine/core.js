@@ -4,7 +4,7 @@
 import { CONFIG, RANKS, INJURIES, PAUSE_EVENTS } from "../data/config.js";
 import { SURNAMES, GIVEN_NAMES } from "../data/names.js";
 import { rand, randInt, pick, weighted } from "./rng.js";
-import { rollTags, hpRestBonus } from "./tags.js";
+import { rollTags, themeOfDay, hpRestBonus } from "./tags.js";
 import { findSpecialRewardByName, getSpecialReward } from "../data/dungeons.js";
 import { migrateWorldId, WORLD_LIST } from "../data/worlds.js";
 import { logText } from "./templates.js";
@@ -156,8 +156,9 @@ export function createNewGame(seed = freshSeed()) {
 
 // ───────── 輪迴者 ─────────
 
-/** rng：抽數值／名字／標籤用的亂數來源，預設是主亂數；生小孩傳入獨立亂數流，才不會動到既有種子結果 */
-export function createSamsarite(state, rank, rng = state) {
+/** rng：抽數值／名字／標籤用的亂數來源，預設是主亂數；生小孩傳入獨立亂數流，才不會動到既有種子結果
+ *  tagBoost：抽標籤時要加權的 id（Set），只有抽卡（本週主題）會傳 */
+export function createSamsarite(state, rank, rng = state, tagBoost = null) {
   const r = RANKS[rank];
   const roll = ([min, max]) => randInt(rng, min, max);
   const person = {
@@ -178,7 +179,7 @@ export function createSamsarite(state, rank, rng = state) {
     location: "space", // "space" 主神空間 / "dungeon" 副本中 / "pod" 催熟艙（嬰兒，不能派遣、不參與日常事件）
     podDaysLeft: 0, // 催熟艙剩幾天（location "pod" 才有意義）
     parents: null, // 小孩才有：[家長id, 家長id]
-    tags: rollTags(rng), // 標籤 id 陣列，資料在 src/data/tags.js
+    tags: rollTags(rng, tagBoost), // 標籤 id 陣列，資料在 src/data/tags.js
     geneLock: 0, // 基因鎖階數 0~4（上限依階級，見 RANKS.maxGene；engine/growth.js）
     enhanceCount: 0, // 個人強化累計次數（上限跟基因鎖階數走）
     insightCount: 0, // 通關頓悟累計次數（上限 = (基因鎖階數 + 1) × 4）
@@ -559,7 +560,8 @@ export function pullGacha(state, poolId) {
   ps.pulls += 1;
   if (pool.pity) ps.pity = RANK_ORDER.indexOf(rank) >= minIdx ? 0 : ps.pity + 1;
 
-  const s = createSamsarite(state, rank);
+  const theme = new Set(themeOfDay(currentDay(state)).set.members); // 主題卡池：只影響抽卡
+  const s = createSamsarite(state, rank, state, theme);
   state.samsarites.push(s);
   recordTagsOf(state, s); // 收集冊（4-A）：入隊當下就記
   if (forced) emit(state, "gachaPity", logText(state, "gachaPity", { pool: pool.name, n: pityN, need: pool.pity.minRank }));

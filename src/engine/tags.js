@@ -3,6 +3,7 @@
 
 import { CONFIG } from "../data/config.js";
 import { TAGS, getTag } from "../data/tags.js";
+import { ACH_SETS } from "../data/achievementSets.js";
 import { getShopItem, itemStat } from "../data/shopItems.js";
 import { rand, randInt, weighted } from "./rng.js";
 
@@ -11,8 +12,9 @@ function tagsOf(s) {
 }
 
 /** 從某一類標籤裡，依稀有度權重抽 n 個（不重複） */
-function drawKind(state, kind, n) {
-  const pool = TAGS.filter((t) => t.kind === kind).map((t) => ({ tag: t, weight: CONFIG.tags.rarityWeights[t.rarity] ?? 0 }));
+function drawKind(state, kind, n, boost) {
+  const weightOf = (t) => (CONFIG.tags.rarityWeights[t.rarity] ?? 0) * (boost?.has(t.id) ? CONFIG.tags.themeWeightMult : 1);
+  const pool = TAGS.filter((t) => t.kind === kind).map((t) => ({ tag: t, weight: weightOf(t) }));
   const out = [];
   for (let i = 0; i < n && pool.length > 0; i++) {
     const hit = weighted(state, pool);
@@ -22,13 +24,24 @@ function drawKind(state, kind, n) {
   return out;
 }
 
-/** 新輪迴者的標籤：基礎數值 2 + 性格機制 1~2 + 靈魂核心 1（計畫 3.3） */
-export function rollTags(state) {
+// ───────── 主題卡池 ─────────
+
+const THEME_SETS = ACH_SETS.filter((s) => s.kind === "tags"); // 主題分組唯一來源：成就的標籤套裝
+
+/** 第 day 天的抽卡主題：{ set, daysLeft }。跟卡池漲價同一個週期（resetDays），照套裝順序輪替；只看天數，不抽亂數、不用存檔 */
+export function themeOfDay(day) {
+  const days = CONFIG.gacha.resetDays;
+  const set = THEME_SETS[Math.floor((day - 1) / days) % THEME_SETS.length];
+  return { set, daysLeft: days - ((day - 1) % days) };
+}
+
+/** 新輪迴者的標籤：基礎數值 2 + 性格機制 1~2 + 靈魂核心 1（計畫 3.3）。boost：抽選權重要加倍的標籤 id（Set），只有抽卡會傳 */
+export function rollTags(state, boost = null) {
   const [minTrait, maxTrait] = CONFIG.tags.traitCount;
   return [
-    ...drawKind(state, "stat", CONFIG.tags.statCount),
-    ...drawKind(state, "trait", randInt(state, minTrait, maxTrait)),
-    ...drawKind(state, "soul", 1),
+    ...drawKind(state, "stat", CONFIG.tags.statCount, boost),
+    ...drawKind(state, "trait", randInt(state, minTrait, maxTrait), boost),
+    ...drawKind(state, "soul", 1, boost),
   ];
 }
 

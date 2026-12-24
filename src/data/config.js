@@ -278,6 +278,8 @@ export const CONFIG = {
     traitCount: [1, 2],
     // 稀有度抽選權重（計畫 4.2；MVP 沒有 UR 標籤，抽不到就自動略過）
     rarityWeights: { N: 45, R: 30, SR: 15, SSR: 8, UR: 2 },
+    // 主題卡池（露葵 2026-12-24 拍板）：抽卡時，本週主題套裝的 3 個標籤「抽選權重」× 這個倍率（階級機率、保底、價格不變）
+    themeWeightMult: 1.5,
     injuryShieldMax: 0.9, // 傷勢減免機率上限
   },
 
