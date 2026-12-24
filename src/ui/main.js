@@ -10,6 +10,7 @@ import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js"
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
 import { planSync } from "../engine/cloudSync.js";
+import { claimTab } from "./tabGuard.js";
 import { DUNGEONS, getDungeon } from "../data/dungeons.js";
 import {
   createNewGame,
@@ -152,11 +153,35 @@ function saveGame() {
   }
 }
 
+/** 遊戲在別的分頁開著：這個分頁停下來、不再存檔，蓋一層畫面讓玩家決定要不要接回來 */
+function yieldToOtherTab() {
+  reloading = true; // 不准再存檔，免得舊進度蓋掉另一個分頁
+  clearTimeout(timer);
+  syncer.stop();
+  const cover = document.createElement("div");
+  cover.id = "other-tab";
+  cover.innerHTML = `<div><h3>遊戲已在另一個分頁開啟</h3><p>為了避免兩邊的進度互相覆蓋，這個分頁先停下來。</p><button class="primary">在這個分頁繼續玩</button></div>`;
+  cover.querySelector("button").addEventListener("click", () => location.reload()); // 重新讀取最新的存檔
+  document.body.append(cover);
+}
+claimTab(yieldToOtherTab);
+
+// 切分頁、縮小視窗、關掉頁面時：先存檔，有沒傳到雲端的進度馬上傳
+function saveBeforeLeaving() {
+  if (coverOpen || reloading) return;
+  saveGame();
+  syncer.flush();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveBeforeLeaving();
+});
+window.addEventListener("pagehide", saveBeforeLeaving);
+
 // ───────── 主迴圈 ─────────
 
 function schedule() {
   clearTimeout(timer);
-  if (coverOpen || state.settings.paused || state.gameOver || modal) return;
+  if (reloading || coverOpen || state.settings.paused || state.gameOver || modal) return;
   const ms = (state.runs.length ? CONFIG.roomMs / CONFIG.roomTicks : CONFIG.tickMs) / state.settings.speed; // 有副本在跑時節奏稍快（房間間隔 ÷ 每房時段數）
   timer = setTimeout(() => {
     step(state);
@@ -2069,13 +2094,13 @@ function godEvent() {
 const GUIDE_PAGES = {
   newbie: [
     ["1. 🌌 你是誰？怎麼贏？", "你是「主神空間」的新任主管！目標是**招募輪迴者、派去幻想世界闖關賺積分**，培養神級強者擊敗各章尾王升級空間，順便吃瓜看他們談戀愛或內鬥。"],
-    ["2. ⚔️ 第一步：派人打工", "點擊**【任務派遣】**，挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
-    ["3. 💰 第二步：收稅與逛街", "獎金會按稅率分給**「主神公庫」與「隊員私房錢」**。隊員每晚會自己花私房錢買藥換裝；公庫則用來**許願抽新人、付維持費，或買神裝賞賜愛將**。"],
-    ["4. 🧬 第三步：開鎖推尾王", "隊員換上好裝、解開**「基因鎖」**戰力暴漲後，即可挑戰章節**【尾王關卡】**！首通尾王就能升級主神空間，解鎖新章節、黑市與小隊隊長。"],
-    ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）可隨時暫停／繼續**；右上角能調倍速或開**【自動派遣】**掛機，你只需在主神事件或定期強制大考時出手決策！"],
+    ["2. ⚔️ 第一步：派人打工", "點擊畫面下方的**【派遣】**，挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
+    ["3. 💰 第二步：收稅與逛街", "獎金會按稅率分給**「主神公庫」與「隊員私房錢」**。隊員每晚會自己花私房錢買藥換裝；公庫則用來**抽卡招募新人、付維持費，或買神裝賞賜愛將**。"],
+    ["4. 🧬 第三步：開鎖推尾王", "隊員換上好裝、解開**「基因鎖」**戰力暴漲後，即可挑戰章節**【尾王關卡】**！首通尾王就能升級主神空間，解鎖新章節、更高階的商品與小隊隊長。"],
+    ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）或上方的暫停鈕可隨時暫停／繼續**，上方也能調倍速。想掛機就按下方的**【自動】**打開自動小幫手、開啟自動派遣，你只需在主神事件或定期強制大考時出手決策！"],
   ],
   advanced: [
-    ["🛡️ 保護心血愛將不暴斃", "點進角色頁勾選**「🔒 不參與日常自動派遣」**就不會亂跑送頭；公庫賞賜裝備自帶靈魂綁定（加理智且不被亂換），商店還能買**替死符**保命。"],
+    ["🛡️ 保護心血愛將不暴斃", "點小人打開人物檔案，按**「🔒 鎖定（不自動派遣）」**就不會亂跑送頭；公庫賞賜裝備自帶靈魂綁定（加理智且不被亂換），黑市有時會賣**替死道具**（例如護身玉符）可以保命。"],
     ["🩸 應對血腥／強制大考", "看到強制任務倒數時，**先把主力鎖起來養傷補狀態**，在倒數歸零前手動派最強 4 人輾壓；千萬別拖到超時讓系統硬抓人上陣。"],
     ["⚖️ 稅率微操與赤字抵債", "全隊快發瘋時**調低稅率（`<=30%`）每日回理智**，記得之後調回來！若公庫不幸負債，系統結算會臨時抽 75% 稅優先幫你還債。"],
     ["👑 隊長五大流派（Lv.2）", "任命隊長會依其性格決定全隊分錢與作戰畫風（共產互助、羈絆擋刀、養殖吸血、菁英強攻、傭兵發財）；隊長死後若雙強不合還會爆發**奪權政變**！"],
@@ -2089,9 +2114,9 @@ GUIDE_PAGES.rules = [
   ["抽卡", () => `四個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**。`],
   ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1（最高 Tier 6）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
   ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級。`],
-  ["自動派遣策略", () => `穩健＝通關率 85%、每天 1 隊、留 2 人在家、不派傷員；均衡＝75%／2 隊／留 1 人／可接受輕傷；激進＝60%／不限隊數／不留人／受傷也派。`],
-  ["英靈碑與小隊", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人，戰死在副本或被主神抹殺會入碑；碑上加成最高的前 ${CONFIG.stele.topN} 名生效。隊長個人戰力 +${Math.round(CONFIG.squad.captainPowerPct * 100)}%，**流派由隊長的性格詞條決定**，不能直接切換。撤換令要花公庫與因果結晶。隊長陣亡時依原流派順延；戰力前兩名太接近且互相討厭會爆發爭奪戰。`],
-  ["登入與雲端存檔", () => `用 Google 登入後，存檔會自動同步到雲端（最快每 ${CLOUD.saveIntervalMs / 60000} 分鐘一次），換裝置登入同一個帳號就能繼續玩。訪客模式的存檔只留在這台裝置。第一次登入時，如果雲端與這台裝置都有存檔，遊戲會問你要用哪一份，**不會自己覆蓋**。到設定可以按「立即同步」或登出。`],
+  ["自動派遣策略", () => `穩健＝通關率 85%、每天 1 隊、留 2 人在家、不派傷員；均衡＝75%／2 隊／留 1 人／可接受輕傷；激進＝60%／不限隊數／不留人／受傷也派。空間 Lv.1 新手期的均衡放寬到通關率 60%。勾了「禁止自動派遣受傷人員」時，任何策略都不派傷員。`],
+  ["英靈碑與小隊", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人，戰死在副本或被主神抹殺會入碑；碑上加成最高的前 ${CONFIG.stele.topN} 名生效。隊長個人戰力 +${Math.round(CONFIG.squad.captainPowerPct * 100)}%，**流派由隊長的性格詞條決定**，不能直接切換。撤換令要花公庫與因果結晶。隊長陣亡時依原流派順延；戰力前兩名太接近且互相討厭會爆發爭奪戰。陣亡名單人數不限，但只有最近 ${CONFIG.graveyard.fullBios} 位保留完整傳記，更早的只留摘要。`],
+  ["登入與雲端存檔", () => `用 Google 登入後，存檔會自動同步到雲端（最快每 ${CLOUD.saveIntervalMs / 60000} 分鐘一次），換裝置登入同一個帳號就能繼續玩。訪客模式的存檔只留在這台裝置。第一次登入時，如果雲端與這台裝置都有存檔，遊戲會問你要用哪一份，**不會自己覆蓋**。切到別的分頁或縮小視窗時會馬上補傳；直接關掉頁面時最後一段可能來不及上傳，下次在這台裝置打開會自動補傳（換裝置玩之前，先切走畫面一下再關比較保險）。同一台裝置開兩個分頁時，只有最後開的那個能玩。到設定可以按「立即同步」或登出。`],
   ["排行榜", () => `四個榜單：**空間等級**、**副本通關**（每個通關過的副本 1 分，再加上它打過的最高侵蝕星級，所以通關 3★ 比只通關 1★ 的人高；重打不重複算）、**最強輪迴者**（歷來最高戰力的一位）、**最長壽輪迴者**（存活天數最長的一位）。每項都記錄歷來最高，重開新局不會洗掉。名次變化是跟昨天比。榜上只顯示匿名代號，不會公開你的 Google 名稱和頭像。想隱藏自己，到設定勾「不上排行榜」。`],
   ["暫停與自動暫停", () => `設定裡的「自動暫停」總開關開著時，派遣、抽卡、許願、主神事件、小隊指揮部的視窗開著會自動暫停，關窗後恢復原本的播放狀態與倍速。`],
   ["關係", () => `一起出戰的單房通過率加成（全隊上限 ±${Math.round(CONFIG.relations.bonusCap * 100)}%）：${Object.entries(CONFIG.relations.passBonus).map(([k, v]) => `${LEVEL_LABELS[k]} ${v > 0 ? "+" : ""}${Math.round(v * 100)}%`).join("・")}。關係總覽的數字是「甲→乙／乙→甲」的好感與仇恨。`],
@@ -2213,7 +2238,7 @@ async function adoptCloudSave() {
   try {
     deserialize(r.save.data); // 先確認讀得懂，免得壞檔蓋掉本機
     localStorage.setItem(SAVE_KEY, r.save.data);
-    cloud.setMeta(account.user.id, r.save.updatedAt);
+    cloud.setMeta(account.user.id, r.save.updatedAt, cloud.fingerprint(r.save.data));
     reloading = true;
     location.reload();
   } catch {
@@ -2232,7 +2257,9 @@ async function startupSync() {
   } catch {
     /* 沒有 localStorage 就當作沒有本機存檔 */
   }
-  const meta = cloud.getMeta();
+  let meta = cloud.getMeta();
+  // 上次關頁前傳出去、沒收到回覆的那一份：認回來，不要當成「別台裝置更新過」
+  if (res.save && meta?.uid === user.id && meta.base !== res.save.updatedAt && (await cloud.adoptOwnUpload(user.id))) meta = cloud.getMeta();
   const plan = planSync({ userId: user.id, local: { exists, hasProgress: hasLocalProgress() }, cloud: res.save, meta });
   if (plan.action === "adopt-cloud") {
     syncer.blocked = true; // 萬一載入失敗，也不能把這局空白的遊戲傳上去
@@ -2240,6 +2267,8 @@ async function startupSync() {
   } else if (plan.action === "offer-upload" || plan.action === "conflict") {
     syncer.blocked = true; // 玩家決定之前不自動上傳
     await openSyncChoice(plan.action === "offer-upload" ? "offer-upload" : plan.reason);
+  } else if (res.save && meta?.fp && cloud.fingerprint(localStorage.getItem(SAVE_KEY) ?? "") !== meta.fp) {
+    saveGame(); // 雲端版本沒被別人動過，但本機有上次沒傳上去的進度：現在補傳
   }
 }
 
@@ -2317,7 +2346,10 @@ const actions = {
     syncer.pushNow().then(() => afterChange());
   },
   "do-logout"() {
+    saveGame();
     cloud.logout().then(() => {
+      reloading = true; // 已登出：關頁時不要再存檔上傳
+      syncer.stop();
       cloud.clearMeta();
       cloud.setGuest(false);
       location.reload();
@@ -2832,7 +2864,7 @@ document.addEventListener("keydown", (e) => {
   const el = document.activeElement;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.isContentEditable)) return; // 輸入中不攔截
-  if (modal || coverOpen) return; // 彈窗或封面開著（自動暫停中）不切換，免得和關窗恢復打架
+  if (modal || coverOpen || reloading) return; // 彈窗或封面開著（自動暫停中）不切換，免得和關窗恢復打架
   if (e.code === "Space") {
     e.preventDefault(); // 防止空白鍵同時觸發已聚焦按鈕的 click
     if (el && el !== document.body && typeof el.blur === "function") el.blur();

@@ -983,3 +983,7 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 .ach-reward { font-size: 12px; color: var(--muted); }
 .ach-prog { height: 4px; background: #eceef2; border-radius: 2px; margin: 6px 0 4px; overflow: hidden; }
 .ach-prog i { display: block; height: 100%; background: #000; }
+
+/* ── 遊戲在另一個分頁開著時蓋住整頁 ── */
+#other-tab { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.6); text-align: center; }
+#other-tab > div { max-width: 360px; padding: 24px; border-radius: 12px; background: var(--panel); }

@@ -249,3 +249,21 @@ test("最強／最長壽輪迴者榜：記錄名字、只增不減、名字跟�
   assert.equal((await w.call("GET", "/api/leaderboard?board=best_power")).status, 400);
   assert.equal((await w.call("GET", "/api/leaderboard?board=score")).status, 400); // 總積分榜已取消
 });
+
+test("排行榜：管理者把假紀錄下榜（level = 0）後看不到，也不會被下一次上傳加回來", { skip }, async () => {
+  const w = world();
+  const cheater = await w.login({ sub: "cheater", name: "灌分", picture: null });
+  const honest = await w.login({ sub: "honest", name: "正常", picture: null });
+  await w.call("PUT", "/api/score", { cookie: cheater, body: sc({ power: 999999999 }) });
+  await w.call("PUT", "/api/score", { cookie: honest, body: sc({ power: 100 }) });
+  await w.env.DB.prepare("UPDATE scores SET level = 0 WHERE user_id = ?").bind("cheater").run();
+  w.tick(31_000);
+  assert.equal((await w.call("PUT", "/api/score", { cookie: cheater, body: sc({ power: 999999999 }) })).status, 200);
+  for (const board of ["level", "clears", "power", "life"]) {
+    const data = await (await w.call("GET", `/api/leaderboard?board=${board}`, { cookie: honest })).json();
+    assert.deepEqual(data.entries.map((e) => e.me), [true], board);
+    assert.equal(data.me.rank, 1, board);
+  }
+  const mine = await (await w.call("GET", "/api/leaderboard?board=power", { cookie: cheater })).json();
+  assert.equal(mine.me, null);
+});

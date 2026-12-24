@@ -57,6 +57,26 @@ npm run dev:cloud
 
 打開 http://localhost:5174 ，登入會直接以「開發者」身分登入；要測多個玩家，登入網址後面加 `?as=名字`（例如 `/api/auth/google/login?as=乙玩家`）。資料只存在記憶體，關掉就消失。需要 Node 22 以上。這個預覽用的是假的 Google 與假的資料庫，真正的 Google 登入只能部署後實測。
 
+## 排行榜上出現假紀錄（灌分）怎麼下榜
+
+在 Cloudflare 後台 → D1 → `zhushen-sim` →「主控台 (Console)」做，分三步（需驗證：後台畫面名稱可能改版）。
+
+1. 找出是誰。貼上下面這句執行，拿榜上看到的數字（例如最強戰力）去對，抄下那一列的 `user_id`：
+   ```sql
+   SELECT user_id, level, clears, best_power, best_power_name, longest_life, longest_life_name FROM scores ORDER BY best_power DESC LIMIT 20;
+   ```
+   灌的是別的榜，就把 `best_power DESC` 換成 `longest_life DESC`、`clears DESC` 或 `level DESC`。
+2. 下榜。把 `貼上ID` 換成剛剛抄的字串（引號要留著）：
+   ```sql
+   UPDATE scores SET level = 0 WHERE user_id = '貼上ID';
+   ```
+   `level = 0` 代表下榜：四個榜都看不到他，之後他的瀏覽器再傳成績也不會更新。對方仍然可以正常玩、正常雲端存檔。
+3. 打開遊戲的排行榜確認那一列不見了。
+
+**誤判要放回來**：`UPDATE scores SET level = 1 WHERE user_id = '貼上ID';`（下次他上傳成績時會回到正確的等級）。
+
+不要用 `DELETE` 刪掉那一列：刪掉之後，對方的瀏覽器下次上傳又會把假紀錄加回來。
+
 ## 後端 API 一覽（給前端用）
 
 | 網址 | 用途 |
@@ -72,5 +92,5 @@ npm run dev:cloud
 
 ## 已知限制
 
-- 成績是玩家瀏覽器送上來的，第一版只做合理範圍檢查（分數上限、等級 1～5、頻率限制），**擋不住有心人改數字**。真的有人刷榜再加更嚴的驗證。
+- 成績是玩家瀏覽器送上來的，第一版只做合理範圍檢查（分數上限、等級 1～5、頻率限制），**擋不住有心人改數字**。發現假紀錄用上面的方法下榜；真的常有人刷榜再加更嚴的驗證。
 - Workers 免費方案每天 10 萬次請求（需驗證，[官方定價頁](https://developers.cloudflare.com/workers/platform/pricing/)），玩家變多時要留意。

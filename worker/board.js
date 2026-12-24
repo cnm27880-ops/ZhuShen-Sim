@@ -18,9 +18,11 @@ export function cleanScore(body) {
   return { level: body.level, roster: body.roster, clears: body.clears, power: body.power, powerName, life: body.life, lifeName };
 }
 
-/** 只增不減：重開新局不會把最佳紀錄洗掉。回傳 false = 更新太頻繁。 */
+/** 只增不減：重開新局不會把最佳紀錄洗掉。回傳 false = 更新太頻繁。
+ *  level = 0 是管理者在 D1 主控台手動下榜的記號（見 docs/CLOUD_SETUP.md）：不再更新、不出現在榜上 */
 export async function submitScore(env, userId, s, nowMs) {
-  const row = await env.DB.prepare("SELECT updated_at FROM scores WHERE user_id = ?").bind(userId).first();
+  const row = await env.DB.prepare("SELECT level, updated_at FROM scores WHERE user_id = ?").bind(userId).first();
+  if (row?.level === 0) return true; // 已下榜：照常回成功，但什麼都不改
   if (row && nowMs - row.updated_at < LIMITS.scoreMinIntervalMs) return false;
   await env.DB.prepare(
     `INSERT INTO scores (user_id, level, roster, clears, best_power, best_power_name, longest_life, longest_life_name, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -49,7 +51,7 @@ async function ensureSnapshot(env, col, nowMs) {
   await env.DB.prepare(
     `INSERT OR IGNORE INTO rank_snap (day, board, user_id, rank)
      SELECT ?, ?, user_id, rnk FROM (
-       SELECT s.user_id AS user_id, RANK() OVER (ORDER BY s.${col} DESC) AS rnk FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0
+       SELECT s.user_id AS user_id, RANK() OVER (ORDER BY s.${col} DESC) AS rnk FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0 AND s.level > 0
      ) WHERE rnk <= ?`
   ).bind(day, col, LIMITS.snapKeep).run();
 }
@@ -65,7 +67,7 @@ export async function leaderboard(env, board, meId, nowMs) {
        SELECT u.id AS id, s.level AS level, s.roster AS roster, s.clears AS clears,
               s.best_power AS power, s.best_power_name AS powerName, s.longest_life AS life, s.longest_life_name AS lifeName,
               RANK() OVER (ORDER BY s.${col} DESC) AS rank
-       FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0
+       FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0 AND s.level > 0
      ) ORDER BY rank ASC, id ASC LIMIT ?`
   ).bind(LIMITS.top).all()).results;
 
@@ -79,8 +81,8 @@ export async function leaderboard(env, board, meId, nowMs) {
   let me = null;
   if (meId) {
     const mine = await env.DB.prepare("SELECT s.level AS level, s.roster AS roster, s.clears AS clears, s.best_power AS power, s.best_power_name AS powerName, s.longest_life AS life, s.longest_life_name AS lifeName, s.best_power AS best_power, s.longest_life AS longest_life, u.hidden AS hidden FROM scores s JOIN users u ON u.id = s.user_id WHERE s.user_id = ?").bind(meId).first();
-    if (mine && !mine.hidden) {
-      const rank = (await env.DB.prepare(`SELECT COUNT(*) + 1 AS r FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0 AND s.${col} > ?`).bind(mine[col]).first()).r;
+    if (mine && !mine.hidden && mine.level > 0) {
+      const rank = (await env.DB.prepare(`SELECT COUNT(*) + 1 AS r FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0 AND s.level > 0 AND s.${col} > ?`).bind(mine[col]).first()).r;
       const prev = await prevOf(meId);
       me = { rank, level: mine.level, roster: mine.roster, clears: mine.clears, power: mine.power, powerName: mine.powerName, life: mine.life, lifeName: mine.lifeName, change: prev == null ? null : prev - rank };
     }
