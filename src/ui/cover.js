@@ -26,7 +26,7 @@ export function coverHtml({ loading, available, loginReady, board, boardData }) 
     : `<button class="g-btn" disabled>${GOOGLE_G}<span>使用 Google 帳號登入</span></button><p class="cover-hint">${available ? "Google 登入還在設定中，先用訪客模式玩。" : "雲端功能尚未啟用，先用訪客模式玩。"}</p>`;
   const boardName = CLOUD.boards.find(([id]) => id === board)?.[1] ?? "";
   const boardCard = available && boardData?.ok
-    ? `<section class="cover-panel" aria-label="排行榜"><h2>主管排行榜 <small>${boardName}</small></h2><p class="cover-sub">積分最高的幾位主管——你的名字，以後也可能在這裡。</p>${previewHtml(boardData, board)}<p class="cover-foot">訪客模式的成績只留在自己裝置裡，不列入排名。</p></section>`
+    ? `<section class="cover-panel" aria-label="排行榜"><h2>主管排行榜 <small>${boardName}</small></h2><p class="cover-sub">積分最高的幾位主管——你的代號，以後也可能在這裡。</p>${previewHtml(boardData, board)}<p class="cover-foot">訪客模式的成績只留在自己裝置裡，不列入排名。</p></section>`
     : "";
   return `<div class="cover-wrap">
     <div class="cover-top"><span class="cover-brand"><span class="cover-dot"></span>ZHUSHEN SPACE</span></div>

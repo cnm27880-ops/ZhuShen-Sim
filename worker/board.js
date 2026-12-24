@@ -1,6 +1,7 @@
 // 排行榜：更新自己的成績（只增不減）、前 20 名、自己的名次、相對昨天的名次變化。
 
 import { LIMITS, BOARDS } from "./limits.js";
+import { sha256Hex } from "./util.js";
 
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 /** 輪迴者名字來自玩家的瀏覽器：只留可見字元、限制長度（畫面端仍必須用 textContent 顯示，不能當 HTML） */
@@ -34,6 +35,10 @@ export async function submitScore(env, userId, s, nowMs) {
   return true;
 }
 
+/** 榜上公開顯示的匿名代號：同一個人固定不變。Google 名稱與頭像一律不放進榜單。
+ *  摻入後端密鑰，外人就算知道某人的 Google 帳號編號，也算不出他的代號 */
+export const anonName = async (userId, secret = "") => `主管 ${(await sha256Hex(`leaderboard:${secret}:${userId}`)).slice(0, 6).toUpperCase()}`;
+
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /** 每天第一次有人看榜時，把當下前 N 名拍成快照；隔天拿它跟當下名次比，就是上升／下降 */
@@ -57,18 +62,18 @@ export async function leaderboard(env, board, meId, nowMs) {
 
   const rows = (await env.DB.prepare(
     `SELECT * FROM (
-       SELECT u.id AS id, u.name AS name, u.picture AS picture, s.level AS level, s.roster AS roster, s.clears AS clears,
+       SELECT u.id AS id, s.level AS level, s.roster AS roster, s.clears AS clears,
               s.best_power AS power, s.best_power_name AS powerName, s.longest_life AS life, s.longest_life_name AS lifeName,
               RANK() OVER (ORDER BY s.${col} DESC) AS rank
        FROM scores s JOIN users u ON u.id = s.user_id WHERE u.hidden = 0
-     ) ORDER BY rank ASC, name ASC LIMIT ?`
+     ) ORDER BY rank ASC, id ASC LIMIT ?`
   ).bind(LIMITS.top).all()).results;
 
   const prevOf = async (id) => (prevDay ? (await env.DB.prepare("SELECT rank FROM rank_snap WHERE day = ? AND board = ? AND user_id = ?").bind(prevDay, col, id).first())?.rank ?? null : null);
   const entries = [];
   for (const r of rows) {
     const prev = await prevOf(r.id);
-    entries.push({ rank: r.rank, name: r.name, picture: r.picture, level: r.level, roster: r.roster, clears: r.clears, power: r.power, powerName: r.powerName, life: r.life, lifeName: r.lifeName, me: r.id === meId, change: prev == null ? null : prev - r.rank });
+    entries.push({ rank: r.rank, name: await anonName(r.id, env.GOOGLE_CLIENT_SECRET), level: r.level, roster: r.roster, clears: r.clears, power: r.power, powerName: r.powerName, life: r.life, lifeName: r.lifeName, me: r.id === meId, change: prev == null ? null : prev - r.rank });
   }
 
   let me = null;

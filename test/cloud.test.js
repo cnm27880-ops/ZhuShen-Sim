@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createApp } from "../worker/app.js";
 import { checkIdToken } from "../worker/auth.js";
+import { anonName } from "../worker/board.js";
 import { cleanScore } from "../worker/board.js";
 import { b64url } from "../worker/util.js";
 
@@ -192,13 +193,18 @@ test("排行榜：只增不減、太頻繁拒絕、名次與自己的名次、�
   // 分數變低不會蓋掉最佳紀錄
   await w.call("PUT", "/api/score", { cookie: cookies.u1, body: sc({ power: 50, level: 1, roster: 3, clears: 1 }) });
   const board = await (await w.call("GET", "/api/leaderboard?board=power", { cookie: cookies.u1 })).json();
-  assert.deepEqual(board.entries.map((e) => [e.name, e.rank]), [["丙", 1], ["乙", 1], ["甲", 3], ["丁", 4]]); // 同分同名次
+  const [n1, n2, n3, n4] = await Promise.all(["u1", "u2", "u3", "u4"].map((id) => anonName(id, "secret")));
+  assert.deepEqual(board.entries.map((e) => [e.name, e.rank]), [[n2, 1], [n3, 1], [n1, 3], [n4, 4]]); // 同分同名次
+  // 榜上只有匿名代號：不能出現 Google 名稱、頭像或帳號編號
+  assert.match(n1, /^主管 [0-9A-F]{6}$/);
+  assert.ok(board.entries.every((e) => !("picture" in e) && !("id" in e)));
+  assert.ok(!/[甲乙丙丁]/.test(JSON.stringify(board)));
   assert.equal(board.me.rank, 3);
   assert.equal(board.me.power, 500);
   // 不上排行榜：榜上看不到，自己也沒有名次
   await w.call("PUT", "/api/settings", { cookie: cookies.u2, body: { hidden: true } });
   const after = await (await w.call("GET", "/api/leaderboard?board=power", { cookie: cookies.u2 })).json();
-  assert.ok(!after.entries.some((e) => e.name === "乙"));
+  assert.ok(!after.entries.some((e) => e.name === n2));
   assert.equal(after.me, null);
   assert.equal((await (await w.call("GET", "/api/leaderboard?board=power", { cookie: cookies.u1 })).json()).me.rank, 2);
   // 未登入也能看榜；亂給榜單名稱回 400
@@ -218,7 +224,7 @@ test("排行榜：隔天看得到名次上升／下降", { skip }, async () => {
   w.tick(86400000 + 60_000);
   await w.call("PUT", "/api/score", { cookie: b, body: sc({ power: 300 }) });
   const day2 = await (await w.call("GET", "/api/leaderboard?board=power", { cookie: b })).json();
-  assert.deepEqual(day2.entries.map((e) => [e.name, e.rank, e.change]), [["B", 1, 1], ["A", 2, -1]]);
+  assert.deepEqual(day2.entries.map((e) => [e.name, e.rank, e.change]), [[await anonName("b", "secret"), 1, 1], [await anonName("a", "secret"), 2, -1]]);
   assert.equal(day2.me.change, 1);
 });
 
@@ -232,10 +238,11 @@ test("最強／最長壽輪迴者榜：記錄名字、只增不減、名字跟�
   // A 的新紀錄比舊的低：名字不能被換掉；壽命更長：名字換成新的
   await w.call("PUT", "/api/score", { cookie: a, body: sc({ power: 100, powerName: "弱雞", life: 60, lifeName: "長老" }) });
   const power = await (await w.call("GET", "/api/leaderboard?board=power", { cookie: a })).json();
-  assert.deepEqual(power.entries.map((e) => [e.name, e.powerName, e.power, e.rank]), [["玩家B", "魔王", 900, 1], ["玩家A", "劍聖", 500, 2]]);
+  const [na, nb] = await Promise.all(["a", "b"].map((id) => anonName(id, "secret")));
+  assert.deepEqual(power.entries.map((e) => [e.name, e.powerName, e.power, e.rank]), [[nb, "魔王", 900, 1], [na, "劍聖", 500, 2]]);
   assert.equal(power.me.rank, 2);
   const life = await (await w.call("GET", "/api/leaderboard?board=life", { cookie: b })).json();
-  assert.deepEqual(life.entries.map((e) => [e.name, e.lifeName, e.life, e.rank]), [["玩家A", "長老", 60, 1], ["玩家B", "新兵", 10, 2]]);
+  assert.deepEqual(life.entries.map((e) => [e.name, e.lifeName, e.life, e.rank]), [[na, "長老", 60, 1], [nb, "新兵", 10, 2]]);
   assert.equal(life.me.rank, 2);
   // 五個榜單名稱都能查；其他名稱 400
   for (const board of ["level", "clears", "power", "life"]) assert.equal((await w.call("GET", `/api/leaderboard?board=${board}`)).status, 200);
