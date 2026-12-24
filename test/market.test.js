@@ -27,9 +27,12 @@ function setup(n = 2, seed = 4) {
 }
 const kindOf = (item) => (item.category === "specialty" ? (item.slot === "bloodline" ? "bloodline" : "gear") : item.category);
 
-test("商品資料表（4-E-8）：240 件、六階各 40 件（8 常駐 + 18 特產 + 6 耗材 + 8 黑貨）、每世界 3 件特產、aiBuyTag 合法", () => {
-  assert.equal(SHOP_ITEMS.length, 240);
-  assert.equal(new Set(SHOP_ITEMS.map((i) => i.id)).size, 240);
+test("商品資料表（4-E-8）：248 件、前六階各 40 件（8 常駐 + 18 特產 + 6 耗材 + 8 黑貨）、第 7 階 8 件常駐、每世界 3 件特產、aiBuyTag 合法", () => {
+  assert.equal(SHOP_ITEMS.length, 248);
+  assert.equal(new Set(SHOP_ITEMS.map((i) => i.id)).size, 248);
+  const t7 = SHOP_ITEMS.filter((i) => i.tier === 7);
+  assert.equal(t7.length, 8);
+  assert.ok(t7.every((i) => i.category === "standard" && i.kind === "gear"), "第 7 階目前只有常駐裝備");
   for (const t of [1, 2, 3, 4, 5, 6]) {
     const items = SHOP_ITEMS.filter((i) => i.tier === t);
     assert.equal(items.length, 40);

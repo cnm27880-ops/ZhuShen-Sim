@@ -7,7 +7,7 @@
 //   life   最長壽輪迴者：存活天數 = 今天（或死亡日）− 加入日，活著與已死的都算
 
 import { DUNGEONS } from "../data/dungeons.js";
-import { CLOUD } from "../data/config.js";
+import { CLOUD, CONFIG } from "../data/config.js";
 import { currentDay } from "./core.js";
 import { effectivePower } from "./tags.js";
 
@@ -33,7 +33,7 @@ export function buildScorePayload(state) {
   }, 0);
   const int = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
   return {
-    level: Math.max(1, Math.min(5, state.spaceLevel ?? 1)),
+    level: Math.max(1, Math.min(CONFIG.space.maxLevel, state.spaceLevel ?? 1)),
     roster: int(state.samsarites.length, CAP.roster),
     clears: int(clears, 1000),
     power: int(power.v, CAP.power),

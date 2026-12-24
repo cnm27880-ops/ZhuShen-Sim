@@ -33,7 +33,7 @@ import { dramaAfterRun } from "./drama.js";
 import { rollRogueEncounter, rogueBossOf, rogueDungeon, resolveRogueFight } from "./lineage.js";
 import { squadRng } from "./squad.js";
 import { gearAfterRun } from "./gearFx.js";
-import { erosionBlock, applyErosion, erosionRewardMult } from "./erosion.js";
+import { erosionBlock, applyErosion, erosionRewardMult, passSpaceGate } from "./erosion.js";
 import { RIVAL_ID, buildRivalDungeon, rivalOnStart, rivalFinish, rivalSpare } from "./rivals.js";
 import { intelGainBonus, rivalRewardBonus } from "./facilities.js";
 import { recordRoomPass, recordEnv } from "./collectionBook.js"; // 收集冊（4-A）
@@ -526,7 +526,7 @@ function finishRun(state, run) {
       // 首通本章尾王：空間升 1 級（解鎖下一章），記下是第幾天
       if (dungeon.boss) {
         // 編年史：尾王首通（4-E-5）；等級在下面升，所以先記「升級後」的等級
-        const lv = dungeon.chapter >= state.spaceLevel ? Math.min(CONFIG.space.maxLevel, state.spaceLevel + 1) : state.spaceLevel;
+        const lv = dungeon.chapter >= state.spaceLevel ? Math.min(CONFIG.space.chapters, state.spaceLevel + 1) : state.spaceLevel;
         addChronicle(state, "boss", logText(state, "chronBoss", { chapter: dungeon.chapter, boss: dungeon.name, level: lv }));
       }
       if (dungeon.boss && CONFIG.shopTierBossChapter.includes(dungeon.chapter)) {
@@ -534,10 +534,10 @@ function finishRun(state, run) {
         const tier = CONFIG.shopTierBossChapter.indexOf(dungeon.chapter) + 1;
         emit(state, "shopTier", logText(state, "shopTier", { tier, chapter: dungeon.chapter }), { tier });
       }
-      if (dungeon.boss && dungeon.chapter >= state.spaceLevel) {
+      if (dungeon.boss && dungeon.chapter >= Math.min(state.spaceLevel, CONFIG.space.chapters)) { // Lv.6 沒有第 6 章：先靠侵蝕升到 6 再打第 5 章尾王，也要記通關天
         state.chapterClearDay[dungeon.chapter] = currentDay(state);
         checkCounter(state, "bossChapters"); // 成就（B 步）：第一次首通尾王
-        if (state.spaceLevel < CONFIG.space.maxLevel) {
+        if (state.spaceLevel < CONFIG.space.chapters) {
           state.spaceLevel += 1;
           levelUp = state.spaceLevel;
         }
@@ -587,6 +587,12 @@ function finishRun(state, run) {
     const st = state.dungeonStats[run.dungeonId]; // 記下這個副本打過的最高星級（排行榜「副本通關」用；舊存檔沒有這欄就當 0★）
     if (st) st.maxStar = Math.max(st.maxStar ?? 0, run.erosion);
     emit(state, "erosion", logText(state, "erosionClear", { star: run.erosion, dungeon: dungeon.name, n: erosionCrystals, total: state.erosionCrystals }));
+  }
+  const gateLevel = success ? passSpaceGate(state) : 0; // 侵蝕升級關卡（A2 第 1 步）
+  if (gateLevel) {
+    levelUp = gateLevel;
+    addChronicle(state, "boss", logText(state, "chronGate", { level: gateLevel }));
+    for (const [tier, lv] of Object.entries(CONFIG.shopTierSpaceLevel)) if (lv === gateLevel) emit(state, "shopTier", logText(state, "shopTierGate", { tier: Number(tier), level: lv }), { tier: Number(tier) });
   }
   if (rogue?.win) loot.rogueBounty = distributeLoot(state, survivors, rogue.bounty, { run, dungeon }).tax; // 賞金也走流派分潤（4-E-4）
   gearAfterRun(state, survivors); // 裝備被動：出戰扣理智、隨機扣隊友理智（4-E-8）
@@ -643,7 +649,8 @@ function finishRun(state, run) {
   if (success) {
     text = logText(state, firstClear ? "runFirstClear" : "runClear", vars);
     if (specialReward) text += "\n" + logText(state, "runSpecial", { item: specialReward, desc: dropDesc });
-    if (firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.maxLevel) text += "\n" + logText(state, "mainClear", { day: currentDay(state) });
+    if (firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.chapters) text += "\n" + logText(state, "mainClear", { day: currentDay(state) });
+    if (gateLevel) text += "\n" + logText(state, "spaceGateUp", { level: gateLevel });
     else if (levelUp) text += "\n" + logText(state, "spaceLevelUp", { level: levelUp, chapter: levelUp });
   } else {
     text = logText(state, survivors.length > 0 ? "runFail" : "runWipe", vars);

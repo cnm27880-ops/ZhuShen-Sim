@@ -46,7 +46,7 @@ function topFourPower(state) {
 export function targetDungeons(state, fallbackCap) {
   const limit = topFourPower(state) * D().powerShare;
   const start = Math.max(dayChapter(state), highestClearedChapter(state));
-  for (let ch = Math.min(start, CONFIG.space.maxLevel); ch >= 1; ch--) {
+  for (let ch = Math.min(start, CONFIG.space.chapters); ch >= 1; ch--) {
     const options = DUNGEONS.filter((d) => d.chapter === ch && d.recommendedPower <= limit && isUnlocked(state, d));
     if (options.length > 0) return options;
   }

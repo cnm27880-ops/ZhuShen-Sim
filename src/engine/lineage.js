@@ -224,7 +224,7 @@ export const defectEligible = (state, s) => {
 
 /** 叛逃：帶著私房錢離開空間，轉化成野生 Boss（不進墳場、不入碑） */
 export function defect(state, s) {
-  const boss = { id: `rb${s.id}_${state.tick}`, name: s.name, rank: s.rank, geneLock: s.geneLock ?? 0, wallet: s.wallet ?? 0, day: currentDay(state), chapter: Math.min(CONFIG.space.maxLevel, state.spaceLevel ?? 1) };
+  const boss = { id: `rb${s.id}_${state.tick}`, name: s.name, rank: s.rank, geneLock: s.geneLock ?? 0, wallet: s.wallet ?? 0, day: currentDay(state), chapter: Math.min(CONFIG.space.chapters, state.spaceLevel ?? 1) };
   state.samsarites = state.samsarites.filter((x) => x.id !== s.id);
   cancelWishesOf(state, s.id);
   cancelGodOf(state, s.id);
@@ -280,7 +280,7 @@ export function birthChanceOf(state, a, b) {
 
 /** 目前章節的叛逃 Boss 戰力錨點：該章常規關平均 R × rogueRMult，獎勵取該章常規關平均獎勵 */
 export function rogueDungeon(state) {
-  const ch = Math.min(CONFIG.space.maxLevel, state.spaceLevel ?? 1);
+  const ch = Math.min(CONFIG.space.chapters, state.spaceLevel ?? 1);
   const pool = DUNGEONS.filter((d) => d.chapter === ch && !d.boss);
   const avg = (k) => pool.reduce((n, d) => n + d[k], 0) / Math.max(1, pool.length);
   return { id: "rogue_boss", name: "叛逃的野生魔王", chapter: ch, boss: true, genre: "", rooms: [], recommendedPower: Math.round(avg("recommendedPower") * L().rogueRMult), reward: Math.round(avg("reward") * L().rogueBountyPct) };

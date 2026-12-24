@@ -126,11 +126,14 @@ export function checkBreakGene(state, id, opts = null) {
     return { ok: false, reason: `要先點滿目前階段的強化次數（${s.enhanceCount ?? 0}/${enhanceCapOf(s)}）`, next };
   }
   if ((state.spaceLevel ?? 1) < tier.spaceLevel) {
-    return { ok: false, reason: `需要空間等級 Lv.${tier.spaceLevel}`, next, cost: geneCostOf(s, next, tier.cost, state) };
+    return { ok: false, reason: `需要空間等級 Lv.${tier.spaceLevel}`, next, cost: geneCostOf(s, next, tier.cost, state), crystals: tier.crystals ?? 0 };
   }
   const cost = geneCostOf(s, next, tier.cost, state);
-  if (!canPay(state, s, cost, opts)) return { ok: false, reason: payFail(opts), next, cost };
-  return { ok: true, cost, next };
+  const crystals = tier.crystals ?? 0; // 第 5 階起另外要侵蝕結晶（公庫共有，只能主管突破）
+  if (crystals && walletPay(opts)) return { ok: false, reason: `第 ${next} 階要用侵蝕結晶，只能由主管突破`, next, cost, crystals };
+  if (crystals > (state.erosionCrystals ?? 0)) return { ok: false, reason: `需要侵蝕結晶 ${crystals} 顆（目前 ${state.erosionCrystals ?? 0}）`, next, cost, crystals };
+  if (!canPay(state, s, cost, opts)) return { ok: false, reason: payFail(opts), next, cost, crystals };
+  return { ok: true, cost, next, crystals };
 }
 
 export function breakGene(state, id, opts = null) {
@@ -139,6 +142,7 @@ export function breakGene(state, id, opts = null) {
   const s = getSamsarite(state, id);
   const paid = walletPay(opts) ? spendWallet(state, s, check.cost) : spend(state, check.cost);
   if (!paid) return { ok: false, reason: payFail(opts), next: check.next, cost: check.cost }; // #39
+  if (check.crystals) state.erosionCrystals -= check.crystals;
   s.geneLock = check.next;
   if (s.geneBuff?.target === check.next) s.geneBuff = null; // 助推 Buff 突破後消耗（4-E-8）
   const tier = CONFIG.gene.tiers[s.geneLock];

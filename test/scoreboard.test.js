@@ -48,7 +48,7 @@ test("成績：不會超過後端上限", () => {
   state.spaceLevel = 9;
   const p = buildScorePayload(state);
   assert.equal(p.power, 1_000_000_000);
-  assert.equal(p.level, 5);
+  assert.equal(p.level, 6);
 });
 
 test("同步決策：各種情況都不會在沒問玩家的情況下覆蓋", () => {

@@ -44,30 +44,31 @@ test("成長倍率：C 1.00／B 1.25／A 1.60／S 2.00，強化與頓悟增量 =
   }
 });
 
-test("基因鎖上限依階級固定：C 1／B 2／A 3／S 4；階段表數字正確", () => {
+test("基因鎖上限依階級固定：C 1／B 2／A 3／S 5；階段表數字正確", () => {
   assert.deepEqual(
     ["C", "B", "A", "S"].map((r) => RANKS[r].maxGene),
-    [1, 2, 3, 4]
+    [1, 2, 3, 5]
   );
-  assert.deepEqual(CONFIG.gene.tiers.map((t) => t.enhanceCap), [3, 6, 10, 15, 20]);
-  assert.deepEqual(CONFIG.gene.tiers.map((t) => t.powerMult), [1.0, 2.2, 4.8, 10.5, 23.0]);
-  assert.deepEqual(CONFIG.gene.tiers.map((t) => t.cost), [0, 300, 1200, 4500, 16000]);
+  assert.deepEqual(CONFIG.gene.tiers.map((t) => t.enhanceCap), [3, 6, 10, 15, 20, 25]);
+  assert.deepEqual(CONFIG.gene.tiers.map((t) => t.powerMult), [1.0, 2.2, 4.8, 10.5, 23.0, 50.0]);
+  assert.deepEqual(CONFIG.gene.tiers.map((t) => t.cost), [0, 300, 1200, 4500, 16000, 300000]);
   const { s } = setup("S");
   assert.equal(s.geneLock, 0);
   assert.equal(enhanceCapOf(s), 3);
   assert.equal(insightCapOf(s), 4);
 });
 
-test("強化收費分段：1~3 次 80、4~6 次 220、7~10 次 650、11~15 次 1800、16~20 次 5000，第 21 次沒有", () => {
-  const costs = Array.from({ length: 20 }, (_, i) => enhanceCostFor(i + 1));
+test("強化收費分段：1~3 次 80、4~6 次 220、7~10 次 650、11~15 次 1800、16~20 次 5000、21~25 次 15000，第 26 次沒有", () => {
+  const costs = Array.from({ length: 25 }, (_, i) => enhanceCostFor(i + 1));
   assert.deepEqual(costs, [
     ...Array(3).fill(80),
     ...Array(3).fill(220),
     ...Array(4).fill(650),
     ...Array(5).fill(1800),
     ...Array(5).fill(5000),
+    ...Array(5).fill(15000),
   ]);
-  assert.equal(enhanceCostFor(21), null);
+  assert.equal(enhanceCostFor(26), null);
 });
 
 test("強化：扣積分（算累積花費）、五維增加、次數累計；達當階上限後不能再強化", () => {
