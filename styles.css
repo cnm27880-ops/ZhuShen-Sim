@@ -478,6 +478,10 @@ table.stats td:first-child { color: var(--muted); width: 34%; }
 .slot .slot-head { display: flex; align-items: center; gap: 8px; }
 .slot .slot-head .grow { flex: 1; }
 .slot .slot-actions { display: flex; gap: 6px; justify-content: flex-end; }
+/* 藥品列：寬度不夠時整排購買鈕換到下一列，品名才不會被擠成直排 */
+.option:has(> .slot-actions) { flex-wrap: wrap; }
+.option:has(> .slot-actions) > .grow { min-width: 9em; }
+.option > .slot-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-left: auto; }
 .mut-chip { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; background: #fff3bf; border: 1px solid #ffd43b; color: #7a5b00; }
 .mut-chip.calm_wind { background: #e6fcf5; border-color: #96f2d7; color: #0b7a56; }
 .badge-bound { font-size: 11px; color: var(--warn); }
@@ -615,7 +619,7 @@ button:hover:not(:disabled) { box-shadow: none; }
 .option { border-radius: 8px; }
 .summary { border-radius: 8px; }
 /* 進行中副本卡：不放深色區塊到主畫面（只有監控日誌保留黑底） */
-.run-card { background: #fff; color: #000; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06); }
+.run-card { background: #fff !important; color: #000; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06); }
 .run-node { background: #f1f1f1; color: #000; }
 .run-node.pass, .run-node.fail { color: #fff; }
 .run-node.current { outline: 2px solid #000; }
@@ -828,6 +832,8 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 /* ── 詞條庫懸浮球與視窗（z-index 取最大，蓋過所有面板與彈窗） ── */
 #codex-orb { position: fixed; right: 16px; bottom: 96px; z-index: 2147483000; width: 56px; height: 56px; min-height: 56px; padding: 0; border-radius: 50%; border: 1px solid #111; background: #fff; color: #111; display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.18); transition: transform .15s ease-out, box-shadow .15s; }
 #codex-orb:hover { transform: scale(1.06); box-shadow: 0 12px 28px rgba(0,0,0,.24); }
+/* 手機開著彈窗時，懸浮球縮到右上角（仍可點），才不會蓋住彈窗下方的按鈕 */
+@media (max-width: 760px) { body.modal-open #codex-orb { top: 4px; right: 4px; bottom: auto; width: 40px; height: 40px; min-height: 40px; } }
 #codex-win { position: fixed; z-index: 2147482999; display: flex; flex-direction: column; min-width: 300px; min-height: 280px; max-width: 98vw; max-height: 96vh; resize: both; overflow: hidden; background: #fff; border: 1px solid #111; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,.22); font-size: 14px; }
 .cx-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f7f7f5; border-bottom: 1px solid var(--line); cursor: move; touch-action: none; user-select: none; }
 .cx-hint { flex: 1; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
