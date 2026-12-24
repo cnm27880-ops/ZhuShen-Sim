@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小白人造型比較</title>
+<meta name="claude:search" content="主神空間打工日記的小白人造型比較：五種畫法（豆豆麻糬、貼紙剪影、木頭棋偶、細身人偶、黏土公仔）加上現在的版本。都是無臉、有配件，情緒用頭上的漫畫雲加圖標。每款放在浮空島背景上，附手機實際大小。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#2a2320;--ink2:#6a5d54;--line:rgba(42,35,32,.16);--card:#fffaf2;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:linear-gradient(#f3e7d6,#f4dcc0 40%,#f4e6d4);color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;padding:24px 16px 60px}
+main{max-width:1060px;margin:0 auto}
+h1{font:900 clamp(24px,4vw,34px)/1.2 "Noto Serif TC",serif;margin:0 0 6px;letter-spacing:.04em}
+.lead{color:var(--ink2);margin:0 0 22px;max-width:46em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 18px;box-shadow:0 10px 30px rgba(90,60,30,.08)}
+.hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.hd h2{font:900 21px/1.2 "Noto Serif TC",serif;margin:0}
+.hd .no{font:900 14px "Noto Serif TC";background:var(--ink);color:#fff8ee;border-radius:999px;padding:2px 10px}
+.hd .ref{font-size:13px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.big svg{width:100%;height:auto;display:block;border-radius:12px}
+.phone{width:360px;max-width:100%;border:7px solid #2a2320;border-radius:26px;overflow:hidden;background:#2a2320;position:relative}
+.phone svg{display:block;width:360px;height:260px}
+.cap{font-size:12px;color:var(--ink2);margin:6px 0 0;text-align:center}
+.trade{margin:12px 0 0;font-size:15px}
+.trade b{font-family:"Noto Serif TC"}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.tags span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--ink2);background:#fff}
+.all svg{width:100%;height:auto;display:block;border-radius:12px}
+.note{font-size:13px;color:var(--ink2);margin:8px 0 0}
+.bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px) scaleY(1.02)}}
+@media(max-width:420px){body{padding:18px 6px 40px}.card{padding:12px 8px;border-radius:14px}.phone{border-width:3px;border-radius:20px;margin:0 auto}.phone svg{width:100%;height:auto}}
+@media(prefers-reduced-motion:reduce){.bob{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs">
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7ecdc"/><stop offset=".7" stop-color="#f6d6b0"/><stop offset="1" stop-color="#f3c99c"/></linearGradient>
+  <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a27a"/><stop offset="1" stop-color="#7d5f45"/></linearGradient>
+  <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7dc95"/><stop offset="1" stop-color="#a3c477"/></linearGradient>
+  <!-- 貼紙白邊＋落影 -->
+  <filter id="sticker" x="-40%" y="-30%" width="180%" height="150%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="d"/>
+    <feFlood flood-color="#ffffff"/><feComposite in2="d" operator="in" result="w"/>
+    <feGaussianBlur in="d" stdDeviation="1.2" result="b"/><feOffset in="b" dx="1.2" dy="2" result="o"/>
+    <feFlood flood-color="#4a321e" flood-opacity=".35"/><feComposite in2="o" operator="in" result="s"/>
+    <feMerge><feMergeNode in="s"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs></svg>
+<main>
+  <h1>小白人造型比較</h1>
+  <p class="lead">五種畫法加上現在的版本，用同一組配件比較。全部都是無臉，情緒畫在頭上的漫畫雲裡。每款左邊是放大的浮空島，右邊是手機直拿時的實際大小（以 360 寬的手機畫面、遊戲裡的縮放比例畫）。</p>
+  <div id="list"></div>
+  <section class="card all">
+    <div class="hd"><h2>全部並排</h2><span class="ref">同一座島、同樣的配件，上排放大，下排是手機實際大小</span></div>
+    <div id="all"></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const OL = "#2b2420";
+// ── 顏色工具 ──
+const hx = (c) => [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
+const mix = (a, b, t) => { const A = hx(a), B = hx(b); return "#" + A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
+const made = new Set();
+function grad(kind, c){
+  const id = kind + c.slice(1);
+  if (!made.has(id)) {
+    made.add(id);
+    const light = mix(c, "#ffffff", .45), dark = mix(c, "#5a4030", .32);
+    const g = kind === "cl"
+      ? `<radialGradient id="${id}" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="${light}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${dark}"/></radialGradient>`
+      : `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${mix(c,"#5a4030",.22)}"/><stop offset=".38" stop-color="${mix(c,"#ffffff",.5)}"/><stop offset="1" stop-color="${mix(c,"#5a4030",.3)}"/></linearGradient>`;
+    $("defs").insertAdjacentHTML("beforeend", g);
+  }
+  return `url(#${id})`;
+}
+
+/* ═══ 五種畫法 ═══
+   每一款只決定兩件事：身體怎麼畫、配件用什麼筆觸。配件的位置由錨點決定：
+   H 頭（中心、半徑）、R 手（握點）、B 背（上背中心、寬、高）、k 配件大小。 */
+const flat = (w, a=1) => (c) => `fill="${c}" stroke="${OL}" stroke-opacity="${a}" stroke-width="${w}" stroke-linejoin="round"`;
+const STYLES = [
+  { id:"now", name:"現在的版本", ref:"參考用", W:"#ffffff", p:flat(1.3,.5), lw:1.3,
+    H:{x:0,y:-34,r:10.5}, R:{x:12.5,y:-14}, B:{x:0,y:-21,w:16,h:20}, k:1,
+    body:(p) => `<rect x="-9" y="-4" width="7" height="5" rx="2.5" ${p("#fff")}/><rect x="2" y="-4" width="7" height="5" rx="2.5" ${p("#fff")}/>
+      <rect x="-9" y="-23" width="18" height="20" rx="8" ${p("#fff")}/><circle cx="-10" cy="-14" r="3.2" ${p("#fff")}/><circle cx="10" cy="-14" r="3.2" ${p("#fff")}/>
+      <circle cx="0" cy="-34" r="10.5" ${p("#fff")}/>`,
+    trade:null },
+  { id:"bean", name:"豆豆麻糬", W:"#ffffff", p:flat(2.1), lw:2.1,
+    H:{x:0,y:-30,r:12.5}, R:{x:17,y:-15}, B:{x:0,y:-30,w:26,h:22}, k:1.05,
+    body:(p) => `<ellipse cx="-6.5" cy="-2" rx="5.5" ry="3.4" ${p("#fff")}/><ellipse cx="6.5" cy="-2" rx="5.5" ry="3.4" ${p("#fff")}/>
+      <path d="M0,-43 C11,-43 16.5,-32 16.5,-21 C16.5,-9 10,-2.5 0,-2.5 C-10,-2.5 -16.5,-9 -16.5,-21 C-16.5,-32 -11,-43 0,-43Z" ${p("#fff")}/>
+      <ellipse cx="-16.5" cy="-15" rx="4.6" ry="3.6" transform="rotate(-25 -16.5 -15)" ${p("#fff")}/><ellipse cx="17" cy="-15" rx="4.6" ry="3.6" transform="rotate(25 17 -15)" ${p("#fff")}/>`,
+    trade:"<b>最可愛，手機上一眼就認得出來，</b>畫起來也最省。但比較像吉祥物而不像「人」，死亡、受傷這類比較重的劇情會顯得太輕。" },
+  { id:"sticker", name:"貼紙剪影", W:"#ffffff", p:flat(2.2), lw:2.2, filter:"sticker",
+    H:{x:0,y:-37,r:11}, R:{x:13.5,y:-14}, B:{x:0,y:-25,w:16,h:18}, k:1,
+    body:(p) => {
+      const arm = (x1,y1,x2,y2) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="${OL}" stroke-width="6.4" stroke-linecap="round"/><path d="M${x1},${y1} L${x2},${y2}" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`;
+      return `<rect x="-7.5" y="-9" width="5.5" height="9" rx="2.4" ${p("#fff")}/><rect x="2" y="-9" width="5.5" height="9" rx="2.4" ${p("#fff")}/>
+      ${arm(-7,-22,-12.5,-12)}${arm(7,-22,13.5,-14)}
+      <path d="M-7,-26 L7,-26 Q9,-26 9.6,-24 L11,-9 Q11,-6.5 8.5,-6.5 L-8.5,-6.5 Q-11,-6.5 -11,-9 L-9.6,-24 Q-9,-26 -7,-26Z" ${p("#fff")}/>
+      <circle cx="0" cy="-37" r="11" ${p("#fff")}/>`; },
+    trade:"<b>白邊讓小人在任何背景都跳出來，手機上最好辨認。</b>但畫面比較平，像 App 圖示，少一點「島上住著人」的感覺。" },
+  { id:"peg", name:"木頭棋偶", W:"#f6f1e8", p:(c) => `fill="${grad("pg",c)}" stroke="#5a4030" stroke-opacity=".35" stroke-width=".9"`, lw:1,
+    H:{x:0,y:-37,r:11}, R:{x:12.5,y:-14}, B:{x:0,y:-26,w:15,h:20}, k:1,
+    body:(p) => `<path d="M-7,-27 C-7,-18 -9,-8 -12,-2 Q-12.5,0 -10,0 L10,0 Q12.5,0 12,-2 C9,-8 7,-18 7,-27Z" ${p("#f6f1e8")}/>
+      <rect x="-4" y="-29" width="8" height="4" rx="1.5" ${p("#efe6d8")}/>
+      <circle cx="-11" cy="-14" r="3.1" fill="${grad("cl","#f6f1e8")}" stroke="#5a4030" stroke-opacity=".35" stroke-width=".9"/>
+      <circle cx="11.5" cy="-14" r="3.1" fill="${grad("cl","#f6f1e8")}" stroke="#5a4030" stroke-opacity=".35" stroke-width=".9"/>
+      <circle cx="0" cy="-37" r="11" fill="${grad("cl","#f6f1e8")}" stroke="#5a4030" stroke-opacity=".35" stroke-width=".9"/>`,
+    trade:"<b>延續白棋的根，又像手工木頭玩具，</b>跟主神「擺棋子」的意象最搭。但沒有腳，動作只能靠跳、轉身和傾斜，表演空間最小。" },
+  { id:"slim", name:"細身人偶", W:"#ffffff", p:flat(1.4,.75), lw:1.4,
+    H:{x:0,y:-45,r:8.5}, R:{x:13.5,y:-27}, B:{x:0,y:-35,w:13,h:17}, k:.85,
+    body:(p) => {
+      const limb = (x1,y1,x2,y2) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="${OL}" stroke-opacity=".75" stroke-width="4.6" stroke-linecap="round"/><path d="M${x1},${y1} L${x2},${y2}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+      return `${limb(-3,-19,-4.5,-2)}${limb(3,-19,4.5,-2)}
+      <ellipse cx="-5.5" cy="-1.5" rx="3.4" ry="1.9" ${p("#fff")}/><ellipse cx="5.5" cy="-1.5" rx="3.4" ry="1.9" ${p("#fff")}/>
+      ${limb(-5.5,-33,-10,-21)}${limb(5.5,-33,13.5,-27)}
+      <path d="M-5.5,-35.5 L5.5,-35.5 Q7,-35.5 7.4,-34 L10,-19.5 Q10.2,-18 8.6,-18 L-8.6,-18 Q-10.2,-18 -10,-19.5 L-7.4,-34 Q-7,-35.5 -5.5,-35.5Z" ${p("#fff")}/>
+      <rect x="-1.6" y="-38.5" width="3.2" height="4" ${p("#fff")}/>
+      <circle cx="0" cy="-45" r="8.5" ${p("#fff")}/>`; },
+    trade:"<b>比例最像人，主神空間的生存感最強，</b>也最能做揮劍、跌倒這些動作。但手腳很細，手機實際大小下幾乎只剩一條線，可能要把小人整體放大。" },
+  { id:"clay", name:"黏土公仔", W:"#fbf8f3", p:(c) => `fill="${grad("cl",c)}"`, lw:0, soft:true,
+    H:{x:0,y:-35,r:12.5}, R:{x:12.5,y:-14}, B:{x:0,y:-23,w:20,h:20}, k:1.1,
+    body:(p) => `<ellipse cx="-5" cy="-2.6" rx="5" ry="3.2" ${p("#f3eee6")}/><ellipse cx="5" cy="-2.6" rx="5" ry="3.2" ${p("#f3eee6")}/>
+      <rect x="-10" y="-25" width="20" height="22" rx="9" ${p("#fbf8f3")}/>
+      <circle cx="-11" cy="-14.5" r="3.8" ${p("#fbf8f3")}/><circle cx="11.5" cy="-14.5" r="3.8" ${p("#fbf8f3")}/>
+      <circle cx="0" cy="-35" r="12.5" ${p("#fbf8f3")}/>
+      <ellipse cx="-4.5" cy="-41" rx="4.2" ry="2.6" fill="#fff" opacity=".85" transform="rotate(-25 -4.5 -41)"/>
+      <path d="M-9.5,-27.5 Q0,-21.5 9.5,-27.5" fill="none" stroke="#6b5444" stroke-opacity=".12" stroke-width="2"/>`,
+    trade:"<b>最有質感，像實體公仔擺在島上。</b>但每個配件都要畫光影，新增配件最費工；效能上要先把每個小人烘成貼圖（texture），不能每幀重畫。" },
+];
+
+/* ═══ 配件：同一份定義，筆觸交給各畫法的 p() ═══ */
+const ACC = {
+  back: {
+    cape:     (S,c) => { const {x,y,w,h} = S.B, k = S.k; return `<path d="M${x-w*.45},${y} L${x+w*.45},${y} L${x+w*.78},${y+h} Q${x},${y+h+5*k} ${x-w*.78},${y+h} Z" ${S.p(c)}/>`; },
+    wings:    (S,c) => { const {x,y,w} = S.B, k = S.k; let o = ""; for (const s of [-1,1]) { const X = x+s*w*.3, Y = y+2*k;
+                  o += `<path d="M${X},${Y} L${X+s*15*k},${Y-12*k} L${X+s*19*k},${Y-2*k} L${X+s*14*k},${Y+4*k} L${X+s*17*k},${Y+10*k} L${X+s*3*k},${Y+8*k}Z" ${S.p(S.W)}/><path d="M${X+s*4*k},${Y+2*k} L${X+s*14*k},${Y-6*k}" stroke="${c}" stroke-width="${1.6*k}" stroke-linecap="round"/>`; } return o; },
+    backpack: (S,c) => { const {x,y,w} = S.B, k = S.k; return `<rect x="${x-w*.5-6*k}" y="${y+2*k}" width="${10*k}" height="${14*k}" rx="${3*k}" ${S.p(c)}/>`; },
+  },
+  head: {
+    ribbon:  (S,c) => { const {x,y,r} = S.H, s = r/10.5, X = x+r*.42, Y = y-r*.86; return `<path d="M${X},${Y} L${X+8*s},${Y-4.5*s} L${X+7.5*s},${Y+4.5*s}Z M${X},${Y} L${X-7*s},${Y-5*s} L${X-5.5*s},${Y+4*s}Z" ${S.p(c)}/><circle cx="${X}" cy="${Y}" r="${2.2*s}" ${S.p(c)}/>`; },
+    nurse:   (S,c) => { const {x,y,r} = S.H, s = r/10.5, T = y-r; return `<rect x="${x-7.5*s}" y="${T-4.5*s}" width="${15*s}" height="${6.5*s}" rx="${2*s}" ${S.p(S.W)}/><rect x="${x-1*s}" y="${T-3.8*s}" width="${2*s}" height="${5*s}" fill="${c}"/><rect x="${x-2.5*s}" y="${T-2.3*s}" width="${5*s}" height="${2*s}" fill="${c}"/>`; },
+    catears: (S,c) => { const {x,y,r} = S.H, s = r/10.5; let o = ""; for (const d of [-1,1]) o += `<path d="M${x+d*3.5*s},${y-r*.88} L${x+d*10*s},${y-r-6.5*s} L${x+d*10.5*s},${y-r*.42}Z" ${S.p(S.W)}/><path d="M${x+d*6*s},${y-r*.85} L${x+d*9*s},${y-r-3*s} L${x+d*9.2*s},${y-r*.5}Z" fill="${c}"/>`; return o; },
+    halo:    (S,c) => { const {x,y,r} = S.H, s = r/10.5; return `<ellipse cx="${x}" cy="${y-r-5*s}" rx="${9*s}" ry="${2.8*s}" fill="none" stroke="${c}" stroke-width="${2.4*s}"/>`; },
+    beret:   (S,c) => { const {x,y,r} = S.H, s = r/10.5; return `<ellipse cx="${x+1.5*s}" cy="${y-r*.82}" rx="${11*s}" ry="${4.6*s}" ${S.p(c)}/><circle cx="${x+1.5*s}" cy="${y-r*.82-4.4*s}" r="${1.6*s}" fill="${c}"/>`; },
+  },
+  hand: {
+    sword:   (S,c) => { const {x,y} = S.R, k = S.k; return `<rect x="${x-1.3*k}" y="${y-21*k}" width="${2.6*k}" height="${20*k}" ${S.p("#eef2f6")}/><rect x="${x-4.5*k}" y="${y-1.6*k}" width="${9*k}" height="${2.8*k}" rx="${1*k}" ${S.p(c)}/><rect x="${x-1*k}" y="${y+1.2*k}" width="${2*k}" height="${5*k}" fill="#5a4636"/>`; },
+    book:    (S,c) => { const {x,y} = S.R, k = S.k; return `<rect x="${x-4.5*k}" y="${y-4*k}" width="${9*k}" height="${11*k}" rx="${1.4*k}" ${S.p(c)}/><rect x="${x-3.2*k}" y="${y-2.6*k}" width="${1.3*k}" height="${8*k}" fill="#fff"/>`; },
+    lantern: (S,c) => { const {x,y} = S.R, k = S.k; return `<path d="M${x},${y} L${x},${y+3.5*k}" stroke="${OL}" stroke-width="${1*k}"/><rect x="${x-3.6*k}" y="${y+3.5*k}" width="${7.2*k}" height="${9*k}" rx="${2.2*k}" ${S.p(c)}/><circle cx="${x}" cy="${y+8*k}" r="${1.9*k}" fill="#fff6c2"/>`; },
+    staff:   (S,c) => { const {x,y} = S.R, k = S.k; return `<rect x="${x-1*k}" y="${y-22*k}" width="${2*k}" height="${33*k}" fill="#8a6a4a"/><circle cx="${x}" cy="${y-24*k}" r="${3.8*k}" ${S.p(c)}/>`; },
+  },
+};
+/* 情緒：漫畫雲＋圖標（跟原型共用） */
+const ICON = {
+  heart: `<circle cx="-3" cy="-2.5" r="3.6" fill="#e0533a"/><circle cx="3" cy="-2.5" r="3.6" fill="#e0533a"/><path d="M-6.5,-1.2 L6.5,-1.2 L0,6.2Z" fill="#e0533a"/>`,
+  sweat: `<circle cx="0" cy="2.5" r="3.8" fill="#6fb3dc"/><path d="M-3.5,1.2 L0,-6 L3.5,1.2Z" fill="#6fb3dc"/>`,
+  star:  `<path d="M0,-8 L2,-2 L8,0 L2,2 L0,8 L-2,2 L-8,0 L-2,-2Z" fill="#e0a41c"/>`,
+  ask:   `<path d="M-3.6,-4.4 A3.8,3.8 0 1 1 1.5,0.4 L0,2.4" fill="none" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="6" r="1.6" fill="${OL}"/>`,
+};
+function cloud(icon){ const C = [[-9,0,9],[0,-5,10],[9,0,9],[0,4,9]]; let o = "";
+  for (const [x,y,r] of C) o += `<circle cx="${x}" cy="${y}" r="${r+1.6}" fill="${OL}" fill-opacity=".45"/>`;
+  o += `<circle cx="-9" cy="15" r="3.6" fill="${OL}" fill-opacity=".45"/><circle cx="-13" cy="21" r="2.4" fill="${OL}" fill-opacity=".45"/>`;
+  for (const [x,y,r] of C) o += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`;
+  return o + `<circle cx="-9" cy="15" r="2.2" fill="#fff"/><circle cx="-13" cy="21" r="1.2" fill="#fff"/>${ICON[icon]}`; }
+
+/* 四組示範配件（依職業配色） */
+const LOOKS = [
+  { name:"劍士", head:["ribbon","#c0392b"], hand:["sword","#d9a21b"], back:["cape","#c0392b"], emo:"star" },
+  { name:"醫護", head:["nurse","#c0392b"], hand:["book","#3d6fb6"] },
+  { name:"斥候", head:["catears","#f2a7b8"], hand:["lantern","#f2c94c"], back:["backpack","#8a6a4a"], emo:"sweat" },
+  { name:"祭司", head:["halo","#d9a21b"], hand:["staff","#b48ae8"], back:["wings","#b48ae8"] },
+  { name:"狙擊", head:["beret","#4f6b3a"], hand:["book","#4f6b3a"], back:["backpack","#4f6b3a"], emo:"ask" },
+];
+function pawn(S, L, x, y, sc, emo=true, i=0){
+  const g = (part) => L[part] ? ACC[part][L[part][0]](S, L[part][1]) : "";
+  const shadow = `<ellipse cx="0" cy="0" rx="${S.id==="slim"?10:13}" ry="3" fill="#5a3a1a" opacity="${S.soft?.28:.2}"/>`;
+  const fig = `<g ${S.filter?`filter="url(#${S.filter})"`:""}>${g("back")}${S.body(S.p)}${g("head")}${g("hand")}</g>`;
+  const e = emo && L.emo ? `<g transform="translate(${S.H.x+14},${S.H.y-S.H.r-18}) scale(.9)">${cloud(L.emo)}</g>` : "";
+  return `<g transform="translate(${x},${y}) scale(${sc})">${shadow}<g class="bob" style="animation-delay:${-i*.55}s">${fig}${e}</g></g>`;
+}
+/* 浮空島背景 */
+function island(cx, cy, rx, ry){
+  return `<path d="M${cx-rx},${cy} Q${cx-rx*.7},${cy+ry*1.6} ${cx-rx*.25},${cy+ry*2.4} L${cx},${cy+ry*3.4} L${cx+rx*.3},${cy+ry*2.2} Q${cx+rx*.75},${cy+ry*1.5} ${cx+rx},${cy}Z" fill="url(#rock)"/>
+    <ellipse cx="${cx}" cy="${cy+3}" rx="${rx}" ry="${ry}" fill="#93b468"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#grass)"/>
+    ${[[-.6,.1],[.55,-.2],[-.15,.45],[.3,.4]].map(([a,b])=>`<circle cx="${cx+rx*a}" cy="${cy+ry*b}" r="2.2" fill="#fff6d8"/>`).join("")}`;
+}
+const skyClouds = (w) => [[.12,.2,44],[.5,.12,60],[.86,.26,40]].map(([a,b,r])=>`<ellipse cx="${w*a}" cy="${w*b*.42}" rx="${r}" ry="${r*.32}" fill="#fff" opacity=".55"/>`).join("");
+
+function bigScene(S){
+  const W = 560, H = 260;
+  const px = [110, 220, 330, 450];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${S.name}：四個配件組合放在浮空島上">
+    <rect width="${W}" height="${H}" fill="url(#sky)"/>${skyClouds(W)}${island(W/2, 196, 262, 30)}
+    ${LOOKS.slice(0,4).map((L,i)=>pawn(S, L, px[i], 204, 2.3, true, i)).join("")}
+    ${LOOKS.slice(0,4).map((L,i)=>`<text x="${px[i]}" y="${H-10}" text-anchor="middle" font-size="12" fill="#6a4a30" font-family="Noto Sans TC">${L.name}</text>`).join("")}
+  </svg>`;
+}
+// 手機實際大小：原型直拿時世界寬 700 對應螢幕寬約 390，小人 1.8 倍 → 畫面上約 1:1
+function phoneScene(S){
+  return `<svg viewBox="0 0 360 260" role="img" aria-label="${S.name}：手機實際大小">
+    <rect width="360" height="260" fill="url(#sky)"/>${skyClouds(360)}
+    ${island(110, 120, 92, 14)}${island(268, 190, 80, 13)}
+    ${[ [60,124],[98,128],[136,123],[170,127] ].map(([x,y],i)=>pawn(S, LOOKS[i], x, y, 1, i!==1, i)).join("")}
+    ${[ [236,194],[284,196] ].map(([x,y],i)=>pawn(S, LOOKS[i+3], x, y, 1, true, i+4)).join("")}
+    <rect x="10" y="10" width="108" height="24" rx="12" fill="#fffaf2" fill-opacity=".9"/><text x="64" y="26.5" text-anchor="middle" font-size="12" fill="#2a2320" font-family="Noto Sans TC">積分 2,480</text>
+  </svg>`;
+}
+$("list").innerHTML = STYLES.map((S, n) => `<section class="card" id="${S.id}">
+  <div class="hd">${n ? `<span class="no">${n}</span>` : ""}<h2>${S.name}</h2>${S.ref ? `<span class="ref">${S.ref}</span>` : ""}</div>
+  <div class="grid"><div class="big">${bigScene(S)}</div><div><div class="phone">${phoneScene(S)}</div><p class="cap">手機實際大小</p></div></div>
+  ${S.trade ? `<p class="trade">${S.trade}</p>` : `<p class="trade">原型裡的樣子：圓頭、細外框、比例接近 2 頭身，放在這裡當對照。</p>`}
+</section>`).join("");
+
+// 全部並排
+(() => {
+  const W = 760, H = 300, n = STYLES.length, step = W / n;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="全部畫法並排比較"><rect width="${W}" height="${H}" fill="url(#sky)"/>${skyClouds(W)}${island(W/2, 160, 372, 26)}${island(W/2, 262, 330, 14)}`;
+  STYLES.forEach((S, i) => { const x = step*(i+.5);
+    s += pawn(S, LOOKS[i % 4 === 1 ? 4 : i % 4], x, 168, 2, false, i);
+    s += pawn(S, LOOKS[i % 4 === 1 ? 4 : i % 4], x, 266, 1, false, i);
+    s += `<text x="${x}" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#4a3020" font-family="Noto Serif TC">${i ? i + "・" : ""}${S.name}</text>`; });
+  $("all").innerHTML = s + `</svg><p class="note">都可以先把每個小人烘成貼圖（texture）再交給 PixiJS，執行時的效能差不多；差別主要在畫新配件要花多少工。</p>`;
+})();
+</script>
+</body>
+</html>
