@@ -22,17 +22,14 @@ function changeHtml(change) {
   return `<span class="lb-flat">—</span>`;
 }
 
-function avatarHtml(picture, name) {
-  return typeof picture === "string" && picture.startsWith("https://")
-    ? `<img class="lb-avatar" src="${esc(picture)}" alt="" referrerpolicy="no-referrer" loading="lazy" />`
-    : `<span class="lb-avatar lb-initial">${esc(String(name).slice(0, 1))}</span>`;
-}
+/** 榜單是匿名的：圓圈裡放代號最後一個字，不載入任何頭像圖片 */
+const avatarHtml = (name) => `<span class="lb-avatar lb-initial">${esc(String(name).slice(-1))}</span>`;
 
 function rowHtml(e, board, extraClass = "") {
   const v = boardValue(e, board);
   return `<div class="lb-row${e.me ? " me" : ""}${extraClass}">
     <span class="lb-rank${medal(e.rank)}">${e.rank}</span>
-    ${avatarHtml(e.picture, e.name)}
+    ${avatarHtml(e.name)}
     <span class="lb-name" data-keep-emoji><b>${esc(e.name)}</b>${v.sub ? `<small>${esc(v.sub)}</small>` : ""}</span>
     <span class="lb-change">${changeHtml(e.change)}</span>
     <span class="lb-value">${esc(v.main)}</span>
@@ -60,7 +57,7 @@ export function leaderboardHtml({ board, data, loading, available, loggedIn, hid
       : hidden
         ? `<div class="lb-note">你設定了「不上排行榜」，所以榜上沒有你。</div>`
         : data.me && !inTop
-          ? rowHtml({ ...data.me, name: "你", picture: null, me: true }, board, " lb-mine")
+          ? rowHtml({ ...data.me, name: "你", me: true }, board, " lb-mine")
           : !data.me
             ? `<div class="lb-note">你還沒有成績，繼續玩一陣子再回來看。</div>`
             : "";
