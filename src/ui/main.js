@@ -408,7 +408,7 @@ function popOnMinis(ev) {
 }
 
 const SPOT_X = [0.5, 0.18, 0.82]; // 同一座島的站位（橫向比例）；超過三個人就往上排第二列
-const BUILDING_SPOT_X = [0.2, 0.8, 0.5]; // 可以點的建築先站兩側，中間留給點擊
+const BUILDING_SPOT_X = [0.15, 0.85]; // 可以點的建築只站兩側（超過兩人往上排），中間永遠留給點擊
 
 /** 這座島上還沒人站的第一個站位編號 */
 function freeSlot(roomId, self) {
