@@ -864,6 +864,7 @@ export const CONFIG = {
   },
 
   // ── 4-F-4 《主神八卦日報》圖卡 ──
+  scene: { memorialStones: 8 }, // 主神空間紀念碑島上最多立幾塊墓碑（最近陣亡的）
   gossip: { width: 900, height: 1260, nodes: 6, steles: 3 },
 
   runReportMax: 20, // 排隊等玩家看的副本結算摘要最多留幾筆

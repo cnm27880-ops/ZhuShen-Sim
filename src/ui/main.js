@@ -80,26 +80,23 @@ import { pairSummary, moodOf, partyRelationBonus } from "../engine/relations.js"
 import { parentNames } from "../engine/children.js";
 import { squadUnlocked, captainOf, styleOf, candidateStyle, replacePreview, checkReplace, appointCaptain, replaceCaptain, squadMembers } from "../engine/squad.js";
 import { bestowHeirloom, heirloomHeirs, speedUpPod, speedUpCost, rogueDungeon } from "../engine/lineage.js";
+import { figureSvg, cloudSvg, lookOf } from "./figure.js";
 import { SQUAD_STYLES, TAG_STYLE } from "../data/squadStyles.js";
 import { LEVEL_LABELS, STATUS_LABELS } from "../data/relations.js";
 
 const SAVE_KEY = "zhushen-sim-save-v1";
 const $ = (id) => document.getElementById(id);
 
-// 房間在俯視圖上的位置（百分比）與待在裡面時頭頂的 emoji
+// 浮空島在主神空間上的位置（百分比）、待在上面時的小人，以及點下去開哪個面板
+// action：有值的島是「建築」，點了執行同名的 actions；沒有的只是生活區。noMinis：小人不會走過去
 const ROOMS = {
-  dorm: { label: "宿舍", x: 3, y: 5, w: 44, h: 42, emoji: "💤", decor: [
-    ["window", 24, 10], ["window", 62, 10], ["rug", 50, 80],
-    ["bed", 11, 42, "--c:#9bb7d4"], ["nightstand", 21, 34], ["bed", 31, 42, "--c:#e8a8a0"], ["nightstand", 41, 34],
-    ["bed", 51, 42, "--c:#a9cfa4"], ["nightstand", 61, 34], ["bed", 71, 42, "--c:#cdb4e6"], ["wardrobe", 90, 40], ["plant", 92, 84]] },
-  canteen: { label: "餐廳", x: 53, y: 5, w: 44, h: 42, emoji: "🍜", decor: [
-    ["menu", 30, 10], ["counter", 28, 30], ["stove", 62, 30], ["fridge", 90, 34],
-    ["table", 24, 74], ["table", 62, 74], ["stool", 11, 74], ["stool", 37, 74], ["stool", 49, 74], ["stool", 75, 74]] },
-  training: { label: "訓練場", x: 3, y: 53, w: 30, h: 42, emoji: "💪", decor: [
-    ["target", 50, 10], ["rack", 28, 34], ["bag", 74, 36], ["mat", 50, 76], ["bench", 86, 82]] },
-  shop: { label: "商店", x: 36, y: 53, w: 28, h: 42, emoji: "🛒", decor: [
-    ["banner", 22, 6], ["banner", 78, 6], ["shelf", 26, 33], ["shelf", 74, 33], ["counter-shop", 50, 58], ["potion", 14, 84], ["chest", 86, 84]] },
-  portal: { label: "傳送門", x: 67, y: 53, w: 30, h: 42, emoji: "🌀", decor: [["pad", 50, 62], ["rune", 20, 84], ["rune", 80, 84]], portal: true },
+  dorm: { label: "宿舍", x: 2, y: 3, w: 29, h: 44, decor: [["bed", 34, 46, "--c:#9bb7d4"], ["bed", 66, 46, "--c:#e8a8a0"], ["plant", 86, 55]] },
+  altar: { label: "祭壇", fn: "抽卡", action: "open-gacha", x: 35.5, y: 1, w: 29, h: 36, decor: [["pillar", 27, 38], ["pillar", 41, 33], ["pillar", 59, 33], ["pillar", 73, 38], ["crystal", 50, 46]] },
+  canteen: { label: "餐廳", x: 69, y: 3, w: 29, h: 44, decor: [["stove", 52, 38], ["table", 32, 54], ["table", 70, 54]] },
+  training: { label: "訓練場", fn: "強化", action: "open-train", x: 2, y: 50, w: 29, h: 46, decor: [["target", 22, 36], ["bag", 80, 36], ["anvil", 54, 42]] },
+  portal: { label: "傳送門", fn: "派遣", action: "open-dispatch", x: 35.5, y: 37, w: 29, h: 36, decor: [["pad", 50, 58]], portal: true },
+  shop: { label: "商店", fn: "購物", action: "open-shop", x: 69, y: 50, w: 29, h: 46, decor: [["counter-shop", 50, 42], ["potion", 18, 54], ["chest", 82, 54]] },
+  memorial: { label: "紀念碑", fn: "英靈", action: "open-stele", x: 36, y: 73, w: 28, h: 27, noMinis: true, decor: [["obelisk", 50, 36]] },
 };
 
 let state = loadGame() ?? createNewGame();
@@ -232,7 +229,7 @@ function render() {
   watchEmoji(); // 第一次全掃一遍，之後只處理新插入／變動的節點（不再每 tick 走遍 7 個區塊的全部文字）
 }
 
-/** DESIGN.md：不用 emoji 當裝飾。畫面文字統一在這裡濾掉（小人頭頂泡泡是 CSS 圖形，不受影響；副本路線圖保留原樣） */
+/** DESIGN.md：不用 emoji 當裝飾。畫面文字統一在這裡濾掉（小人頭上的漫畫雲是 SVG 圖形，不受影響；副本路線圖保留原樣） */
 const EMOJI_RE = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu;
 const EMOJI_TEST = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/u; // 判斷用（不帶 g，避免 lastIndex 跳過節點）
 /** 單一文字節點去 emoji（含 data-keep-emoji 保留區判斷）；沒有 emoji 就什麼都不做，所以重複呼叫很便宜 */
@@ -340,23 +337,27 @@ function renderTopbar() {
   $("btn-inventory").textContent = `物資${stockTotal ? ` (${stockTotal})` : ""}`;
 }
 
-function miniHtml(s, emoji) {
-  return `<span class="mini-emoji">${emoji}</span>
-    <div class="mini-figure"><div class="mini-head"></div><div class="mini-body"></div></div>
+function miniHtml(s, cloud) {
+  return `<span class="mini-emoji">${cloud}</span>
+    <div class="mini-figure">${figureSvg(lookOf(s))}</div>
     <div class="mini-shadow"></div><span class="mini-name">${s.name}</span>`;
 }
 
-const ROOM_ACT = { dorm: "睡", canteen: "吃", training: "練", shop: "逛", portal: "候" };
-/** 小人頭頂的持續狀態泡泡：催熟 > 受傷 > 鎖定 > 戀愛 > 怒氣 > 該房間的活動 */
-function bubbleOf(s, mood, room) {
-  if (s.location === "pod") return { key: "pod", html: `<span class="bub bub-txt">育</span>` };
-  if (s.injury > 0) return { key: "injury", html: `<span class="bub bub-bandage"></span>` };
-  if (s.locked) return { key: "lock", html: `<span class="bub bub-txt">鎖</span>` };
-  if (mood === "love") return { key: "love", html: `<span class="bub bub-heart"></span>` };
-  if (mood === "anger") return { key: "anger", html: `<span class="bub bub-anger">怒</span>` };
-  const t = ROOM_ACT[room] ?? "";
-  return { key: `act-${room}`, html: t ? `<span class="bub bub-txt bub-act">${t}</span>` : "" };
+const ROOM_EMOTE = { dorm: "sleep", canteen: "eat", training: "train", shop: "shop", portal: "wait" };
+/** 小人頭頂的漫畫雲：催熟 > 受傷 > 鎖定 > 快崩潰 > 怨氣 > 心情 > 戀愛 > 怒氣 > 該房間的活動 */
+function emoteOf(s, mood, room) {
+  if (s.location === "pod") return "pod";
+  if (s.injury > 0) return "injury";
+  if (s.locked) return "lock";
+  if (s.stats.sanity < CONFIG.sanity.tiers[1].min) return "sweat";
+  if ((s.grudge ?? 0) >= CONFIG.tension.warnAt) return "anger";
+  if (s.mood?.kind === "upset") return "upset";
+  if (s.mood?.kind === "happy") return "happy";
+  if (mood) return mood; // love／anger
+  return ROOM_EMOTE[room] ?? null;
 }
+/** 房間活動的雲畫小一點，讓真正的情緒比較顯眼 */
+const emoteHtml = (key) => cloudSvg(key, Object.values(ROOM_EMOTE).includes(key));
 
 /** 劇情事件發生時，在牽涉到的小人身上跳出提示（用名字比對事件文字） */
 const POP_LABELS = { death: "死亡", relation: "感情／恩怨", scheme: "陰謀", drama: "狗血", injurySevere: "重傷", lowSanity: "崩潰", clash: "內鬥", sanityCrash: "暴走", birth: "新生命" };
@@ -376,13 +377,14 @@ function popOnMinis(ev) {
 
 function randomSpot(roomId) {
   const r = ROOMS[roomId];
-  return { x: r.x + r.w * (0.15 + Math.random() * 0.7), y: r.y + r.h * (0.45 + Math.random() * 0.4) };
+  // 島置中在範圍裡；往上扣 4% 是因為小人的腳在定位點下方約 20px
+  return { x: r.x + r.w * (0.3 + Math.random() * 0.4), y: r.y + r.h * (0.45 + Math.random() * 0.1) - 4 };
 }
 
 function pickRoom(s) {
   if (s.location === "pod") return "dorm"; // 催熟艙的嬰兒待在宿舍
   if (s.injury > 0) return Math.random() < 0.8 ? "dorm" : "canteen"; // 受傷的人多半躺在宿舍
-  const ids = Object.keys(ROOMS);
+  const ids = Object.keys(ROOMS).filter((id) => !ROOMS[id].noMinis);
   return ids[Math.floor(Math.random() * ids.length)];
 }
 
@@ -413,6 +415,8 @@ function renderStage() {
   const run = viewedRun();
   $("space-map").style.display = run ? "none" : "block";
   $("dungeon-view").style.display = run ? "flex" : "none";
+  $("actions").classList.toggle("no-scene", Boolean(run)); // 看副本路線圖時沒有建築可點，操作列補回按鈕
+  $("stage").classList.toggle("map-runs", !run && state.runs.length > 0); // 有進行中副本時，浮空島要讓出位置給右側卡片
   renderSpace();
   if (run) renderDungeonView(run);
   renderRunList(run);
@@ -453,11 +457,11 @@ function renderDungeonView(run) {
   view.querySelector(".route-progress").style.width = `${10 + frac * 80}%`;
   view.querySelector(".route-party").style.left = `${10 + frac * 80}%`;
 
-  const partyKey = party.map((s) => `${s.id}:${s.injury}:${s.id === state.settings.followId ? 1 : 0}`).join(",");
+  const partyKey = party.map((s) => `${s.id}:${s.injury}:${JSON.stringify(lookOf(s))}`).join(",");
   if (view.dataset.party !== partyKey) {
     view.dataset.party = partyKey;
     view.querySelector(".route-party").innerHTML = party
-      .map((s) => `<div class="mini">${miniHtml(s, s.id === state.settings.followId ? "👁️" : s.injury > 0 ? "🩹" : "🔦")}</div>`)
+      .map((s) => `<div class="mini${s.injury > 0 ? " injured" : ""}">${miniHtml(s, s.injury > 0 ? cloudSvg("injury") : "")}</div>`)
       .join("");
   }
 
@@ -480,13 +484,20 @@ function renderSpace() {
     map.innerHTML = Object.entries(ROOMS)
       .map(([id, r]) => {
         const decor = r.decor.map(([kind, x, y, vars = ""]) => `<i class="f f-${kind}" style="left:${x}%;top:${y}%;${vars}"></i>`).join("");
-        const portal = r.portal ? `<div class="portal-beam"></div><div class="portal-glow"></div><div class="portal-ring outer"></div><div class="portal-ring"></div>${[0, 1, 2, 3, 4, 5].map((i) => `<b class="spark" style="--i:${i}"></b>`).join("")}` : "";
-        return `<div class="room room-${id}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%">
-          ${portal}${decor}<span class="room-label">${r.label}</span></div>`;
+        const portal = r.portal ? `<span class="portal-beam"></span><span class="portal-glow"></span><span class="portal-ring outer"></span><span class="portal-ring"></span>${[0, 1, 2, 3, 4, 5].map((i) => `<b class="spark" style="--i:${i}"></b>`).join("")}` : "";
+        // 建築用 <button>：手機點得到，鍵盤 Tab + Enter 也能開
+        const tag = r.action ? "button" : "div";
+        const attrs = r.action ? ` type="button" data-action="${r.action}" aria-label="${r.label}：${r.fn}"` : "";
+        // .room 是點擊範圍（會隨螢幕拉長壓扁）；.isle 固定長寬比，島和家具在任何螢幕都不變形
+        return `<${tag} class="room room-${id}"${attrs} style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><span class="isle">
+          <span class="isle-rock"></span><span class="isle-top"></span>${portal}${decor}
+          ${id === "memorial" ? `<span class="stones"></span>` : ""}
+          <span class="room-label">${r.label}${r.fn ? `<small>${r.fn}</small>` : ""}</span></span></${tag}>`;
       })
       .join("");
     map.dataset.built = "1";
   }
+  renderMemorialStones(map);
 
   const alive = new Set(state.samsarites.map((s) => s.id));
   for (const [id, mini] of minis) {
@@ -519,15 +530,39 @@ function renderSpace() {
       mini.el.style.top = `${spot.y}%`;
     }
     const mood = moodOf(state, s); // 有戀人 love、在家有仇人 anger
-    const bub = bubbleOf(s, mood, mini.room);
-    if (mini.bub !== bub.key) {
-      mini.bub = bub.key;
-      mini.el.querySelector(".mini-emoji").innerHTML = bub.html;
+    const emote = emoteOf(s, mood, mini.room);
+    if (mini.emote !== emote) {
+      mini.emote = emote;
+      mini.el.querySelector(".mini-emoji").innerHTML = emoteHtml(emote);
+    }
+    const look = lookOf(s); // 換裝備就換配件
+    const lookKey = JSON.stringify(look);
+    if (mini.lookKey !== lookKey) {
+      mini.lookKey = lookKey;
+      mini.el.querySelector(".mini-figure").innerHTML = figureSvg(look);
     }
     mini.el.dataset.act = s.injury > 0 || s.location === "pod" ? "" : mini.room; // 活動姿勢：宿舍睡、訓練場練（見 styles.css）
     mini.el.classList.toggle("injured", s.injury > 0);
     mini.el.classList.toggle("followed", s.id === state.settings.followId);
   }
+}
+
+/** 紀念碑島上的墓碑：最近陣亡的幾個人，金色＝名字刻在英靈碑上。只讀現有的 graveyard／memorialStele，不改存檔 */
+function renderMemorialStones(map) {
+  const box = map.querySelector(".stones");
+  const graves = state.graveyard;
+  const honored = state.memorialStele ?? [];
+  const last = graves.at(-1);
+  const key = `${graves.length}:${last?.name}:${last?.day}:${honored.length}`;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.innerHTML = graves
+    .slice(-CONFIG.scene.memorialStones)
+    .map((g) => {
+      const gold = honored.some((e) => e.name === g.name && e.day === g.day);
+      return `<span class="stone${gold ? " honored" : ""}" title="${esc(g.name)}・第 ${g.day} 天">${esc([...g.name][0] ?? "")}</span>`;
+    })
+    .join("");
 }
 
 /** 進行中副本卡片：每場一張（副本名、環境、5 個房間進度、隊員、目前通過率） */
@@ -857,7 +892,7 @@ function renderModal() {
   document.body.classList.toggle("modal-open", Boolean(modal)); // 開著放大視窗時，角落的副本迷你小窗（#run-list）自動隱藏，關窗恢復（雙視窗互斥，4-E-7）
   $("modal-backdrop").style.display = modal ? "flex" : "none";
   if (!modal) return;
-  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, kpi, levy: levyPanel, squad, settings, runResult, gameOver, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
+  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
   $("modal").innerHTML = builders[modal.name]();
   if (modal.name === "gossip") drawGossipCard($("gossip-canvas"), buildGossip(state)); // 畫報紙圖卡（Canvas，要等 innerHTML 寫完才拿得到元素）
 }
@@ -1649,8 +1684,29 @@ function stele() {
         )
         .join("")
     : `<div class="empty">還沒有人入碑。</div>`;
-  return `<h3>英靈碑 <small>全隊戰力 +${Math.round(steleBonusOf(state) * 100)}%</small></h3>
+  return `<h3>紀念碑</h3>
+    <h4>英靈碑 <small>全隊戰力 +${Math.round(steleBonusOf(state) * 100)}%</small></h4>
     <div class="option-list">${rows}</div>
+    <h4>陣亡名單 <small>共 ${state.graveyard.length} 人</small></h4>
+    <div class="grave-list">${graveRows() || `<div class="empty">還沒有人死。</div>`}</div>
+    <div class="modal-actions">${closeButton}</div>`;
+}
+
+/** 陣亡名單（新的在上面），點一列看他的一生；設定頁和紀念碑共用 */
+function graveRows() {
+  return state.graveyard
+    .map((g, i) => `<div class="grave-row" data-action="open-grave" data-id="${i}" title="查看他的一生">第 ${g.day} 天・${rankBadge(g.rank)} ${g.name}・${g.cause}${g.killer ? `（兇手：${g.killer}）` : ""} 📖</div>`)
+    .reverse()
+    .join("");
+}
+
+/** 強化（訓練場）：先挑人，再進他的管理頁按強化／突破基因鎖 */
+function train() {
+  const rows = state.samsarites
+    .map((s) => `<div class="option" data-action="view-manage" data-id="${s.id}">${rankBadge(s.rank)}<span class="grow">${s.name}<br /><small>戰力 ${effectivePower(s)}・${injuryLabel(s)}</small></span></div>`)
+    .join("");
+  return `<h3>訓練場 <small>選一個人強化</small></h3>
+    <div class="option-list">${rows || `<div class="empty">空間裡沒有人。</div>`}</div>
     <div class="modal-actions">${closeButton}</div>`;
 }
 
@@ -1744,9 +1800,7 @@ function settings() {
         <span class="grow">${def.label}</span></label>`
     )
     .join("");
-  const graves = state.graveyard.length
-    ? state.graveyard.map((g, i) => `<div class="grave-row" data-action="open-grave" data-id="${i}" title="查看他的一生">第 ${g.day} 天・${rankBadge(g.rank)} ${g.name}・${g.cause}${g.killer ? `（兇手：${g.killer}）` : ""} 📖</div>`).join("")
-    : "（還沒有人死）";
+  const graves = graveRows() || "（還沒有人死）";
   return `<h3>設定</h3>
     ${accountSection()}
     <h3>遊戲</h3>
@@ -2428,6 +2482,9 @@ const actions = {
   },
   "open-kpi"() {
     modal = { name: "kpi" };
+  },
+  "open-train"() {
+    modal = { name: "train" };
   },
   "open-stele"() {
     modal = { name: "stele" };

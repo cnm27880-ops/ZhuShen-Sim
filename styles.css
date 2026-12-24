@@ -1,5 +1,6 @@
 /* 主神空間主管模擬器 —— 樣式。
-   主神空間：白色、乾淨、空靈；小人統一白／淺灰，靠 emoji 區分。
+   主神空間：浮空島主題（暖色天空、橢圓島面＋岩石底座），功能是島上的建築；其他畫面維持白色扁平。
+   小人統一白／淺灰，靠 emoji 區分。
    監控日誌：深色螢幕，跟白色空間形成對比。 */
 :root {
   --bg: #ffffff;
@@ -103,70 +104,56 @@ main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px 18px; }
 .dungeon-back small { opacity: 0.75; }
 .follow-btn { cursor: pointer; opacity: 0.35; font-size: 13px; }
 .follow-btn:hover, .follow-btn.on { opacity: 1; }
-.mini.followed .mini-head, .mini.followed .mini-body { border-color: var(--accent); }
+.mini.followed .fb, .mini.followed .fo { stroke: var(--accent); }
 @media (max-width: 700px) { #run-list { width: 150px; } #dungeon-view { padding-right: 170px; } }
 
-/* 主神空間的地板：淡淡的格線 + 中央的柔光 */
+/* 主神空間的天空：暖色雲海，頂端是主神的光 */
 #space-map {
   background:
-    radial-gradient(60% 50% at 50% 50%, rgba(186, 200, 255, 0.28), transparent 70%),
-    linear-gradient(#f1f3f8 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, #f1f3f8 1px, transparent 1px) 0 0 / 28px 28px,
-    #fdfdff;
+    radial-gradient(40% 35% at 50% 0%, rgba(255, 216, 130, 0.55), transparent 70%),
+    radial-gradient(30% 25% at 12% 85%, rgba(255, 255, 255, 0.8), transparent 70%),
+    radial-gradient(35% 25% at 88% 75%, rgba(255, 255, 255, 0.8), transparent 70%),
+    linear-gradient(180deg, #f6ead2, #fbf2e4 55%, #f3e3cf);
 }
 
-/* ── 房間：地板材質＋牆面深度＋CSS 家具（不用 emoji）──
-   每間房一種粉彩（DESIGN.md）。.room 是 container，家具尺寸用 cqw／cqh，跟著房間大小縮放。 */
-.room {
-  position: absolute; overflow: hidden; container-type: size; border-radius: 24px;
-  background: var(--floor); background-size: var(--floor-size, auto);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-/* 牆面：上方 22%，漸層＋踢腳線＋底部內陰影 */
-.room::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22%;
-  background: var(--wall); border-bottom: 3px solid var(--base);
-  box-shadow: inset 0 -10px 14px -8px rgba(0, 0, 0, 0.22), 0 6px 10px -2px rgba(0, 0, 0, 0.18);
-}
-/* 整體暗角：四周內陰影，做出空間深度 */
-.room::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  box-shadow: inset 0 0 30px rgba(31, 36, 48, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-}
+/* ── 浮空島：上面是橢圓島面、下面是岩石。.room 是點擊範圍，.isle 是固定長寬比的島（也是 container，家具用 cqw／cqh 跟著縮放） ── */
+.room { position: absolute; container-type: size; }
+#space-map .room { border: 0; padding: 0; margin: 0; min-height: 0; background: none; box-shadow: none; border-radius: 0; font: inherit; color: var(--ink); }
+.isle { position: absolute; display: block; left: 50%; top: 50%; translate: -50% -50%; width: min(98cqw, 122cqh, 230px); aspect-ratio: 1.22; container-type: size; }
+.isle-top { position: absolute; left: 1%; right: 1%; top: 32%; height: 34%; border-radius: 50%; background: var(--floor); box-shadow: 0 5px 0 var(--edge), inset 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.isle-rock { position: absolute; left: 6%; right: 6%; top: 50%; height: 49%; background: linear-gradient(180deg, #94806f, #6b5a4d); clip-path: polygon(0 0, 100% 0, 84% 36%, 66% 50%, 50% 100%, 37% 58%, 15% 38%); }
 .room-label {
-  position: absolute; z-index: 2; top: 7px; left: 14px; font-size: 13px; font-weight: 700; letter-spacing: 3px;
-  color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  position: absolute; z-index: 3; left: 50%; top: 71%; transform: translateX(-50%); white-space: nowrap;
+  padding: 1px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); font-size: 12px; font-weight: 700; line-height: 1.6;
 }
+.room-label small { margin-left: 5px; padding-left: 5px; border-left: 1px solid var(--line); font-size: 11px; font-weight: 600; color: #9a5b00; }
+/* 有功能的建築：標籤加框（看起來能按）、滑過去變亮 */
+#space-map button.room { cursor: pointer; transition: filter 0.15s; }
+#space-map button.room:active:not(:disabled) { transform: none; filter: brightness(0.94); }
+#space-map button.room:hover { filter: brightness(1.06); }
+button.room .room-label { border: 1.5px solid var(--ink); }
+button.room:focus-visible { outline: none; }
+button.room:focus-visible .room-label { outline: 3px solid #e8a000; }
 
-/* 宿舍：暖奶油＋木地板 */
-.room-dorm {
-  --floor: repeating-linear-gradient(90deg, transparent 0 46px, rgba(120, 84, 40, 0.13) 46px 47px),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.0) 0 30px, rgba(120, 84, 40, 0.05) 30px 31px),
-    linear-gradient(180deg, #f6eed8, #efe3c4);
-  --wall: linear-gradient(180deg, #ecdfba, #e2d2a6); --base: #b99a62;
-}
-/* 餐廳：珊瑚磁磚（棋盤格）＋暖光 */
-.room-canteen {
-  --floor: repeating-conic-gradient(#f8d9c9 0 25%, #f1c0aa 0 50%); --floor-size: 30px 30px;
-  --wall: repeating-linear-gradient(90deg, transparent 0 28px, rgba(255, 255, 255, 0.35) 28px 29px), linear-gradient(180deg, #eaa98f, #e29a7e);
-  --base: #b8664a;
-}
-/* 訓練場：薄荷水泥地＋黑黃警示條 */
-.room-training {
-  --floor: linear-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(90deg, rgba(0, 0, 0, 0.06) 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(180deg, #d4eed8, #bfe0c5);
-  --wall: linear-gradient(180deg, #9ccaa4, #8abd94); --base: repeating-linear-gradient(135deg, #1f2430 0 6px, #e8e8e8 6px 12px);
-}
-.room-training::before { border-bottom: 0; border-image: repeating-linear-gradient(135deg, #1f2430 0 6px, #e8e8e8 6px 12px) 1; border-bottom: 5px solid; }
-/* 商店：淡紫菱格地毯，華麗 */
-.room-shop {
-  --floor: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.22) 0 8px, transparent 8px 16px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 8px, transparent 8px 16px), linear-gradient(180deg, #d9ccf8, #c5b0f4);
-  --wall: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0 10px, transparent 10px 20px), linear-gradient(180deg, #9d86dd, #8c73d2); --base: #5d45a8;
-}
-/* 傳送門：萊姆石板＋中央藍光，神秘 */
-.room-portal {
-  --floor: radial-gradient(circle at 50% 62%, rgba(116, 192, 252, 0.45) 0, transparent 55%), repeating-radial-gradient(circle at 50% 62%, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 22px), linear-gradient(180deg, #e8f4c8, #d5e8a4);
-  --wall: radial-gradient(60% 120% at 50% 100%, rgba(116, 192, 252, 0.55), transparent), linear-gradient(180deg, #b6cf7e, #a6c06c); --base: #6d8a35;
-}
+.room-dorm { --floor: #f6e7c4; --edge: #d9c08c; }
+.room-altar { --floor: radial-gradient(circle, #ffe38a 0 22%, #fff6d8 55%); --edge: #e3c979; }
+.room-canteen { --floor: #f8d3c8; --edge: #dca595; }
+.room-training { --floor: #dcefdc; --edge: #a8c9a8; }
+.room-portal { --floor: radial-gradient(circle, rgba(116, 192, 252, 0.55), transparent 55%), #dcebf7; --edge: #a9c3da; }
+.room-shop { --floor: #e8defa; --edge: #bfade6; }
+.room-memorial { --floor: #e7e5e0; --edge: #b9b5ac; }
+
+/* 紀念碑：方尖碑＋一排墓碑（金色＝入了英靈碑） */
+.f-obelisk { width: 9cqw; height: 26cqh; background: linear-gradient(90deg, #cfccc4, #f4f2ec 50%, #bcb8ae); clip-path: polygon(50% 0, 82% 18%, 100% 100%, 0 100%, 18% 18%); }
+.stones { position: absolute; z-index: 2; left: 4%; right: 4%; top: 46%; display: flex; justify-content: center; flex-wrap: wrap-reverse; gap: 2px; pointer-events: none; }
+.stone { width: 17px; height: 19px; border-radius: 8px 8px 2px 2px; background: #f1efe9; border: 1px solid #8f8a80; font-size: 10px; line-height: 19px; text-align: center; color: #55514a; }
+.stone.honored { background: #ffe9a8; border-color: #b8860b; color: #6b4e00; font-weight: 700; }
+.grave-list { max-height: 30vh; overflow-y: auto; font-size: 13px; }
+
+/* 桌機：島要有高度才看得清楚 */
+@media (min-width: 761px) { #left-col main { min-height: 360px; } }
+/* 有進行中副本時，右側留給副本卡片 */
+#stage.map-runs #space-map { right: 220px; }
 
 /* ── CSS 家具 ── */
 .f { position: absolute; transform: translate(-50%, -50%); z-index: 1; }
@@ -236,45 +223,52 @@ main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px 18px; }
 .f-pad { width: 40cqw; height: 18cqh; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 255, 255, 0.85) 0 30%, rgba(116, 192, 252, 0.5) 31% 52%, rgba(76, 110, 245, 0.28) 53% 70%, transparent 71%); border: 2px solid rgba(76, 110, 245, 0.55); box-shadow: 0 0 22px 4px rgba(116, 192, 252, 0.6); z-index: 0; }
 .f-rune { width: 5cqw; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(76, 110, 245, 0.7); background: radial-gradient(rgba(116, 192, 252, 0.7), transparent 70%); box-shadow: 0 0 10px rgba(76, 110, 245, 0.55); animation: breathe 3s ease-in-out infinite; }
 .f-rune::before { inset: 28%; transform: rotate(45deg); border: 2px solid rgba(76, 110, 245, 0.8); }
-.portal-beam { position: absolute; left: 50%; top: 20%; width: 34%; height: 46%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(116, 192, 252, 0.0), rgba(116, 192, 252, 0.4)); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); filter: blur(2px); animation: breathe 3s ease-in-out infinite; }
+.portal-beam { position: absolute; left: 50%; top: 4%; width: 34%; height: 46%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(116, 192, 252, 0.0), rgba(116, 192, 252, 0.4)); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); filter: blur(2px); animation: breathe 3s ease-in-out infinite; }
 .portal-ring {
-  position: absolute; left: 50%; top: 40%; width: 32%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  position: absolute; left: 50%; top: 30%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: conic-gradient(from 0deg, #4c6ef5, #74c0fc, #e5dbff, #4c6ef5);
   -webkit-mask: radial-gradient(circle, transparent 48%, #000 50%); mask: radial-gradient(circle, transparent 48%, #000 50%);
   animation: spin 6s linear infinite; filter: drop-shadow(0 0 10px rgba(76, 110, 245, 0.8));
 }
-.portal-ring.outer { width: 42%; opacity: 0.55; animation-duration: 11s; animation-direction: reverse; -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%); mask: radial-gradient(circle, transparent 55%, #000 57%); }
+.portal-ring.outer { width: 52%; opacity: 0.55; animation-duration: 11s; animation-direction: reverse; -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%); mask: radial-gradient(circle, transparent 55%, #000 57%); }
 .portal-glow {
-  position: absolute; left: 50%; top: 40%; width: 44%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  position: absolute; left: 50%; top: 30%; width: 58%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle, rgba(116, 192, 252, 0.75), rgba(76, 110, 245, 0.18) 55%, transparent 72%); animation: breathe 3s ease-in-out infinite;
 }
 .spark { position: absolute; left: calc(50% + (var(--i) - 2.5) * 6cqw); top: 52%; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px rgba(116, 192, 252, 0.9); animation: float 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.4s); }
 
-/* ── 迷你小人：無面、圓頭、斗篷身體 ── */
+/* 鍛造台、祭壇的柱子與結晶 */
+.f-anvil { width: 20cqw; height: 9cqh; background: #5b6270; clip-path: polygon(0 0, 100% 0, 100% 30%, 70% 45%, 78% 100%, 22% 100%, 30% 45%, 12% 30%); filter: drop-shadow(0 0 6px rgba(255, 140, 40, 0.9)); }
+.f-pillar { width: 6cqw; height: 22cqh; background: linear-gradient(90deg, #d9d4c6, #fff 45%, #d9d4c6); border: 1px solid #c3bba6; border-radius: 3px; }
+.f-pillar::before { left: -35%; right: -35%; top: -6px; height: 6px; background: #fff; border: 1px solid #c3bba6; border-radius: 2px; }
+.f-crystal { width: 9cqw; aspect-ratio: 1; background: linear-gradient(135deg, #fff3b0, #f0b429); rotate: 45deg; box-shadow: 0 0 14px 5px rgba(255, 205, 80, 0.7); animation: breathe 3s ease-in-out infinite; }
+#space-map .f { scale: 1.5; }
+#space-map .f-counter-shop, #space-map .f-pad { scale: 1; }
+
+/* 操作列：舞台上有建築可點時，同功能的按鈕收起來 */
+#actions:not(.no-scene) .scene-btn { display: none; }
+
+/* ── 迷你小人：貼紙風豆形（圖形在 src/ui/figure.js） ── */
 .mini {
-  position: absolute; width: 48px; margin-left: -24px; margin-top: -40px;
+  position: absolute; width: 50px; margin-left: -25px; margin-top: -44px;
   display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 2;
   transition: left calc(1.6s / var(--speed, 1)) ease-in-out, top calc(1.6s / var(--speed, 1)) ease-in-out;
 }
-.mini-emoji { height: 20px; font-size: 15px; line-height: 20px; animation: float 2.4s ease-in-out infinite; }
-.mini-figure { display: flex; flex-direction: column; align-items: center; animation: bob 2.4s ease-in-out infinite; }
-.mini-head {
-  width: 17px; height: 17px; border-radius: 50%; z-index: 1;
-  background: radial-gradient(circle at 35% 30%, #ffffff, #e9ecf3 70%); border: 1.5px solid #a3aabb;
-}
-.mini-body {
-  width: 18px; height: 24px; margin-top: -3px;
-  border-radius: 45% 45% 22% 22% / 75% 75% 12% 12%;
-  background: linear-gradient(180deg, #ffffff, #e3e7f0); border: 1.5px solid #a3aabb;
-}
-.mini-shadow { width: 22px; height: 6px; margin-top: -3px; border-radius: 50%; background: rgba(31, 36, 48, 0.14); }
+.mini-emoji { position: relative; width: 100%; height: 18px; z-index: 1; animation: float 2.4s ease-in-out infinite; }
+.cloud { position: absolute; left: calc(50% + 3px); bottom: -4px; width: 28px; height: 29px; }
+.cloud-act { width: 22px; height: 23px; opacity: 0.85; }
+.mini-figure { margin-top: -8px; animation: bob 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.mini-svg { display: block; width: 50px; height: 57px; overflow: visible; }
+.mini-shadow { width: 24px; height: 6px; margin-top: -5px; border-radius: 50%; background: rgba(31, 36, 48, 0.18); }
+.mini-figure, .mini-shadow { flex: none; }
 .mini-name {
   margin-top: 2px; padding: 0 5px; font-size: 10px; white-space: nowrap; color: #5c6373;
   background: rgba(255, 255, 255, 0.85); border-radius: 6px;
 }
-.mini:hover .mini-head, .mini:hover .mini-body { border-color: var(--accent); }
+.mini:hover .fb, .mini:hover .fo { stroke: var(--accent); }
 .mini:hover .mini-name { color: var(--accent); }
-.mini.injured .mini-head, .mini.injured .mini-body { background: #ffe3e3; border-color: #f08a8a; }
+.mini.injured .fb { fill: #ffd9d9; }
+.mini.injured .fa { stroke: #ffd9d9; }
 .mini.injured .mini-figure { animation: none; transform: rotate(-8deg); }
 
 /* ── 副本路線圖 ── */
@@ -318,7 +312,7 @@ main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px 18px; }
 .route-node-label { position: absolute; top: 38px; width: 96px; text-align: center; font-size: 11px; font-weight: 400; color: rgba(255, 255, 255, 0.7); }
 .route.dense .route-node-label { display: none; } /* 房間超過 6 間（第 2 章起）：名字會擠在一起，改成滑鼠移到節點上看 */
 .route-party { position: absolute; top: 60%; display: flex; gap: 0; transform: translate(-50%, -112%); transition: left calc(1.2s / var(--speed, 1)) ease-in-out; }
-.route-party .mini { position: static; margin: 0; width: 38px; cursor: default; }
+.route-party .mini { position: static; margin: 0; width: 44px; cursor: default; }
 .route-party .mini-name { color: #e9ecf3; background: rgba(0, 0, 0, 0.35); }
 .route-party .mini-shadow { background: rgba(0, 0, 0, 0.4); }
 .dungeon-status { font-size: 12px; opacity: 0.8; padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); align-self: flex-start; }
@@ -564,18 +558,7 @@ table.stats td:first-child { color: var(--muted); width: 34%; }
 @media (max-width: 560px) { .bio-grid { grid-template-columns: repeat(2, 1fr); } }
 @keyframes spin2 { to { transform: rotate(360deg); } }
 
-/* ── 小人頭頂持續狀態泡泡（CSS 圖形）＋活動姿勢（優先 3／9） ── */
-.mini-emoji { display: flex; align-items: center; justify-content: center; }
-.bub { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #fff; border: 1.5px solid #1f2430; font-size: 10px; font-weight: 700; line-height: 1; position: relative; }
-.bub-act { border-color: #c4c8d2; color: #5b6270; }
-.bub-heart { width: 20px; background: #fff; border-color: #e64980; }
-.bub-heart::before, .bub-heart::after { content: ""; position: absolute; width: 5px; height: 8px; background: #e64980; border-radius: 5px 5px 0 0; top: 3px; }
-.bub-heart::before { left: 4px; transform: rotate(-45deg); transform-origin: 100% 100%; }
-.bub-heart::after { left: 9px; transform: rotate(45deg); transform-origin: 0 100%; }
-.bub-anger { background: #dc2626; border-color: #dc2626; color: #fff; }
-.bub-bandage { width: 20px; background: #f7f7f5; border-color: #dc2626; }
-.bub-bandage::before { content: ""; width: 10px; height: 3px; background: #dc2626; border-radius: 1px; }
-.bub-bandage::after { content: ""; position: absolute; width: 3px; height: 10px; background: #dc2626; border-radius: 1px; }
+/* ── 小人活動姿勢 ── */
 .mini[data-act="dorm"] .mini-figure { animation: none; transform: rotate(78deg) translateY(2px); }
 .mini[data-act="training"] .mini-figure { animation-duration: 0.7s; }
 .mini[data-act="canteen"] .mini-figure { animation-duration: 1.2s; }
@@ -620,7 +603,6 @@ main { gap: 24px; padding-block: 24px; }
 footer { box-shadow: none; background: #fff; padding-block: 20px; }
 #topbar { box-shadow: none; backdrop-filter: none; }
 #stage { border-radius: 24px; box-shadow: none; }
-#space-map { background: #fff; }
 .card:hover { transform: none; box-shadow: none; border-color: #000; }
 .card { padding: 16px; }
 .stat-value, #points { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; }
@@ -962,6 +944,17 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 #roster .card-tags .tag-dot-SR-chip { background: #ece3ff; color: #6d28d9; }
 #roster .card-tags .tag-dot-SSR-chip { background: #fff0c2; color: #92400e; }
 #roster .card-tags .tag-dot-UR-chip { background: #ffdcdc; color: #b91c1c; }
+
+/* ── 浮空島（手機直向）：舞台加高才放得下七座島；進行中副本改成底部橫向卡片 ── */
+@media (max-width: 760px) {
+  #left-col main, #left-col main #stage { height: 500px; }
+  #left-col main:has(#stage.map-runs), #left-col main #stage.map-runs { height: 620px; }
+  #stage.map-runs #space-map { right: 0; bottom: 120px; }
+  #stage.map-runs #run-list { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 108px; flex-direction: row !important; overflow-x: auto; overflow-y: hidden; pointer-events: auto; }
+  #stage.map-runs .run-card { width: 170px; overflow: hidden; }
+  .room-label { font-size: 11px; padding: 0 7px; }
+  .room-label small { font-size: 10px; margin-left: 3px; padding-left: 3px; }
+}
 
 /* 收集冊與成就面板（4-C）：未收集 = 灰色「？？？」，已收集 = 白底黑框；成就卡已解鎖 = 淡黃 */
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin: 4px 0 8px; }
