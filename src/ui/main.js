@@ -48,6 +48,7 @@ import { facilityInfo, upgradeFacility, facilityTotal } from "../engine/faciliti
 import { automationInfo, buyAutomation, repairModule, setRecruitTarget, automationOf, recruitCap } from "../engine/automation.js";
 import { buildGossip } from "../engine/gossip.js";
 import { applyAutoMode, currentAutoMode } from "../engine/autoMode.js";
+import { autoFeeOf, autoFeeUnpaid } from "../engine/autoFee.js";
 import { bioOf, graveBio } from "../engine/life.js";
 import { traitProfile } from "../engine/personality.js";
 import { transferGear } from "../engine/gearTransfer.js";
@@ -1920,21 +1921,29 @@ function autoPanel() {
     .join("");
   const advanced = modal.advanced
     ? `<div class="summary" style="margin-top:8px">
-        <label class="option"><input type="checkbox" id="auto-dispatch" ${state.settings.autoDispatch ? "checked" : ""} /><span class="grow"><b>🤖 自動派遣</b></span></label>
+        <label class="option"><input type="checkbox" id="auto-dispatch" ${state.settings.autoDispatch ? "checked" : ""} /><span class="grow"><b>🤖 自動派遣</b>${autoFeeNote("dispatch", state.settings.autoDispatch)}</span></label>
         <label class="option"><span class="grow"><b>派遣策略</b></span>
           <select id="auto-strategy"><option value="safe" ${state.autoStrategy === "safe" ? "selected" : ""}>穩健</option><option value="balanced" ${(state.autoStrategy ?? "balanced") === "balanced" ? "selected" : ""}>均衡</option><option value="aggressive" ${state.autoStrategy === "aggressive" ? "selected" : ""}>激進</option></select></label>
-        <label class="option"><input type="checkbox" id="auto-erosion" ${state.autoErosion ? "checked" : ""} ${erosionUnlocked(state) ? "" : "disabled"} /><span class="grow">自動挑戰侵蝕</span></label>
+        <label class="option"><input type="checkbox" id="auto-erosion" ${state.autoErosion ? "checked" : ""} ${erosionUnlocked(state) ? "" : "disabled"} /><span class="grow">自動挑戰侵蝕${erosionUnlocked(state) ? autoFeeNote("erosion", state.autoErosion) : ""}</span></label>
         <label class="option"><input type="checkbox" id="protect-injured" ${state.settings.protect.noInjured ? "checked" : ""} /><span class="grow">禁止自動派遣受傷人員</span></label>
         <label class="option"><input type="checkbox" id="protect-enemies" ${state.settings.protect.noEnemies ? "checked" : ""} /><span class="grow">禁止仇恨／死敵同隊</span></label>
         <h4>自動暫停的事件</h4><div class="option-list">${toggles}</div></div>`
     : "";
   const on = !!state.settings.autoDispatch;
-  const master = `<div class="option ${on ? "selected" : ""}" data-action="toggle-auto-dispatch"><span class="option-icon">${on ? "🟢" : "⏹️"}</span><span class="grow"><b>自動派遣：${on ? "開啟中" : "已關閉"}</b><br /><small>${on ? "點一下關閉，之後所有派遣都由你自己下（暫停事件設定不變）。" : "點一下重新開啟自動派遣。"}</small></span></div>`;
+  const master = `<div class="option ${on ? "selected" : ""}" data-action="toggle-auto-dispatch"><span class="option-icon">${on ? "🟢" : "⏹️"}</span><span class="grow"><b>自動派遣：${on ? "開啟中" : "已關閉"}</b><br /><small>${on ? "點一下關閉，之後所有派遣都由你自己下（暫停事件設定不變）。" : "點一下重新開啟自動派遣。"}</small>${autoFeeNote("dispatch", on)}</span></div>`;
   return `<h3>自動小幫手</h3>
     <div class="option-list">${master}${cards}</div>${note}
     <div style="margin-top:8px"><button data-action="toggle-auto-advanced">${modal.advanced ? "▲ 收起進階自訂" : "▼ 進階自訂（展開全部開關）"}</button></div>
     ${advanced}
     <div class="modal-actions">${closeButton}</div>`;
+}
+
+/** 自動功能的維護費小字（engine/autoFee.js）：開著又欠費時標紅說明後果 */
+function autoFeeNote(id, on) {
+  const fee = autoFeeOf(state, id);
+  if (!fee) return `<br /><small>目前空間等級免維護費</small>`;
+  if (on && autoFeeUnpaid(state, id)) return `<br /><small class="bad">付不出維護費 ${fee} 分：${id === "dispatch" ? "每天最多只派 1 隊" : "今天停擺"}</small>`;
+  return `<br /><small>開著時維護費 ${fee} 分／天${id === "build" ? "（公庫超過安全水位才收）" : ""}</small>`;
 }
 
 /** 洲際碰撞預警彈窗（4-F-1）：刷出當天與剩餘 1 天；可立即編隊，或稍後處理（逾時主神自動徵召精銳） */
@@ -1987,8 +1996,8 @@ function facility() {
     <div class="option-list">${cards}</div>
     <h3>⚙️ 自動化中樞 <small>要花錢蓋、每天吃維護費、會故障，放著不管遲早壞光</small></h3>
     <div class="option-list">${autoCards}</div>
-    <label class="option"><input type="checkbox" data-state-key="autoUpgradeFacilities" ${state.autoUpgradeFacilities ? "checked" : ""} /><span class="grow">自動建設</span></label>
-    <label class="option"><input type="checkbox" data-state-key="autoErosion" ${state.autoErosion ? "checked" : ""} ${erosionUnlocked(state) ? "" : "disabled"} /><span class="grow">自動挑戰侵蝕</span></label>
+    <label class="option"><input type="checkbox" data-state-key="autoUpgradeFacilities" ${state.autoUpgradeFacilities ? "checked" : ""} /><span class="grow">自動建設${autoFeeNote("build", state.autoUpgradeFacilities)}</span></label>
+    <label class="option"><input type="checkbox" data-state-key="autoErosion" ${state.autoErosion ? "checked" : ""} ${erosionUnlocked(state) ? "" : "disabled"} /><span class="grow">自動挑戰侵蝕${erosionUnlocked(state) ? autoFeeNote("erosion", state.autoErosion) : ""}</span></label>
     <div class="modal-actions">${closeButton}</div>`;
 }
 const squadStyleHint = () => (state.squad?.style === "communal" ? "<br /><small>🤝 共產互助流：互助金超過軟上限的部分，升級最多可折抵 30% 造價。</small>" : "");
@@ -2153,6 +2162,7 @@ GUIDE_PAGES.rules = [
   ["抽卡", () => `${CONFIG.gacha.pools.length} 個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。每週另有一套**主題**（成就的標籤套裝輪流上），抽卡時那三個標籤的抽選權重 ×${CONFIG.tags.themeWeightMult}。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**；超神級池（空間 Lv.7）每抽消耗 ${gachaPoolOf("super").erosion} 顆**侵蝕結晶**。`],
   ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1；空間 Lv.6 開 Tier 7、Lv.7 開 Tier 8（最高；黑市最高只進到 Tier ${CONFIG.market.topTier}）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
   ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；有升級條件沒達成時，先打還沒過關的第 5 章世界。`],
+  ["自動功能維護費", () => `**自動派遣、自動建設、自動挑戰侵蝕**開著時，每天各收一次維護費（公庫），空間 Lv.1 免費。依空間等級：${[["派遣", "dispatch"], ["建設", "build"], ["侵蝕", "erosion"]].map(([n, k]) => `${n} ${CONFIG.autoFee[k].map((v, i) => [v, i + 1]).filter(([v]) => v > 0).map(([v, lv]) => `Lv.${lv} ${v}`).join("／")}`).join("；")}（分／天）。自動建設只在公庫高於安全水位（當天會動工）時才收。付不出來不會借債：自動派遣降為每天最多 ${CONFIG.autoFee.brokeMaxTeams} 隊，自動挑戰侵蝕當天停擺。主神強制任務的自動處理不受影響。`],
   ["自動派遣策略", () => `穩健＝通關率 85%、每天 1 隊、留 2 人在家、不派傷員；均衡＝75%／2 隊／留 1 人／可接受輕傷；激進＝60%／不限隊數／不留人／受傷也派。空間 Lv.1 新手期的均衡放寬到通關率 60%。勾了「禁止自動派遣受傷人員」時，任何策略都不派傷員。`],
   ["英靈碑與小隊", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人，戰死在副本或被主神抹殺會入碑；碑上加成最高的前 ${CONFIG.stele.topN} 名生效。隊長個人戰力 +${Math.round(CONFIG.squad.captainPowerPct * 100)}%，**流派由隊長的性格詞條決定**，不能直接切換。撤換令要花公庫與因果結晶。隊長陣亡時依原流派順延；戰力前兩名太接近且互相討厭會爆發爭奪戰。陣亡名單人數不限，但只有最近 ${CONFIG.graveyard.fullBios} 位保留完整傳記，更早的只留摘要。`],
   ["登入與雲端存檔", () => `用 Google 登入後，存檔會自動同步到雲端（最快每 ${CLOUD.saveIntervalMs / 60000} 分鐘一次），換裝置登入同一個帳號就能繼續玩。訪客模式的存檔只留在這台裝置。第一次登入時，如果雲端與這台裝置都有存檔，遊戲會問你要用哪一份，**不會自己覆蓋**。切到別的分頁或縮小視窗時會馬上補傳；直接關掉頁面時最後一段可能來不及上傳，下次在這台裝置打開會自動補傳（換裝置玩之前，先切走畫面一下再關比較保險）。同一台裝置開兩個分頁時，只有最後開的那個能玩。到設定可以按「立即同步」或登出。`],
