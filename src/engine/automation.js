@@ -163,10 +163,10 @@ function autoRecruit(state) {
   const target = Math.min(a.recruitTarget, recruitCap(state));
   const reserve = levelValue(state, "recruit", "reserveDays");
   for (let i = 0; i < mod("recruit").perDay && rosterCount(state) < target; i++) {
-    // 只抽「目前能抽（不用因果結晶）的最便宜卡池」，而且抽完公庫仍要高於 reserve 天維持費
+    // 只抽「目前能抽（不用任何結晶）的最便宜卡池」，而且抽完公庫仍要高於 reserve 天維持費
     const pool = CONFIG.gacha.pools
       .map((p) => checkGacha(state, p.id))
-      .filter((c) => c.ok && c.crystal === 0)
+      .filter((c) => c.ok && c.crystal === 0 && c.erosion === 0)
       .sort((x, y) => x.cost - y.cost)[0];
     if (!pool || state.points - pool.cost < dailyUpkeepNow(state) * reserve) return;
     const s = pullGacha(state, pool.pool.id);

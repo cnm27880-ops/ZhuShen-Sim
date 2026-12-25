@@ -16,16 +16,17 @@ export const CONFIG = {
   startingSamsarites: 3,
   startingRank: "C",
 
-  // ── 空間等級（Phase 4-A）：Lv.1 開局，每首通一章尾王升 1 級（到 Lv.5）；Lv.6 起改看位面侵蝕（A2 第 1 步）。索引 0 = Lv.1 ──
+  // ── 空間等級（Phase 4-A）：Lv.1 開局，每首通一章尾王升 1 級（到 Lv.5）；Lv.6、Lv.7 改看位面侵蝕（A2 第 1、2 步）。索引 0 = Lv.1 ──
   space: {
-    maxLevel: 6,
-    chapters: 5, // 主線章節數（和最高空間等級分開：Lv.6 沒有第 6 章）
-    // 尾王以外的升級關卡：空間在 level - 1 時，第 chapter 章的一般世界（不含尾王）全部打過侵蝕 star ★，下一次成功通關就升到 level。
-    erosionGates: [{ level: 6, chapter: 5, star: 2 }],
+    maxLevel: 7,
+    chapters: 5, // 主線章節數（和最高空間等級分開：Lv.6 以後沒有第 6 章）
+    // 尾王以外的升級關卡：空間在 level - 1 時，第 chapter 章的一般世界（不含尾王）打過侵蝕 star ★，下一次成功通關就升到 level。
+    // need = 要過幾個世界（省略 = 全部）。Lv.7 用任 4 個：sim 裡 5 個全 4★ 在 3500 天內 6 局只過 2 局（暫定值，需露葵驗證）。
+    erosionGates: [{ level: 6, chapter: 5, star: 2 }, { level: 7, chapter: 5, star: 4, need: 4 }],
     // Phase 4-C-3 維持費改制：單人日費 = round((基因鎖基準費 + 空間環境底費) ×（1 + 階級附加 + 傷勢醫藥費附加））
-    upkeepGene: [8, 16, 35, 80, 180, 400], // 個人基因鎖基準費，索引 = geneLock 0～5
-    upkeepSpace: [0, 3, 7, 16, 36, 36], // 空間環境底費，索引 = 空間等級 - 1
-    debtLimit: [-500, -1500, -4500, -12000, -30000, -30000], // 主神高利貸上限（破產線）
+    upkeepGene: [8, 16, 35, 80, 180, 400, 900], // 個人基因鎖基準費，索引 = geneLock 0～6
+    upkeepSpace: [0, 3, 7, 16, 36, 36, 36], // 空間環境底費，索引 = 空間等級 - 1
+    debtLimit: [-500, -1500, -4500, -12000, -30000, -30000, -30000], // 主神高利貸上限（破產線）
     newbieUpkeepMult: 0.5, // 新手期（空間 Lv.1）每日維持費倍率（4-E-7：前期連負吃土，減免 50%）
   },
 
@@ -53,11 +54,11 @@ export const CONFIG = {
       { min: 15000, title: "主神都想請教的傳奇主管" },
     ],
   },
-  // 商店第 1～6 階的解鎖條件（第二批試玩回饋 16）：改看章節尾王首通，不再看累積花費。索引 0 = Tier 1。第 7 階看空間等級（shopTierSpaceLevel）。
+  // 商店第 1～6 階的解鎖條件（第二批試玩回饋 16）：改看章節尾王首通，不再看累積花費。索引 0 = Tier 1。第 7、8 階看空間等級（shopTierSpaceLevel）。
   // 值 = 要先首通哪一章的尾王（0 = 開局就有）。Tier 2 = 通關第 1 章尾王 … Tier 6 = 通關第 5 章尾王。
   shopTierBossChapter: [0, 1, 2, 3, 4, 5],
   // Tier 7 起沒有尾王可打，改看空間等級（A2 第 1 步）：{ 階: 需要的空間等級 }
-  shopTierSpaceLevel: { 7: 6 },
+  shopTierSpaceLevel: { 7: 6, 8: 7 },
   // 副本首通特殊獎勵（收藏）全部疊加的上限（第二批回饋 3-1：30 個世界各有獎勵，避免堆到爆）。原本 3 個世界的總和遠低於這些上限
   // 成就系統（B 步，露葵 2026-12 拍板）：成就獎勵獨立加總、自己的上限，不和特殊物品收藏混。最終值 = min(收藏上限, 收藏加總) + min(成就上限, 成就加總)。
   // rewardScale：成就獎勵總倍率（1 = 正常，0 = 全關，給 sim 對照用）。**數字是暫定值，需 sim 校正。成就獎勵絕對不用通過率。**
@@ -125,7 +126,8 @@ export const CONFIG = {
     slotPlan: ["gear", "gear", "gear", "bloodline", "bloodline", "consumable", "consumable", "contraband"],
     curTierWeight: 2, // 抽樣：目前解鎖最高階的商品權重
     prevTierWeight: 1, // 抽樣：前一階的商品權重
-    manualBase: [50, 150, 450, 1200, 3000, 3000], // 手動刷新基礎價（公庫付），索引 = 空間等級 - 1；同日第 n 次刷新 = 基礎價 × n
+    topTier: 7, // 黑市進貨最高看到第幾階（第 8 階只有常駐商店的制式裝備）
+    manualBase: [50, 150, 450, 1200, 3000, 3000, 3000], // 手動刷新基礎價（公庫付），索引 = 空間等級 - 1；同日第 n 次刷新 = 基礎價 × n
     lockLimit: 1, // 最多免費鎖定幾格（刷新不會洗掉）
     intelDiscount: 0.85, // 特產綁定的世界情報滿格 → 85 折
   },
@@ -218,8 +220,8 @@ export const CONFIG = {
     rooms: 5,
     toClear: 3,
     passCap: 0.8, // 單房通過率上限；不吃情報加成
-    baseR: [160, 450, 1400, 3800, 9500, 9500], // 各空間等級的基準 R（4-C 後續：露葵 2026-11-14 由 [220,850,3600,15000,60000] 下修，只防「故意留菜鳥壓低動態難度」，避免剛升級就撞牆）
-    reward: [260, 900, 3000, 9500, 30000, 30000],
+    baseR: [160, 450, 1400, 3800, 9500, 9500, 9500], // 各空間等級的基準 R（4-C 後續：露葵 2026-11-14 由 [220,850,3600,15000,60000] 下修，只防「故意留菜鳥壓低動態難度」，避免剛升級就撞牆）
+    reward: [260, 900, 3000, 9500, 30000, 30000, 30000],
     topN: 4, // 名冊前幾強的有效戰力總和拿來算 R
     startDay: 15, // 保護期：這天之後才開始計時（第一次觸發 = startDay + intervalDays）
     intervalDays: 12, // 兩次強制任務的間隔
@@ -582,7 +584,7 @@ export const CONFIG = {
     startLevel: 2, // 空間等級 >= 這個才啟動（Lv.1 新手期豁免）
     startDay: 30, // 且遊戲天數 >= 這個才開始第一期考核（第一次結算約在 Day 60）
     // 累進抽成：每日對公庫「超過免稅額 L 的部分」按邊際級距計稅（只對超額部分，跟個人所得稅一樣）
-    exempt: [0, 40000, 150000, 500000, 1500000, 1500000], // 免稅額 L（Lv.1 = 0 代表關閉）
+    exempt: [0, 40000, 150000, 500000, 1500000, 1500000, 1500000], // 免稅額 L（Lv.1 = 0 代表關閉）
     brackets: [ // upTo = 該級距上限（L 的倍數），rate = 每日稅率
       { upTo: 3, rate: 0.006 },
       { upTo: 10, rate: 0.015 },
@@ -593,8 +595,8 @@ export const CONFIG = {
     // 主神考核：每期 reviewDays 天，三項過兩項算達標（通關數、營收、戰死人數）
     reviewDays: 30,
     needPass: 2,
-    targetClears: [0, 18, 22, 27, 32, 32], // 期間成功結算場數
-    targetEarned: [0, 8000, 28000, 115000, 1100000, 1100000], // 期間入公庫的積分（稅入）
+    targetClears: [0, 18, 22, 27, 32, 32, 32], // 期間成功結算場數
+    targetEarned: [0, 8000, 28000, 115000, 1100000, 1100000, 1100000], // 期間入公庫的積分（稅入）
     // 戰死上限 = 空間等級 - 1 人（副本戰死＋被主神抹殺）
     targetJitter: 0.1, // 通關數與營收目標在期初用獨立亂數流浮動 ±10%（主神臨時加碼）
     passSanity: 10, // 達標：全員理智 +10
@@ -729,7 +731,7 @@ export const CONFIG = {
   },
 
   // ── 基因鎖／強化／頓悟（Phase 4-B，露葵 2026-11-14 拍板）──
-  // 基因鎖 geneLock 0~4 階：入隊 0 階；突破要「先點滿當階強化次數」「空間等級夠」「不超過自身階級上限」
+  // 基因鎖 geneLock 0~6 階：入隊 0 階；突破要「先點滿當階強化次數」「空間等級夠」「不超過自身階級上限」
   gene: {
     // 索引 = 基因鎖階數。enhanceCap = 該階強化次數上限；powerMult = 本體戰力乘區（只乘本體養成值，不乘裝備白值）
     // spaceLevel = 突破「到這一階」需要的空間等級；cost = 突破「到這一階」花的積分
@@ -741,6 +743,7 @@ export const CONFIG = {
       { name: "半神", enhanceCap: 20, powerMult: 23.0, spaceLevel: 5, cost: 16000 },
       // A2 第 1 步：第 5 階另外要侵蝕結晶（公庫的共有資源，所以輪迴者不會自己突破，要主管按）
       { name: "真神", enhanceCap: 25, powerMult: 50.0, spaceLevel: 6, cost: 300000, crystals: 20 },
+      { name: "超神", enhanceCap: 30, powerMult: 110.0, spaceLevel: 7, cost: 800000, crystals: 60 }, // A2 第 2 步
     ],
   },
   // 個人強化（取代舊商店強化）：每次增加的值 = round(base × 該階級成長倍率)；收費依「第 n 次強化」分段
@@ -753,6 +756,7 @@ export const CONFIG = {
       { upTo: 15, cost: 1800 },
       { upTo: 20, cost: 5000 },
       { upTo: 25, cost: 15000 },
+      { upTo: 30, cost: 40000 },
     ],
   },
   // 常規通關頓悟：副本通關結算時，每位存活隊員獨立擲骰；每人累計上限 = (geneLock + 1) × capPerGene
@@ -765,7 +769,7 @@ export const CONFIG = {
   },
   // 尾王守門（防止零養成硬撞矇過）：各章第 4 關尾王需要「該章前 3 關合計成功結算滿 requiredClears 次」
   bossGate: { requiredClears: 8 },
-  // 四階招募卡池（取代舊 150／400 雙池；Phase 4-B）。每 resetDays 天重置「本週抽數」（漲價計數），保底計數跨週保留
+  // 招募卡池（取代舊 150／400 雙池；Phase 4-B）。每 resetDays 天重置「本週抽數」（漲價計數），保底計數跨週保留
   // odds 順序 = C／B／A／S；pity = { every: 幾抽必出, minRank: 保底階級 } 或 null
   // 神級池：基礎 4500 分 + 每抽固定消耗 1 顆因果結晶（結晶不隨週內抽數遞增，只漲積分）
   gacha: {
@@ -775,9 +779,11 @@ export const CONFIG = {
       { id: "mid", name: "中級池（精銳選拔）", spaceLevel: 2, base: 350, step: 60, crystal: 0, odds: { C: 30, B: 55, A: 15, S: 0 }, pity: { every: 10, minRank: "A" } },
       { id: "high", name: "高級池（超凡感應）", spaceLevel: 3, base: 1200, step: 200, crystal: 0, odds: { C: 0, B: 60, A: 35, S: 5 }, pity: { every: 25, minRank: "S" } },
       { id: "divine", name: "神級池（神格降臨）", spaceLevel: 4, base: 4500, step: 800, crystal: 1, odds: { C: 0, B: 25, A: 65, S: 10 }, pity: { every: 12, minRank: "S" } },
+      // A2 第 2 步：超神級池不吃因果結晶，改吃侵蝕結晶（erosion）
+      { id: "super", name: "超神級池（越界召喚）", spaceLevel: 7, base: 200000, step: 40000, crystal: 0, erosion: 5, odds: { C: 0, B: 0, A: 50, S: 50 }, pity: { every: 4, minRank: "S" } },
     ],
   },
-  // 因果結晶：只用於神級池。firstClear = 該關首通必掉（4-D-4 起改用副本 id；30 世界後沿用 4-B 的供應量：第 3 章尾王 2 顆，第 4、5 章各取前 3 張常規關與尾王各 1 顆）；chapterRoll = 各章「任一副本通關」機率掉 1 顆（首通掉落與機率掉落各自獨立、可疊加）
+  // 因果結晶：抽卡方面只用於神級池。firstClear = 該關首通必掉（4-D-4 起改用副本 id；30 世界後沿用 4-B 的供應量：第 3 章尾王 2 顆，第 4、5 章各取前 3 張常規關與尾王各 1 顆）；chapterRoll = 各章「任一副本通關」機率掉 1 顆（首通掉落與機率掉落各自獨立、可疊加）
   karma: {
     firstClear: { ch3_boss: 2, ch4_01: 1, ch4_02: 1, ch4_03: 1, ch4_boss: 1, ch5_01: 1, ch5_02: 1, ch5_03: 1, ch5_boss: 1 },
     chapterRoll: { 4: 0.15, 5: 0.25 },
@@ -854,8 +860,8 @@ export const CONFIG = {
     toClear: 3,
     passCap: 0.85,
     powerMult: 0.45, // baseRivalR = max(baseR[空間等級], 名冊前 4 強有效戰力 × 這個)
-    baseR: [200, 600, 1800, 5000, 12000, 12000],
-    reward: [400, 1400, 4500, 14000, 45000, 45000],
+    baseR: [200, 600, 1800, 5000, 12000, 12000, 12000],
+    reward: [400, 1400, 4500, 14000, 45000, 45000, 45000],
     shieldPassPenalty: 0.04, // 中皇天命隊「護體」：我方每房通過率 -4%
     lossPointsPct: 0.2, // 落敗：扣當前正數公庫的 20%（公庫 <= 0 不扣）
     lossInjury: 2, // 落敗：參戰存活者傷勢至少重傷
@@ -910,7 +916,7 @@ export const RANKS = {
   C: { upkeepPct: 0, growthMult: 1.0, maxGene: 1, recycleRefund: 30, ...MORTAL },
   B: { upkeepPct: 0.25, growthMult: 1.25, maxGene: 2, recycleRefund: 80, ...MORTAL },
   A: { upkeepPct: 0.5, growthMult: 1.6, maxGene: 3, recycleRefund: 250, ...MORTAL },
-  S: { upkeepPct: 1, growthMult: 2.0, maxGene: 5, recycleRefund: 800, ...MORTAL },
+  S: { upkeepPct: 1, growthMult: 2.0, maxGene: 6, recycleRefund: 800, ...MORTAL },
 };
 
 // 傷勢等級：索引 0~3。超過 3 = 死亡。upkeepPct = 醫藥費（基礎費的百分比；致命傷 150% 是小克依同比例推的暫定值，待確認）

@@ -1,10 +1,10 @@
-// A2 第 1 步：空間 Lv.6（靠侵蝕升級）、基因鎖第 5 階、自動侵蝕優先補未過世界
+// A2 第 1、2 步：空間 Lv.6／Lv.7（靠侵蝕升級）、基因鎖第 5／6 階、超神級卡池、自動侵蝕優先補未過世界
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { CONFIG } from "../src/data/config.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
-import { createNewGame, createSamsarite, serialize, deserialize, shopTier } from "../src/engine/core.js";
+import { createNewGame, createSamsarite, serialize, deserialize, shopTier, checkGacha, pullGacha } from "../src/engine/core.js";
 import { spaceGate, passSpaceGate } from "../src/engine/erosion.js";
 import { startRun } from "../src/engine/dungeon.js";
 import { planAutoDispatch, step } from "../src/engine/dispatch.js";
@@ -41,7 +41,7 @@ test("Lv.6 關卡：第 5 章 5 個一般世界都 2★ 才升級；尾王不算
   pass(state, [WORLDS[4].id]);
   assert.equal(passSpaceGate(state), 6);
   assert.equal(state.spaceLevel, 6);
-  assert.equal(spaceGate(state), null);
+  assert.deepEqual([spaceGate(state).level, spaceGate(state).star, spaceGate(state).done], [7, 4, 0]);
   assert.equal(shopTier(state), 7);
   const low = setup({ level: 4 });
   pass(low, WORLDS.map((d) => d.id));
@@ -74,7 +74,7 @@ test("自動侵蝕：有關卡時先打還沒過的世界（打剛好要求的�
   assert.equal(plan.dungeon.id, WORLDS[0].id);
   assert.equal(plan.erosion, 2);
   pass(state, [WORLDS[0].id]);
-  state.spaceLevel = 6;
+  state.spaceLevel = 7; // 沒有下一個升級關卡了
   const after = planAutoDispatch(state);
   assert.equal(after.erosion, CONFIG.erosion.maxStar);
 });
@@ -108,4 +108,53 @@ test("舊存檔：世界沒有最高星級紀錄時當 0★，不會壞掉", () 
   for (const d of DUNGEONS) delete state.dungeonStats[d.id].maxStar;
   const back = deserialize(serialize(state));
   assert.equal(spaceGate(back).done, 0);
+});
+
+test("Lv.7 關卡：第 5 章一般世界任 4 個打過 4★ 就升級，開商店第 8 階", () => {
+  const state = setup({ level: 6 });
+  pass(state, WORLDS.map((d) => d.id), 3);
+  pass(state, WORLDS.slice(0, 3).map((d) => d.id), 4);
+  assert.deepEqual([spaceGate(state).done, spaceGate(state).need, spaceGate(state).total], [3, 4, 5]);
+  assert.equal(passSpaceGate(state), 0);
+  pass(state, [WORLDS[3].id], 4);
+  assert.equal(passSpaceGate(state), 7);
+  assert.equal(shopTier(state), 8);
+  assert.equal(spaceGate(state), null);
+  const low = setup({ level: 5 });
+  pass(low, WORLDS.map((d) => d.id), 4);
+  assert.equal(passSpaceGate(low), 6, "一次只升一級");
+  assert.equal(passSpaceGate(low), 7);
+});
+
+test("基因鎖第 6 階：要 S 級、Lv.7、800000 積分與 60 顆侵蝕結晶", () => {
+  const state = setup({ level: 6 });
+  const s = state.samsarites[0];
+  s.geneLock = 5;
+  s.enhanceCount = 25;
+  state.erosionCrystals = 70;
+  assert.match(checkBreakGene(state, s.id).reason, /Lv\.7/);
+  state.spaceLevel = 7;
+  const before = state.points;
+  assert.equal(breakGene(state, s.id).ok, true);
+  assert.equal(state.erosionCrystals, 10);
+  assert.equal(before - state.points, 800000);
+  assert.equal(s.geneLock, 6);
+  assert.equal(enhanceCapOf(s), 30);
+});
+
+test("超神級卡池：要 Lv.7 與 5 顆侵蝕結晶，扣款扣結晶，第 4 抽保底 S", () => {
+  const state = setup({ level: 6 });
+  state.erosionCrystals = 100;
+  assert.match(checkGacha(state, "super").reason, /Lv\.7/);
+  state.spaceLevel = 7;
+  state.erosionCrystals = 4;
+  assert.match(checkGacha(state, "super").reason, /侵蝕結晶/);
+  assert.equal(pullGacha(state, "super"), null);
+  state.erosionCrystals = 100;
+  state.gacha.pools.super.pity = 3;
+  const before = state.points;
+  const s = pullGacha(state, "super");
+  assert.equal(s.rank, "S");
+  assert.equal(before - state.points, 200000);
+  assert.equal(state.erosionCrystals, 95);
 });

@@ -27,7 +27,7 @@ test("每個分頁與類別都能產生 HTML、沒有 undefined／NaN", () => {
   }
   const ach = collectionPanelHtml(state, { tab: "ach" });
   assert.ok(!/undefined|NaN|\[object/.test(ach));
-  assert.ok(ach.includes("已解鎖 <b>0 / 47</b>"));
+  assert.ok(ach.includes("已解鎖 <b>0 / 49</b>"));
 });
 
 test("收集冊劇透：沒收集到的標籤名稱不出現，只有「？？？」；收集到的才顯示名稱", () => {

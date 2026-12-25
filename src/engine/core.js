@@ -180,7 +180,7 @@ export function createSamsarite(state, rank, rng = state, tagBoost = null) {
     podDaysLeft: 0, // 催熟艙剩幾天（location "pod" 才有意義）
     parents: null, // 小孩才有：[家長id, 家長id]
     tags: rollTags(rng, tagBoost), // 標籤 id 陣列，資料在 src/data/tags.js
-    geneLock: 0, // 基因鎖階數 0~4（上限依階級，見 RANKS.maxGene；engine/growth.js）
+    geneLock: 0, // 基因鎖階數 0~6（上限依階級，見 RANKS.maxGene；engine/growth.js）
     enhanceCount: 0, // 個人強化累計次數（上限跟基因鎖階數走）
     insightCount: 0, // 通關頓悟累計次數（上限 = (基因鎖階數 + 1) × 4）
     achBonus: achBonusOf(state), // 成就的全隊戰力加成（B 步；解鎖時由 refreshAchBonus 更新）
@@ -521,15 +521,16 @@ function gachaPoolState(state, poolId) {
 
 export const gachaPoolOf = (poolId) => CONFIG.gacha.pools.find((p) => p.id === poolId);
 
-/** 現在抽某個池的狀況：{ ok, reason, pool, cost, crystal, pulls, pity }。reason 是給畫面看的繁體中文 */
+/** 現在抽某個池的狀況：{ ok, reason, pool, cost, crystal, erosion, pulls, pity }（crystal = 因果結晶、erosion = 侵蝕結晶）。reason 是給畫面看的繁體中文 */
 export function checkGacha(state, poolId) {
   const pool = gachaPoolOf(poolId);
   if (!pool) return { ok: false, reason: "沒有這個卡池" };
   const ps = gachaPoolState(state, poolId);
   const cost = pool.base + pool.step * ps.pulls;
-  const info = { pool, cost, crystal: pool.crystal, pulls: ps.pulls, pity: ps.pity };
+  const info = { pool, cost, crystal: pool.crystal, erosion: pool.erosion ?? 0, pulls: ps.pulls, pity: ps.pity };
   if ((state.spaceLevel ?? 1) < pool.spaceLevel) return { ...info, ok: false, reason: `需要空間等級 Lv.${pool.spaceLevel}` };
   if ((state.karmaCrystals ?? 0) < pool.crystal) return { ...info, ok: false, reason: `需要 ${pool.crystal} 顆因果結晶` };
+  if ((state.erosionCrystals ?? 0) < info.erosion) return { ...info, ok: false, reason: `需要 ${info.erosion} 顆侵蝕結晶` };
   if (!canAfford(state, cost)) return { ...info, ok: false, reason: "積分不夠（已達高利貸上限）" };
   return { ...info, ok: true };
 }
@@ -556,6 +557,7 @@ export function pullGacha(state, poolId) {
 
   spend(state, cost);
   state.karmaCrystals = (state.karmaCrystals ?? 0) - pool.crystal;
+  if (check.erosion) state.erosionCrystals -= check.erosion;
   const rank = weighted(state, items).rank;
   const pityN = ps.pity + 1;
   ps.pulls += 1;
@@ -565,6 +567,7 @@ export function pullGacha(state, poolId) {
   const s = createSamsarite(state, rank, state, theme);
   state.samsarites.push(s);
   recordTagsOf(state, s); // 收集冊（4-A）：入隊當下就記
+  if (pool.id === "super") bumpCounter(state, "superPull"); // 成就：超神級招募
   if (forced) emit(state, "gachaPity", logText(state, "gachaPity", { pool: pool.name, n: pityN, need: pool.pity.minRank }));
   emit(state, "gacha", logText(state, "gacha", { pool: pool.name, cost, rank, A: s, power: s.stats.power }), {
     samsariteId: s.id,

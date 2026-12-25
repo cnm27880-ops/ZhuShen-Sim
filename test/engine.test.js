@@ -180,8 +180,10 @@ test("高利貸：積分不會低於上限，負債時會電擊扣理智", () =>
 test("抽卡：扣對的錢（含本週漲價）、只出該池的階級、借不到錢就抽不了", () => {
   const state = createNewGame(7);
   state.points = 1000000;
-  state.spaceLevel = 4; // 四個池都解鎖
+  state.spaceLevel = 7; // 全部卡池都解鎖
   state.karmaCrystals = 100;
+  state.erosionCrystals = 200;
+  state.points = 1e8;
   for (const pool of CONFIG.gacha.pools) {
     const allowed = Object.entries(pool.odds).filter(([, w]) => w > 0).map(([rank]) => rank);
     for (let i = 0; i < 20; i++) {

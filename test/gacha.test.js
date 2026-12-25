@@ -18,14 +18,15 @@ const tickToDay = (state, day) => {
   state.tick = (day - 1) * CONFIG.ticksPerDay;
 };
 
-test("卡池數字：四池、基礎價、漲價、機率、保底都對", () => {
+test("卡池數字：五池、基礎價、漲價、機率、保底都對", () => {
   const pools = CONFIG.gacha.pools;
-  assert.deepEqual(pools.map((p) => p.id), ["basic", "mid", "high", "divine"]);
-  assert.deepEqual(pools.map((p) => p.base), [120, 350, 1200, 4500]);
-  assert.deepEqual(pools.map((p) => p.step), [20, 60, 200, 800]);
-  assert.deepEqual(pools.map((p) => p.spaceLevel), [1, 2, 3, 4]);
-  assert.deepEqual(pools.map((p) => p.crystal), [0, 0, 0, 1]);
-  assert.deepEqual(pools.map((p) => p.pity), [null, { every: 10, minRank: "A" }, { every: 25, minRank: "S" }, { every: 12, minRank: "S" }]);
+  assert.deepEqual(pools.map((p) => p.id), ["basic", "mid", "high", "divine", "super"]);
+  assert.deepEqual(pools.map((p) => p.base), [120, 350, 1200, 4500, 200000]);
+  assert.deepEqual(pools.map((p) => p.step), [20, 60, 200, 800, 40000]);
+  assert.deepEqual(pools.map((p) => p.spaceLevel), [1, 2, 3, 4, 7]);
+  assert.deepEqual(pools.map((p) => p.crystal), [0, 0, 0, 1, 0]);
+  assert.deepEqual(pools.map((p) => p.erosion ?? 0), [0, 0, 0, 0, 5]);
+  assert.deepEqual(pools.map((p) => p.pity), [null, { every: 10, minRank: "A" }, { every: 25, minRank: "S" }, { every: 12, minRank: "S" }, { every: 4, minRank: "S" }]);
   for (const p of pools) assert.equal(Object.values(p.odds).reduce((a, b) => a + b, 0), 100, `${p.id} 機率加總 100`);
   assert.deepEqual(pool("basic").odds, { C: 75, B: 23, A: 2, S: 0 });
   assert.deepEqual(pool("divine").odds, { C: 0, B: 25, A: 65, S: 10 });
@@ -155,10 +156,10 @@ test("抽卡的花費算進累積花費；錢不夠（超過高利貸上限）�
   assert.equal(state.totalSpent, before);
 });
 
-test("gachaInfo：四池都有資料，並帶解鎖／不能抽的原因", () => {
+test("gachaInfo：五池都有資料，並帶解鎖／不能抽的原因", () => {
   const state = createNewGame(3);
   const info = gachaInfo(state);
-  assert.equal(info.length, 4);
+  assert.equal(info.length, 5);
   assert.equal(info[0].ok, true);
   assert.equal(info[1].ok, false);
   assert.match(info[1].reason, /Lv\.2/);

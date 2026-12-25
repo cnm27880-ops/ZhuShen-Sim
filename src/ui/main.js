@@ -22,6 +22,7 @@ import {
   canAfford,
   pullGacha,
   gachaInfo,
+  gachaPoolOf,
   recycle,
   recycleBlock,
   recycleMany,
@@ -308,7 +309,7 @@ function renderTopbar() {
   $("upkeep").textContent = `-${upkeep} / 天`;
   $("space-level").textContent = `Lv.${state.spaceLevel}`;
   $("karma").textContent = `${state.karmaCrystals ?? 0}${erosionUnlocked(state) || (state.erosionCrystals ?? 0) > 0 ? ` ／ 侵蝕 ${state.erosionCrystals ?? 0}` : ""}`;
-  $("karma").title = "因果結晶（神級抽卡）／侵蝕結晶（位面侵蝕通關掉落，升級高階基建用）";
+  $("karma").title = "因果結晶（神級抽卡）／侵蝕結晶（位面侵蝕通關掉落；高階基建、高階突破與超神級抽卡用）";
 
   if ($("speed-controls").dataset.key !== String(state.settings.speed)) {
     // 速度按鈕只有速度變了才重建（照 log-filter 的 dataset.key 做法）
@@ -1118,10 +1119,10 @@ function dispatch() {
     ? `<label class="toggle"><input type="checkbox" data-greedy ${dispatchPick.greedy ? "checked" : ""} /> 貪婪探索</label>`
     : "";
 
-  // 空間 Lv.6 進度（A2）：只有停在 Lv.5 時才有
+  // 侵蝕升級關卡進度（A2）：停在 Lv.5、Lv.6 時才有
   const gate = spaceGate(state);
   const gateHint = gate
-    ? `<div class="summary">🌌 <b>空間 Lv.${gate.level}</b>：第 ${gate.chapter} 章世界侵蝕 ${gate.star}★ 通關 <b>${gate.done}/${gate.total}</b><br /><small>還沒過：${gate.pending.map((d) => d.name).join("、")}</small></div>`
+    ? `<div class="summary">🌌 <b>空間 Lv.${gate.level}</b>：第 ${gate.chapter} 章世界侵蝕 ${gate.star}★ 通關 <b>${gate.done}/${gate.need}</b>${gate.need < gate.total ? `（${gate.total} 個世界任 ${gate.need} 個）` : ""}<br /><small>還沒過：${gate.pending.map((d) => d.name).join("、")}</small></div>`
     : "";
 
   return `<h3>派遣</h3>
@@ -1148,7 +1149,7 @@ function gacha() {
     .map((info) => {
       const p = info.pool;
       const odds = ["C", "B", "A", "S"].filter((r) => p.odds[r] > 0).map((r) => `${p.odds[r]}% ${r}`).join(" / ");
-      const price = `${info.cost} 分${p.crystal ? ` + ${p.crystal} 結晶` : ""}`;
+      const price = `${info.cost} 分${p.crystal ? ` + ${p.crystal} 結晶` : ""}${p.erosion ? ` + ${p.erosion} 侵蝕結晶` : ""}`;
       const locked = (state.spaceLevel ?? 1) < p.spaceLevel;
       return `<div class="option">
         <span class="grow"><b>${p.name}</b><br /><small>${odds}${p.pity ? `・保底 ${info.pity}/${p.pity.every - 1}` : ""}${locked ? `・<span class="bad">${info.reason}</span>` : ""}</small></span>
@@ -2015,7 +2016,7 @@ function runResult() {
       ${r.hidden ? `🔍 貪婪探索：隱藏房 <b class="${r.hidden === "passed" ? "good" : "bad"}">${r.hidden === "passed" ? "闖過了" : "失敗"}</b><br />` : r.greedy ? "🔍 貪婪探索：這次沒有開出隱藏房<br />" : ""}
       ${r.events?.length ? r.events.map((e) => `✨ 副本事件「${esc(e.name)}」：${esc(e.line)}<br />`).join("") : ""}
       ${r.relics?.length ? `🏺 奇物：<b class="good">${r.relics.map((x) => `${x.name}（${x.kind === "first" ? "首通" : "隱藏"}${x.dup ? "・已擁有，轉為積分" : ""}）`).join("、")}</b><br />` : ""}
-      ${r.levelUp ? `🏛️ <b class="good">主神空間升到 Lv.${r.levelUp}，${r.levelUp > CONFIG.space.chapters ? "基因鎖第 5 階、商店 Tier 7 解鎖" : `第 ${r.levelUp} 章解鎖`}！</b><br />` : ""}
+      ${r.levelUp ? `🏛️ <b class="good">主神空間升到 Lv.${r.levelUp}，${r.levelUp > CONFIG.space.chapters ? gateUnlockText(r.levelUp) : `第 ${r.levelUp} 章解鎖`}！</b><br />` : ""}
       ${r.specialReward ? `🎁 特殊獎勵：<b class="good">${r.specialReward}</b>（已永久生效）<br />` : ""}
       ${r.erosion ? `🌌 位面侵蝕 <b>${r.erosion}★</b>${r.erosionCrystals ? `：侵蝕結晶 <b class="good">+${r.erosionCrystals}</b> 顆（持有 ${state.erosionCrystals ?? 0} 顆）` : "（失敗，沒有結晶）"}<br />` : ""}
       ${r.rival ? `⚔️ 洲際碰撞：${r.rival.icon} ${r.rival.name} <b class="${r.rival.win ? "good" : "bad"}">${r.rival.win ? "戰勝" : "落敗"}</b>${r.rival.revolt ? "（肉豬策反）" : ""}${r.rival.notes.length ? `<br />　${r.rival.notes.join("、")}` : ""}<br />` : ""}
@@ -2137,10 +2138,10 @@ const GUIDE_PAGES = {
 // 「系統說明」頁：各面板拿掉的說明文字都集中在這裡（數字讀 CONFIG，改設定不用回來改文案）
 GUIDE_PAGES.rules = [
   ["派遣與任務榜", () => `任務榜 ${CONFIG.board.slots} 槽，每 ${CONFIG.board.rotateDays} 天輪換，每槽帶一個**突變詞綴**（吊橋效應、斷電黑夜、分贓誘惑、血月狂躁、濃霧走散、風平浪靜）。尾王常駐，要先把該章常規關累計通關 ${CONFIG.bossGate.requiredClears} 次。**首次開荒**傷勢較重，首通多拿 ${Math.round(CONFIG.dungeon.firstClearBonusPct * 100)}% 獎勵與一件首通奇物；尾王首通讓主神空間升級。通關率是樂觀估計，沒算途中有人受傷戰死；帶傷出征死亡率更高。隊內有仇人，每個房間都可能先打起來。`],
-  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。第 5 章的 5 個一般世界都通關侵蝕 ${CONFIG.space.erosionGates[0].star}★，空間升到 Lv.6：解鎖基因鎖第 5 階（S 級限定，要侵蝕結晶）與商店 Tier 7。`],
-  ["抽卡", () => `四個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。每週另有一套**主題**（成就的標籤套裝輪流上），抽卡時那三個標籤的抽選權重 ×${CONFIG.tags.themeWeightMult}。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**。`],
-  ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1；空間 Lv.6 再開 Tier 7（最高）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
-  ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；Lv.5 時先打還沒過 Lv.6 條件的第 5 章世界。`],
+  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。第 5 章通關後空間停在 Lv.${CONFIG.space.chapters}，再往上要打第 5 章一般世界的侵蝕星級：${CONFIG.space.erosionGates.map((g) => `${g.need ? `任 ${g.need} 個` : "全部"}通關 **${g.star}★** 升 Lv.${g.level}（${gateUnlockText(g.level)}）`).join("；")}。新的基因鎖階只有 S 級能突破，要侵蝕結晶。`],
+  ["抽卡", () => `${CONFIG.gacha.pools.length} 個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。每週另有一套**主題**（成就的標籤套裝輪流上），抽卡時那三個標籤的抽選權重 ×${CONFIG.tags.themeWeightMult}。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**；超神級池（空間 Lv.7）每抽消耗 ${gachaPoolOf("super").erosion} 顆**侵蝕結晶**。`],
+  ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1；空間 Lv.6 開 Tier 7、Lv.7 開 Tier 8（最高；黑市最高只進到 Tier ${CONFIG.market.topTier}）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
+  ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；有升級條件沒達成時，先打還沒過關的第 5 章世界。`],
   ["自動派遣策略", () => `穩健＝通關率 85%、每天 1 隊、留 2 人在家、不派傷員；均衡＝75%／2 隊／留 1 人／可接受輕傷；激進＝60%／不限隊數／不留人／受傷也派。空間 Lv.1 新手期的均衡放寬到通關率 60%。勾了「禁止自動派遣受傷人員」時，任何策略都不派傷員。`],
   ["英靈碑與小隊", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人，戰死在副本或被主神抹殺會入碑；碑上加成最高的前 ${CONFIG.stele.topN} 名生效。隊長個人戰力 +${Math.round(CONFIG.squad.captainPowerPct * 100)}%，**流派由隊長的性格詞條決定**，不能直接切換。撤換令要花公庫與因果結晶。隊長陣亡時依原流派順延；戰力前兩名太接近且互相討厭會爆發爭奪戰。陣亡名單人數不限，但只有最近 ${CONFIG.graveyard.fullBios} 位保留完整傳記，更早的只留摘要。`],
   ["登入與雲端存檔", () => `用 Google 登入後，存檔會自動同步到雲端（最快每 ${CLOUD.saveIntervalMs / 60000} 分鐘一次），換裝置登入同一個帳號就能繼續玩。訪客模式的存檔只留在這台裝置。第一次登入時，如果雲端與這台裝置都有存檔，遊戲會問你要用哪一份，**不會自己覆蓋**。切到別的分頁或縮小視窗時會馬上補傳；直接關掉頁面時最後一段可能來不及上傳，下次在這台裝置打開會自動補傳（換裝置玩之前，先切走畫面一下再關比較保險）。同一台裝置開兩個分頁時，只有最後開的那個能玩。到設定可以按「立即同步」或登出。`],
@@ -2148,6 +2149,13 @@ GUIDE_PAGES.rules = [
   ["暫停與自動暫停", () => `設定裡的「自動暫停」總開關開著時，派遣、抽卡、許願、主神事件、小隊指揮部的視窗開著會自動暫停，關窗後恢復原本的播放狀態與倍速。`],
   ["關係", () => `一起出戰的單房通過率加成（全隊上限 ±${Math.round(CONFIG.relations.bonusCap * 100)}%）：${Object.entries(CONFIG.relations.passBonus).map(([k, v]) => `${LEVEL_LABELS[k]} ${v > 0 ? "+" : ""}${Math.round(v * 100)}%`).join("・")}。關係總覽的數字是「甲→乙／乙→甲」的好感與仇恨。`],
 ];
+/** 侵蝕升級關卡解鎖了什麼（數字全部讀 CONFIG） */
+function gateUnlockText(level) {
+  const gene = CONFIG.gene.tiers.findIndex((t) => t.spaceLevel === level);
+  const tier = Object.keys(CONFIG.shopTierSpaceLevel).find((t) => CONFIG.shopTierSpaceLevel[t] === level);
+  const pool = CONFIG.gacha.pools.find((p) => p.spaceLevel === level);
+  return [`基因鎖第 ${gene} 階`, `商店 Tier ${tier}`, pool ? pool.name : ""].filter(Boolean).join("、") + "解鎖";
+}
 const md = (t) => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
 
 function guide() {

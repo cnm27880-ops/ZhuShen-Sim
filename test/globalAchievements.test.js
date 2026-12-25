@@ -52,7 +52,7 @@ test("全部成就加總都不超過成就專用上限（並確認各 key 合計
   const state = fresh();
   for (const a of allAchievements()) state.achievements.sets[a.id] = 1;
   const fx = achievementEffects(state);
-  const want = { powerPct: 0.024, shopDiscount: 0.015, upkeepCut: 0.04, rewardPct: 0.0825, intelGain: 0.135, sanityRegen: 1.5, insightChance: 0.03 };
+  const want = { powerPct: 0.024, shopDiscount: 0.015, upkeepCut: 0.045, rewardPct: 0.0875, intelGain: 0.135, sanityRegen: 1.5, insightChance: 0.03 };
   for (const [k, v] of Object.entries(want)) {
     assert.ok(Math.abs(fx[k] - v) < 1e-9, `${k} 預期 ${v} 實際 ${fx[k]}`);
     assert.ok(fx[k] <= CONFIG.book.rewardCap[k] + 1e-9, k);

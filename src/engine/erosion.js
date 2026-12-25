@@ -13,21 +13,21 @@ export const erosionRMult = (k) => (k > 0 ? E().rMult ** k : 1);
 export const erosionRewardMult = (k) => (k > 0 ? E().rewardMult ** k : 1);
 
 /**
- * 目前卡著的「侵蝕升級關卡」（CONFIG.space.erosionGates，例如 Lv.6 = 第 5 章一般世界全部侵蝕 2★）。
- * 回傳 { level, chapter, star, done, total, pending }；沒有關卡（等級不對或已升過）回 null。
+ * 目前卡著的「侵蝕升級關卡」（CONFIG.space.erosionGates，例如 Lv.6 = 第 5 章一般世界全部侵蝕 2★、Lv.7 = 任 4 個 4★）。
+ * 回傳 { level, chapter, star, need, done, total, pending }；沒有關卡（等級不對或已升過）回 null。
  */
 export function spaceGate(state) {
   const gate = CONFIG.space.erosionGates.find((g) => g.level === (state.spaceLevel ?? 1) + 1);
   if (!gate) return null;
   const worlds = DUNGEONS.filter((d) => d.chapter === gate.chapter && !d.boss);
   const pending = worlds.filter((d) => (state.dungeonStats?.[d.id]?.maxStar ?? 0) < gate.star);
-  return { ...gate, total: worlds.length, done: worlds.length - pending.length, pending };
+  return { ...gate, need: gate.need ?? worlds.length, total: worlds.length, done: worlds.length - pending.length, pending };
 }
 
 /** 關卡達成就升一級，回傳新等級；沒達成回 0（舊存檔早就達成的，下一次成功通關時在這裡補升） */
 export function passSpaceGate(state) {
   const gate = spaceGate(state);
-  if (!gate || gate.pending.length > 0) return 0;
+  if (!gate || gate.done < gate.need) return 0;
   state.spaceLevel = gate.level;
   return gate.level;
 }

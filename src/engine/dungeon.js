@@ -650,7 +650,12 @@ function finishRun(state, run) {
     text = logText(state, firstClear ? "runFirstClear" : "runClear", vars);
     if (specialReward) text += "\n" + logText(state, "runSpecial", { item: specialReward, desc: dropDesc });
     if (firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.chapters) text += "\n" + logText(state, "mainClear", { day: currentDay(state) });
-    if (gateLevel) text += "\n" + logText(state, "spaceGateUp", { level: gateLevel });
+    if (gateLevel) {
+      const pool = CONFIG.gacha.pools.find((p) => p.spaceLevel === gateLevel);
+      const gene = CONFIG.gene.tiers.findIndex((t) => t.spaceLevel === gateLevel);
+      const tier = Object.keys(CONFIG.shopTierSpaceLevel).find((t) => CONFIG.shopTierSpaceLevel[t] === gateLevel);
+      text += "\n" + logText(state, "spaceGateUp", { level: gateLevel, gene, tier, pool: pool ? `${pool.name}也開了。` : "" });
+    }
     else if (levelUp) text += "\n" + logText(state, "spaceLevelUp", { level: levelUp, chapter: levelUp });
   } else {
     text = logText(state, survivors.length > 0 ? "runFail" : "runWipe", vars);
