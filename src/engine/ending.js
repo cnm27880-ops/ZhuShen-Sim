@@ -31,7 +31,7 @@ const aliveCount = (state) => state.samsarites.filter((s) => s.location !== "pod
 function cheapestPoolBase(state) {
   return Math.min(
     ...CONFIG.gacha.pools
-      .filter((p) => p.spaceLevel <= (state.spaceLevel ?? 1) && p.crystal <= (state.karmaCrystals ?? 0))
+      .filter((p) => p.spaceLevel <= (state.spaceLevel ?? 1) && p.crystal <= (state.karmaCrystals ?? 0) && (p.erosion ?? 0) <= (state.erosionCrystals ?? 0))
       .map((p) => p.base)
   );
 }

@@ -8,6 +8,7 @@ export const ACHIEVEMENTS = [
   { id: "bloodied", icon: "🩸", name: "手上沾血", desc: "親手殺死過同伴。", test: ({ s }) => (s.kills ?? 0) >= 1 },
   { id: "bossSlayer", icon: "🐉", name: "弒王者", desc: "參與討伐過章節尾王。", test: ({ s }) => (s.maxBossChapter ?? 0) >= 1 },
   { id: "geneBreaker", icon: "🧬", name: "破鎖者", desc: "基因鎖突破到 2 階以上。", test: ({ s }) => (s.geneLock ?? 0) >= 2 },
+  { id: "transcendent", icon: "🌠", name: "超神", desc: "基因鎖突破到 6 階。", test: ({ s }) => (s.geneLock ?? 0) >= 6 },
   { id: "insight", icon: "💡", name: "頓悟者", desc: "通關頓悟 3 次以上。", test: ({ s }) => (s.insightCount ?? 0) >= 3 },
   { id: "tempered", icon: "💪", name: "千錘百鍊", desc: "個人強化 10 次以上。", test: ({ s }) => (s.enhanceCount ?? 0) >= 10 },
   { id: "inLove", icon: "💞", name: "情有所歸", desc: "有了戀人或靈魂伴侶。", test: ({ bio }) => !!bio.relations.partner },

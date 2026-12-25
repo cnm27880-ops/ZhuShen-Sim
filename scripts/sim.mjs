@@ -527,8 +527,8 @@ console.log(`\n遊戲結束（團滅）：${bankrupt.length}/${SEEDS} 局${bankr
 console.log(`曾經負債的局：${results.filter((r) => r.lowestPoints < 0).length}/${SEEDS}`);
 console.log(`平均死亡人數：${avg(results.map((r) => r.deaths))}　平均存活：${avg(results.map((r) => r.alive))}　平均最終積分：${avg(results.map((r) => r.points))}`);
 console.log(`平均出征場數：${avg(results.map((r) => r.attempts))}　平均通關場數：${avg(results.map((r) => r.clears))}　平均累積花費：${avg(results.map((r) => r.totalSpent))}`);
-console.log(`最終空間等級分布：${[1, 2, 3, 4, 5, 6].map((lv) => `Lv.${lv}×${results.filter((r) => r.level === lv).length}`).join("　")}`);
-console.log(`最終最高基因鎖分布：${[0, 1, 2, 3, 4, 5].map((g) => `${g}階×${results.filter((r) => r.maxGene === g).length}`).join("　")}`);
+console.log(`最終空間等級分布：${[1, 2, 3, 4, 5, 6, 7].map((lv) => `Lv.${lv}×${results.filter((r) => r.level === lv).length}`).join("　")}`);
+console.log(`最終最高基因鎖分布：${[0, 1, 2, 3, 4, 5, 6].map((g) => `${g}階×${results.filter((r) => r.maxGene === g).length}`).join("　")}`);
 console.log(`平均最強戰力：${avg(results.map((r) => r.topPower))}　平均剩餘因果結晶：${avg(results.map((r) => r.crystals))}`);
 console.log(`平均總收入（副本獎勵）：${avg(results.map((r) => r.income))}　每天約 ${avg(results.map((r) => r.income / DAYS))}`);
 {

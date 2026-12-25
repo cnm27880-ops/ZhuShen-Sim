@@ -7,6 +7,7 @@ import { SHOP_ITEMS, SHOP_KIND_LABELS, getShopItem } from "../src/data/shop.js";
 import { LOGS } from "../src/data/logs.js";
 import { createNewGame, createSamsarite, setInjury, serialize, deserialize, pullGacha } from "../src/engine/core.js";
 import { shopTier, nextTierInfo, buyItem, checkBuy, collectionEffects } from "../src/engine/shop.js";
+import { dailyMarket, marketOf } from "../src/engine/market.js";
 import { effectivePower, injuryShieldOf, dodgeOf } from "../src/engine/tags.js";
 import { roomPassRate, rewardMultiplier, partyPower, startRun } from "../src/engine/dungeon.js";
 import { step } from "../src/engine/dispatch.js";
@@ -39,6 +40,9 @@ test("商店階級改看章節尾王首通：Tier 1 開局就有，打通第 N �
   assert.deepEqual(nextTierInfo(state), { tier: 7, level: 6 }); // 第 7 階看空間等級
   state.spaceLevel = 6;
   assert.equal(shopTier(state), 7);
+  assert.deepEqual(nextTierInfo(state), { tier: 8, level: 7 });
+  state.spaceLevel = 7;
+  assert.equal(shopTier(state), 8);
   assert.equal(nextTierInfo(state), null);
   // 舊存檔沒有 chapterClearDay 但該尾王有通關次數，也認
   const s2 = setup().state;
@@ -46,16 +50,16 @@ test("商店階級改看章節尾王首通：Tier 1 開局就有，打通第 N �
   assert.equal(shopTier(s2), 3);
 });
 
-test("商品資料表：id 不重複、階層 1~7、種類合法、有價格；常駐武器白值對齊各章錨點（±10%）", () => {
+test("商品資料表：id 不重複、階層 1~8、種類合法、有價格；常駐武器白值對齊各章錨點（±10%）", () => {
   const ids = new Set(SHOP_ITEMS.map((i) => i.id));
   assert.equal(ids.size, SHOP_ITEMS.length);
   for (const i of SHOP_ITEMS) {
-    assert.ok([1, 2, 3, 4, 5, 6, 7].includes(i.tier), i.id);
+    assert.ok([1, 2, 3, 4, 5, 6, 7, 8].includes(i.tier), i.id);
     assert.ok(i.kind in SHOP_KIND_LABELS, i.id);
     assert.ok(i.price > 0, i.id);
     if (i.kind === "gear") assert.ok(["weapon", "armor", "accessory", "bloodline"].includes(i.slot) && Object.keys(i.stats).length > 0, i.id);
   }
-  for (const t of [1, 2, 3, 4, 5, 6, 7]) assert.ok(SHOP_ITEMS.some((i) => i.tier === t), `Tier ${t} 沒有商品`);
+  for (const t of [1, 2, 3, 4, 5, 6, 7, 8]) assert.ok(SHOP_ITEMS.some((i) => i.tier === t), `Tier ${t} 沒有商品`);
   const anchors = [18, 60, 220, 900, 3500];
   anchors.forEach((want, i) => {
     for (const w of SHOP_ITEMS.filter((x) => x.tier === i + 1 && x.category === "standard" && x.slot === "weapon")) {
@@ -339,4 +343,14 @@ test("舊存檔用舊名字找回首通獎勵：猛鬼宿舍、極寒列車改�
   assert.equal(findSpecialRewardByName("桃木驅鬼釘").id, "ark_cutter");
   assert.equal(findSpecialRewardByName("魔法・火焰箭").id, "ember_firebolt");
   assert.equal(findSpecialRewardByName("破銅鈴").id, "ark_cutter");
+});
+
+test("Lv.7 黑市照樣進得到耗材與黑貨（第 8 階只有制式裝備，黑市最高看到第 7 階）", () => {
+  const { state } = setup();
+  for (let ch = 1; ch <= 5; ch++) state.chapterClearDay[ch] = 1;
+  state.spaceLevel = 7;
+  state.market = undefined;
+  dailyMarket(state);
+  const kinds = marketOf(state).slots.map((x) => getShopItem(x.itemId).category);
+  assert.ok(kinds.includes("consumable") && kinds.includes("contraband"), kinds.join());
 });

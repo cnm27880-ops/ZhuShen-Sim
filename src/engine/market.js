@@ -22,6 +22,9 @@ export function newMarketState(seed = 0) {
 }
 export const marketOf = (state) => (state.market ??= newMarketState(state.rngState));
 
+/** 黑市進貨看的商店階層：最高到 CONFIG.market.topTier（更高階目前只有制式裝備，黑市的血統／耗材／黑貨會進不到貨） */
+const marketTier = (state) => Math.min(shopTier(state), CONFIG.market.topTier);
+
 /** 某個格子種類的候選商品 */
 function poolOf(kind) {
   if (kind === "gear") return SHOP_ITEMS.filter((i) => i.category === "specialty" && i.slot !== "bloodline");
@@ -36,7 +39,7 @@ function poolOf(kind) {
 export function refreshMarket(state, { silent = false } = {}) {
   const m = marketOf(state);
   const M = CONFIG.market;
-  const tier = shopTier(state);
+  const tier = marketTier(state);
   const keep = new Map((m.slots ?? []).filter((s) => s.locked && !s.sold).map((s) => [s.index, s]));
   const taken = new Set([...keep.values()].map((s) => s.itemId));
   const slots = [];
@@ -121,7 +124,7 @@ export function gainIntel(state, worldId, gainPct) {
 /** 舊存檔的黑市貨架若含舊版失效商品（不在新 200 件表內）：只把那一格自動重抽，其他格不動（4-E-8 存檔相容） */
 export function refreshStaleSlots(state) {
   const m = marketOf(state);
-  const tier = shopTier(state);
+  const tier = marketTier(state);
   const taken = new Set(m.slots.filter((s) => s.itemId && isNewItem(s.itemId)).map((s) => s.itemId));
   let n = 0;
   m.slots = m.slots.map((slot) => {
