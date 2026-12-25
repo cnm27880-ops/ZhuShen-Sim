@@ -15,6 +15,7 @@ import { boardTargets } from "./board.js";
 import { intelFull } from "./market.js";
 import { erosionUnlocked, applyErosion, erosionRewardMult, spaceGate } from "./erosion.js";
 import { openFinale } from "./ending.js";
+import { payAutoFee, autoFeeUnpaid } from "./autoFee.js";
 
 // 兩人是否為仇恨／死敵（關係系統在 engine/relations.js）
 export function areEnemies(state, a, b) {
@@ -161,7 +162,7 @@ export function planAutoDispatch(state) {
   // 賺結晶與高倍率積分；最前線章節還有打得過的任務時，主線優先（侵蝕獎勵 ×1.32^k 很大，不能搶走推進主線的人手）
   const mainlineDone = !!state.chapterClearDay?.[CONFIG.space.chapters];
   const blocked = mainlineDone || !normal || normal.dungeon.chapter < Math.min(state.spaceLevel ?? 1, CONFIG.space.chapters);
-  if (state.autoErosion && erosionUnlocked(state) && blocked) {
+  if (state.autoErosion && erosionUnlocked(state) && blocked && !autoFeeUnpaid(state, "erosion")) {
     const eros = bestErosionPlan(state, candidates);
     if (eros && (eros.gate || !normal || eros.reward > normal.reward)) return eros; // 升級關卡要打的世界優先，不跟積分比
   }
@@ -250,7 +251,8 @@ export function tryAutoDispatch(state) {
   let sent = autoMandatory(state);
   const rules = autoRules(state);
   let normal = 0; // 問題 1：每輪（= 每天）一般派遣最多幾隊，依策略（強制任務那一隊不算）
-  while (normal < rules.maxTeams) {
+  const maxTeams = autoFeeUnpaid(state, "dispatch") ? Math.min(rules.maxTeams, CONFIG.autoFee.brokeMaxTeams) : rules.maxTeams; // 欠維護費就縮編
+  while (normal < maxTeams) {
     const plan = planAutoDispatch(state);
     if (!plan) break;
     // 貪婪探索（4-D-4）：預估通關率夠高而且該副本情報滿格就帶上
@@ -285,7 +287,11 @@ export function step(state) {
   });
   settleRuns(state);
   const isDispatchTick = state.tick % CONFIG.ticksPerDay === CONFIG.auto.dispatchAtTick;
-  if (state.settings.autoDispatch && isDispatchTick) tryAutoDispatch(state);
+  if (state.settings.autoDispatch && isDispatchTick) {
+    payAutoFee(state, "dispatch"); // 每天一次的維護費，先收再派
+    if (state.autoErosion && erosionUnlocked(state)) payAutoFee(state, "erosion");
+    tryAutoDispatch(state);
+  }
   checkAlerts(state);
   checkGameOver(state);
 }

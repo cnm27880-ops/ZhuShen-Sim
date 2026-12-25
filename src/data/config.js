@@ -823,6 +823,16 @@ export const CONFIG = {
     missionFirst: true, // 有主神突襲任務時，自動派遣優先派任務目標去指定副本（通關率仍要達 minClearChance；Phase 3-E）
   },
 
+  // ── 自動功能維護費（引擎 engine/autoFee.js）──
+  // 自動派遣／自動建設／自動挑戰侵蝕開著時每天收一次（公庫）。索引 = 空間等級 - 1；Lv.1 免費（新手期經濟最脆弱），侵蝕 Lv.4 才解鎖。
+  // 數字是 Claude 暫定（方案文件沒給），需露葵試玩驗證。
+  autoFee: {
+    dispatch: [0, 5, 15, 50, 150, 400, 800],
+    build: [0, 5, 15, 50, 150, 400, 800], // 只在公庫高於自動建設安全水位（會動工的日子）才收
+    erosion: [0, 0, 0, 50, 150, 400, 800],
+    brokeMaxTeams: 1, // 付不出自動派遣維護費時，當天一般派遣最多幾隊（強制任務不算）
+  },
+
   // ── 4-F-3 主神空間永久基建（引擎 engine/facilities.js；名稱說明在 data/facilities.js）──
   facility: {
     costGrowth: 1.45, // 各級造價等比遞增：第 n 級 = 第 1 級 × growth^(n-1)，總和 = totalCost

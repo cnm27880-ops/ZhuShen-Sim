@@ -12,6 +12,7 @@ import { emit, spend, canAfford, setInjury } from "./core.js";
 import { styleOf } from "./squad.js";
 import { rand } from "./rng.js";
 import { logText } from "./templates.js";
+import { payAutoFee } from "./autoFee.js";
 
 const F = () => CONFIG.facility;
 const def = (id) => F().defs[id];
@@ -81,7 +82,10 @@ export function upgradeFacility(state, id, { auto = false } = {}) {
 /** 日結：自動建設。公庫扣掉造價後仍高於安全水位（30000 × 空間等級）才升級，便宜的設施優先 */
 export function dailyFacilities(state) {
   if (!state.autoUpgradeFacilities || state.gameOver) return;
+  if (FACILITY_ORDER.every((id) => facilityLevel(state, id) >= def(id).max)) return; // 全部滿級就沒事可做，不收維護費
   const water = F().safeWaterPerLevel * (state.spaceLevel ?? 1);
+  if (state.points < water) return; // 沒有多餘的錢可動用，今天不動工也不收維護費
+  payAutoFee(state, "build");
   for (let guard = 0; guard < 20; guard++) {
     const options = FACILITY_ORDER.map((id) => ({ id, c: checkUpgrade(state, id) })).filter((o) => o.c.ok && state.points - o.c.pay >= water);
     if (options.length === 0) return;

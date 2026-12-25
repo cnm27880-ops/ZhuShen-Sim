@@ -74,6 +74,9 @@ test("自動侵蝕：有關卡時先打還沒過的世界（打剛好要求的�
   const plan = planAutoDispatch(state);
   assert.equal(plan.dungeon.id, WORLDS[0].id);
   assert.equal(plan.erosion, 2);
+  state.autoFee = { unpaid: { erosion: true } }; // 欠侵蝕維護費：當天不排侵蝕
+  assert.ok(!planAutoDispatch(state)?.erosion);
+  state.autoFee.unpaid.erosion = false;
   pass(state, [WORLDS[0].id]);
   state.spaceLevel = 7; // 沒有下一個升級關卡了
   while (currentDay(state) < CONFIG.ending.finale.openDay) state.tick += 1;
