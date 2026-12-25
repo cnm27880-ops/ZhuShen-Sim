@@ -7,6 +7,7 @@ import { coverHtml } from "./cover.js";
 import { leaderboardHtml } from "./leaderboard.js";
 import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
+import { buildFeed, personState, sortPeople } from "./feed.js";
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
 import { planSync } from "../engine/cloudSync.js";
@@ -284,7 +285,7 @@ function stripEmoji(root) {
 }
 /** 原本每個 tick 對 7 個區塊各跑一次 TreeWalker 全掃（連剛建好的全新節點也掃）。改成：第一次全掃，之後用 MutationObserver 只處理「新插入或文字變了」的節點；
  *  觀察者的回呼在同一個工作階段的微任務裡執行，早於瀏覽器繪製，所以畫面上不會閃過 emoji */
-const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "banner", "run-list"];
+const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "banner", "run-list"];
 let emojiObserver = null;
 function watchEmoji() {
   if (emojiObserver) return;
@@ -659,41 +660,128 @@ function renderRunList(viewing = null) {
 const codex = createCodex({ getState: () => state, describeTag: (t) => describeTag(t) });
 
 let logFilter = "all"; // 主神日誌目前篩選的分類（只存在畫面，不進存檔）
+let peekId = null; // 日誌上方點開看近況的小人
+const feedOpen = new Set(); // 展開中的區塊（一趟的過程、收起來的小事）
+let feedOpenVersion = 0;
 
-const logEntryHtml = (e) => `<div class="log-entry log-${e.type}"><span class="log-day">D${e.day}</span><span class="log-cat cat-${categoryOf(e.type)}">${LOG_BADGE[categoryOf(e.type)]}</span>${e.text}</div>`;
-const logView = { filter: null, last: null, empty: false }; // 上次畫到哪：篩選、最後一條（物件參照）、是不是「沒有紀錄」的提示
+const entryKeys = new WeakMap(); // 每條紀錄給一個固定編號，畫面更新時才認得出同一個區塊
+let entryKeySeq = 0;
+const entryKey = (e) => {
+  if (!entryKeys.has(e)) entryKeys.set(e, ++entryKeySeq);
+  return entryKeys.get(e);
+};
 
-/** 日誌增量附加：只把新增的條目加到尾端、超過上限被丟掉的舊條目從頭移除；篩選變了、讀檔換了整份日誌、或對不上時才整份重建 */
+/** 日誌裡用的小人圖：還活著的照現在的裝備畫，不在名冊的（陣亡、回收）用當時記下的編號畫 */
+const feedFigure = (w) => `<span class="feed-fig" title="${esc(w.name)}">${figureSvg(lookOf(getSamsarite(state, w.id) ?? w))}</span>`;
+const feedFigures = (who) => (who?.length ? `<div class="feed-figs">${who.slice(0, 3).map(feedFigure).join("")}</div>` : "");
+const feedMeta = (e) => `<span class="log-day">D${e.day}</span><span class="log-cat cat-${categoryOf(e.type)}">${LOG_BADGE[categoryOf(e.type)]}</span>`;
+const feedLine = (e) => `<div class="feed-line type-${e.type}"><span class="log-day">D${e.day}</span>${e.text}</div>`;
+
+const BIG_TITLE = { death: (n) => `${n}死亡`, injurySevere: (n) => `${n}重傷了`, sanityCrash: (n) => `${n}理智崩潰`, birth: () => "新生命誕生", gameOver: () => "遊戲結束", finale: () => "主線結局" };
+
+function feedBlockHtml(b) {
+  if (b.kind === "line") return feedLine(b.entry);
+  if (b.kind === "card") {
+    const e = b.entry;
+    return `<div class="feed-card type-${e.type}">${feedFigures(e.who)}<div class="feed-body"><div>${feedMeta(e)}</div><div class="feed-text">${e.text}</div></div></div>`;
+  }
+  if (b.kind === "big") {
+    const e = b.entry;
+    const name = e.who?.[0] ? `${esc(e.who[0].name)} ` : "";
+    return `<div class="feed-card feed-big type-${e.type}">${feedFigures(e.who?.slice(0, 1))}<div class="feed-body"><div class="feed-title">${BIG_TITLE[e.type](name)}</div><div class="feed-text">${e.text}</div><small>D${e.day}${e.run ? `・${esc(e.run.name)}` : ""}</small></div></div>`;
+  }
+  const open = feedOpen.has(b.key);
+  const toggle = (label) => `<button class="feed-toggle" data-action="feed-toggle" data-key="${b.key}" aria-expanded="${open}">${label}</button>`;
+  if (b.kind === "minor") {
+    return `<div class="feed-minor">${toggle(`還有 ${b.entries.length} 件小事：${open ? "收起" : "展開"}`)}${open ? b.entries.map(feedLine).join("") : ""}</div>`;
+  }
+  return `<div class="feed-card feed-run ${b.done ? "done" : "live"}"><div class="feed-run-head">${feedFigures(b.who)}<div class="feed-body"><div class="feed-title">${esc(b.name)}這一趟</div><small>D${b.head.day}・${b.done ? "已結束" : "進行中"}</small></div></div>
+    <div class="feed-text">${b.head.text}</div>${toggle(open ? "收起過程" : `看過程（${b.entries.length} 行）`)}${open ? b.entries.map(feedLine).join("") : ""}</div>`;
+}
+
+const logView = { key: null, filter: null }; // 上次畫的內容簽章：沒變就什麼都不碰
+
+/** 日誌「現場」版面：最新的在最上面。同一個區塊沿用原本的元素，只換有變的內容 */
 function renderLog() {
+  renderPeople();
   const log = $("log");
   const bar = LOG_CATEGORIES.map(([id, label]) => `<button data-action="log-filter" data-id="${id}" class="${logFilter === id ? "active" : ""}">${label}</button>`).join("");
   if ($("log-filter").dataset.key !== logFilter) {
     $("log-filter").innerHTML = bar;
     $("log-filter").dataset.key = logFilter;
   }
+  const last = state.log.at(-1);
+  const key = `${logFilter}|${state.log.length}|${last ? entryKey(last) : 0}|${feedOpenVersion}`;
+  if (logView.key === key) return;
+  const sameFilter = logView.filter === logFilter;
+  logView.key = key;
+  logView.filter = logFilter;
+
   const cur = logFilter === "all" ? state.log : state.log.filter((e) => categoryOf(e.type) === logFilter);
-  const v = logView;
-  const tail = cur[cur.length - 1] ?? null;
-  const sameFilter = v.filter === logFilter;
-  if (sameFilter && !v.empty && tail && tail === v.last && log.childElementCount === cur.length) return; // 沒有新條目：什麼都不碰（連捲動位置都不讀）
-  const wasAtBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  const idx = sameFilter && !v.empty && v.last ? cur.lastIndexOf(v.last) : -1;
-  let ok = false;
-  if (idx >= 0) {
-    // 增量：新條目附加到尾端，被截斷的舊條目從頭移除
-    const fresh = cur.slice(idx + 1);
-    if (fresh.length) log.insertAdjacentHTML("beforeend", fresh.map(logEntryHtml).join(""));
-    while (log.childElementCount > cur.length && log.firstElementChild) log.firstElementChild.remove();
-    ok = log.childElementCount === cur.length; // 數量對不上就退回整份重建
+  const blocks = buildFeed(cur, { keyOf: entryKey, runs: logFilter === "all" || logFilter === "battle", fold: logFilter === "all" });
+  // 玩家往下捲在看舊紀錄時，新內容插在上面不能讓畫面跳走：記住目前最上面那個區塊的位置
+  const anchor = sameFilter && log.scrollTop > 8 ? [...log.children].find((el) => el.offsetTop + el.offsetHeight > log.scrollTop) : null;
+  const anchorTop = anchor?.offsetTop;
+
+  const old = new Map([...log.children].map((el) => [el.dataset.k, el]));
+  let prev = null;
+  for (const b of blocks) {
+    let el = old.get(b.key);
+    old.delete(b.key);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "feed-item";
+      el.dataset.k = b.key;
+    }
+    const html = feedBlockHtml(b);
+    if (el._html !== html) {
+      el.innerHTML = html;
+      el._html = html;
+    }
+    const at = prev ? prev.nextSibling : log.firstChild;
+    if (el !== at) log.insertBefore(el, at);
+    prev = el;
   }
-  if (!ok) {
-    log.innerHTML = cur.map(logEntryHtml).join("") || `<div class="muted" style="padding:8px 0">這一類還沒有紀錄。</div>`;
+  for (const el of old.values()) el.remove();
+  if (blocks.length === 0) log.innerHTML = `<div class="muted" style="padding:8px 0">這一類還沒有紀錄。</div>`;
+
+  if (!sameFilter) log.scrollTop = 0;
+  else if (anchor?.isConnected) log.scrollTop += anchor.offsetTop - anchorTop;
+}
+
+const setHtml = (el, html) => {
+  if (el._html !== html) {
+    const x = el.scrollLeft; // 小人列左右滑到一半時，更新後停在原位
+    el.innerHTML = html;
+    el.scrollLeft = x;
+    el._html = html;
   }
-  v.filter = logFilter;
-  v.last = tail;
-  v.empty = cur.length === 0;
-  if (wasAtBottom || log.dataset.f !== logFilter) log.scrollTop = log.scrollHeight;
-  log.dataset.f = logFilter;
+};
+
+/** 日誌最上面的小人列；點一下看他最近發生什麼事 */
+function renderPeople() {
+  const people = sortPeople(state.samsarites);
+  setHtml(
+    $("log-people"),
+    people
+      .map((s) => {
+        const risky = s.injury >= 2 || s.stats.sanity < 30;
+        return `<button class="person${risky ? " risky" : ""}${s.id === peekId ? " sel" : ""}" data-action="feed-person" data-id="${s.id}" aria-pressed="${s.id === peekId}">${figureSvg(lookOf(s))}<span class="person-name">${esc(s.name)}</span><span class="person-state">${personState(s, INJURIES)}</span></button>`;
+      })
+      .join(""),
+  );
+
+  const who = state.samsarites.find((s) => s.id === peekId);
+  const bubble = $("log-bubble");
+  bubble.hidden = !who;
+  if (!who) return setHtml(bubble, "");
+  const recent = state.log.filter((e) => e.who?.some((w) => w.id === who.id) || e.text.includes(who.name)).slice(-3).reverse();
+  setHtml(
+    bubble,
+    `<div class="bubble-head"><b>${esc(who.name)}</b> ${who.rank} 級・戰力 ${effectivePower(who)}・理智 ${who.stats.sanity}
+      <button class="feed-toggle" data-action="open-detail" data-id="${who.id}">看詳細檔案</button></div>
+    ${recent.length ? recent.map(feedLine).join("") : `<div class="muted">最近沒有他的紀錄。</div>`}`,
+  );
 }
 
 function injuryLabel(s) {
@@ -2436,6 +2524,15 @@ const actions = {
   },
   "log-filter"(el) {
     logFilter = el.dataset.id;
+  },
+  "feed-person"(el) {
+    const id = Number(el.dataset.id);
+    peekId = peekId === id ? null : id;
+  },
+  "feed-toggle"(el) {
+    const { key } = el.dataset;
+    if (!feedOpen.delete(key)) feedOpen.add(key);
+    feedOpenVersion++;
   },
   "set-speed"(el) {
     state.settings.speed = Number(el.dataset.value);

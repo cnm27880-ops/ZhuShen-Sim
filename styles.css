@@ -1,7 +1,7 @@
 /* 主神空間主管模擬器 —— 樣式。
    主神空間：浮空島主題（暖色天空、橢圓島面＋岩石底座），功能是島上的建築；其他畫面維持白色扁平。
    小人統一白／淺灰，靠 emoji 區分。
-   監控日誌：深色螢幕，跟白色空間形成對比。 */
+   監控日誌：白色卡片流，小人在最上面，重要的事放大卡。 */
 :root {
   --bg: #ffffff;
   --panel: #ffffff;
@@ -320,39 +320,70 @@ button.room:focus-visible .room-label { outline: 3px solid #e8a000; }
 .route-party .mini-shadow { background: rgba(0, 0, 0, 0.4); }
 .dungeon-status { font-size: 12px; opacity: 0.8; padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); align-self: flex-start; }
 
-/* ── 右邊：主神監控日誌（深色螢幕）── */
+/* ── 右邊：主神監控日誌（白色卡片流：小人在上，重要的事是大卡）── */
 #log-panel {
   flex: 1; min-width: 260px; display: flex; flex-direction: column; overflow: hidden;
-  background: #14171f; color: #cdd3e1; border: 1px solid #262b38; border-radius: 16px; box-shadow: var(--shadow);
+  background: #f7f6f3; color: #2b2420; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow);
 }
 #log-panel h2 {
-  margin: 0; padding: 11px 16px; font-size: 13px; letter-spacing: 3px; color: #e9ecf3;
-  display: flex; align-items: center; gap: 8px; background: #1b1f2a; border-bottom: 1px solid #262b38;
+  margin: 0; padding: 11px 16px; font-size: 13px; letter-spacing: 3px; color: #2b2420;
+  display: flex; align-items: center; gap: 8px; background: #fff; border-bottom: 1px solid var(--line);
 }
-.rec { margin-left: auto; font-size: 10px; letter-spacing: 1px; color: #ff6b6b; display: flex; align-items: center; gap: 5px; }
-.rec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff6b6b; animation: blink 1.2s steps(2) infinite; }
-#log { flex: 1; overflow-y: auto; padding: 8px 14px 12px; line-height: 1.65; font-size: 13px; scrollbar-width: thin; scrollbar-color: #3a4152 transparent; }
-.log-entry { padding: 3px 0 3px 10px; margin: 2px 0; border-left: 2px solid #2c3242; }
-.log-entry:last-child { animation: fade-in 0.4s ease-out; }
-.log-day { display: inline-block; min-width: 30px; margin-right: 6px; font-size: 11px; color: #6b7388; font-variant-numeric: tabular-nums; }
-.log-system { color: #b197fc; border-left-color: #7950f2; }
-.log-death, .log-gameOver { color: #ff8787; font-weight: 700; border-left-color: #fa5252; background: rgba(250, 82, 82, 0.08); }
-.log-roomFail, .log-injury { color: #ffa94d; border-left-color: #fd7e14; }
-.log-shock, .log-debt, .log-recycle { color: #ffd43b; border-left-color: #fab005; }
-.log-roomPass { color: #8b93a7; }
-.log-runStart { color: #74c0fc; border-left-color: #339af0; }
-.log-runEnd { color: #fff; font-weight: 700; border-left-color: #fff; }
-.log-gacha { color: #e599f7; font-weight: 700; border-left-color: #cc5de8; }
-.log-social { color: #a5b4d4; border-left-color: #5c7cfa; }
-.log-relation { color: #faa2c1; font-weight: 700; border-left-color: #f06595; background: rgba(240, 101, 149, 0.08); }
-.log-scheme { color: #d0bfff; border-left-color: #845ef7; }
-.log-clash { color: #ff8787; border-left-color: #fa5252; }
+.rec { margin-left: auto; font-size: 10px; letter-spacing: 1px; color: #e03131; display: flex; align-items: center; gap: 5px; }
+.rec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e03131; animation: blink 1.2s steps(2) infinite; }
+
+/* 小人列：一排可以左右滑，點一下看近況 */
+#log-people { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px 6px; scrollbar-width: thin; }
+#log-people:empty { display: none; }
+#log-people .person { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px 6px; border-radius: 16px; background: #fff; line-height: 1.35; }
+#log-people .person .mini-svg { width: 46px; height: 52px; }
+.person-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.person-state { font-size: 11px; color: var(--muted); white-space: nowrap; }
+#log-people .person.risky { background: #fff1f0; border-color: #ffc9c9; }
+#log-people .person.risky .person-state { color: #c92a2a; font-weight: 700; }
+#log-people .person.sel { border-color: #2b2420; box-shadow: 0 0 0 1px #2b2420; }
+#log-bubble { flex: none; max-height: 40%; overflow-y: auto; margin: 0 12px 4px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 16px; font-size: 12.5px; line-height: 1.6; }
+.bubble-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.bubble-head .feed-toggle { margin: 0 0 0 auto; }
+
+/* 事件流：最新的在最上面 */
+#log { flex: 1; overflow-y: auto; overflow-anchor: none; position: relative; padding: 8px 12px 12px; line-height: 1.65; font-size: 13px; scrollbar-width: thin; }
+.feed-item { animation: fade-in 0.4s ease-out; }
+.feed-text, .feed-line { white-space: pre-line; overflow-wrap: anywhere; }
+.feed-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+.feed-card:not(.feed-run) { display: flex; gap: 10px; align-items: flex-start; }
+.feed-body { flex: 1; min-width: 0; }
+.feed-figs { flex: none; display: flex; }
+.feed-fig + .feed-fig { margin-left: -14px; }
+.feed-fig .mini-svg { width: 34px; height: 39px; }
+.feed-title { font-weight: 700; font-size: 14px; }
+.feed-card small { color: #8a827b; font-size: 11px; }
+.feed-run-head { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
+.feed-run.live { border-color: #74c0fc; }
+.feed-big { border-width: 2px; padding: 14px; }
+.feed-big .feed-fig .mini-svg { width: 56px; height: 64px; }
+.feed-big .feed-title { font-size: 17px; margin-bottom: 2px; }
+.feed-big.type-death, .feed-big.type-gameOver { background: #fff1f0; border-color: #fa5252; }
+.feed-big.type-death .feed-fig { filter: grayscale(1) opacity(0.75); }
+.feed-big.type-injurySevere, .feed-big.type-sanityCrash { background: #fff4e6; border-color: #fd7e14; }
+.feed-big.type-birth { background: #ebfbee; border-color: #40c057; }
+.feed-big.type-finale { background: #fff9db; border-color: #fab005; }
+.feed-card.type-relation, .feed-card.type-drama { border-color: #faa2c1; }
+.feed-card.type-squad, .feed-card.type-gacha { border-color: #ffd43b; }
+#log button.feed-toggle, #log-bubble button.feed-toggle { min-height: 30px; padding: 2px 12px; font-size: 12px; background: #fff; }
+#log button.feed-toggle { display: block; margin-top: 6px; }
+.feed-minor { margin: 0 0 8px; }
+#log .feed-minor button.feed-toggle { width: 100%; margin: 0; border-style: dashed; color: var(--muted); }
+.feed-line { font-size: 12.5px; color: #4b4540; padding: 3px 0 3px 10px; margin: 2px 0; border-left: 2px solid #e3ded8; }
+.feed-item > .feed-line { margin-bottom: 8px; }
+.feed-line.type-death { color: #c92a2a; font-weight: 700; border-left-color: #fa5252; }
+.feed-line.type-injury, .feed-line.type-roomFail { color: #b54708; border-left-color: #fd7e14; }
+.log-day { display: inline-block; min-width: 30px; margin-right: 6px; font-size: 11px; color: #8a827b; font-variant-numeric: tabular-nums; }
+
 .rel-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
 .rel-row { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 1.7; }
 .rel-label { display: inline-block; min-width: 86px; margin: 0 8px; font-weight: 700; }
 .rel-row small { margin-left: 6px; color: var(--muted); }
-.log-healed { color: #8ce99a; border-left-color: #40c057; }
-.log-dayEnd { color: #91a7ff; border-left-color: #4c6ef5; }
 
 /* ── 下方：操作列 + 輪迴者列表 ── */
 footer { background: rgba(255, 255, 255, 0.9); border-top: 1px solid var(--line); padding: 12px 18px; box-shadow: 0 -1px 8px rgba(31, 36, 48, 0.04); }
@@ -508,8 +539,6 @@ table.stats td:first-child { color: var(--muted); width: 34%; }
 .chronicle-row.k-birth { border-left-color: #51cf66; }
 .chronicle-row.k-drama { border-left-color: #f06595; }
 .heir-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.log-squad { color: #ffd43b; font-weight: 700; border-left-color: #fab005; background: rgba(250, 176, 5, 0.08); }
-.log-drama { color: #f783ac; border-left-color: #f06595; }
 .modal-open #run-list { display: none !important; } /* 4-E-7：放大視窗開著時隱藏角落迷你小窗 */
 /* ── 4-E-8 UX：稅率提醒、詞條說明 ── */
 #tax-rate.tax-low { color: #0b7a56; background: #e6fcf5; border-radius: 8px; padding: 0 6px; }
@@ -844,8 +873,8 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ── 主神日誌分類篩選 ── */
 #log-filter { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
-#log-filter button { min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid #3a4152; background: transparent; color: #aab2c5; font-size: 12px; cursor: pointer; }
-#log-filter button.active { background: #fff; color: #111; border-color: #fff; font-weight: 700; }
+#log-filter button { min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; cursor: pointer; }
+#log-filter button.active { background: #111; color: #fff; border-color: #111; font-weight: 700; }
 .log-cat { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 99px; font-size: 10px; font-weight: 700; color: #111; background: #dfe3ee; vertical-align: 1px; }
 .log-cat.cat-drama { background: #ffc9d9; } .log-cat.cat-battle { background: #ffd8a8; } .log-cat.cat-death { background: #ff8787; }
 .log-cat.cat-wish { background: #e5dbff; } .log-cat.cat-god { background: #ffec99; } .log-cat.cat-daily { background: #c3fae8; }
@@ -911,12 +940,16 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 #left-col main { flex: 1; min-height: 280px; padding: 0; gap: 0; display: flex; }
 #left-col main #stage { flex: 1; }
 #left-col footer { padding: 0; background: transparent; border-top: 0; box-shadow: none; }
-#workspace #log-panel { flex: 1; min-width: 280px; min-height: 0; }
+#workspace #log-panel { flex: 1; min-width: 320px; min-height: 0; }
 @media (max-width: 760px) {
   #workspace { flex-direction: column; padding: 10px; gap: 12px; }
   #left-col { flex: none; }
   #left-col main { flex: none; height: 320px; }
-  #workspace #log-panel { flex: none; height: 320px; }
+  /* 手機：日誌（小人＋剛發生的事）放最上面，接著操作列和小人卡，地圖在下面 */
+  #left-col { display: contents; }
+  #workspace #log-panel { order: -1; flex: none; height: 70vh; min-height: 420px; min-width: 0; }
+  #left-col footer { order: 0; }
+  #left-col main { order: 1; }
 }
 
 /* ── 名冊卡：狀態改成圖示放名字下方（名字固定在階級徽章正下方，不會被擠）；浮起更高，露出底下的卡才能從底部往右滑 ── */

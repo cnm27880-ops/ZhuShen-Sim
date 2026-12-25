@@ -41,10 +41,40 @@ import { dailyRelations } from "./relations.js"; // 注意：relations.js 也會
 
 // ───────── 事件與日誌 ─────────
 
+// 目前正在處理哪一場副本（只是畫面分組用的標記，不進存檔、不影響任何規則）
+let logRun = null;
+
+/** fn 裡寫的日誌都記上「哪一趟」 */
+export function inRun(run, fn) {
+  const prev = logRun;
+  logRun = run;
+  try {
+    return fn();
+  } finally {
+    logRun = prev;
+  }
+}
+
+/** 這條日誌跟誰有關：文字裡提到名字的人＋data.samsariteId（最多 CONFIG.logWhoMax 個） */
+function whoOf(state, text, data) {
+  const at = (s) => (s.id === data.samsariteId ? -1 : text.indexOf(s.name)); // 主角排第一，其他照文字裡出現的順序
+  return (state.samsarites ?? [])
+    .filter((s) => s.id === data.samsariteId || text.includes(s.name))
+    .sort((a, b) => at(a) - at(b))
+    .slice(0, CONFIG.logWhoMax)
+    .map((s) => ({ id: s.id, name: s.name, rank: s.rank }));
+}
+
 /** 寫一條日誌，同時丟進 state.events 讓畫面層決定要不要自動暫停 */
 export function emit(state, type, text, data = {}) {
   if (!CONFIG.logHiddenTypes.includes(type)) {
-    state.log.push({ day: currentDay(state), type, text });
+    const { who: given, ...rest } = data;
+    data = rest;
+    const entry = { day: currentDay(state), type, text };
+    const who = given ?? whoOf(state, text, data);
+    if (who.length > 0) entry.who = who;
+    if (logRun) entry.run = { ...logRun };
+    state.log.push(entry);
     if (state.log.length > CONFIG.logMax) state.log.splice(0, state.log.length - CONFIG.logMax);
   }
   state.events.push({ type, text, ...data });
@@ -277,7 +307,7 @@ export function killSamsarite(state, s, cause, killer = null, stele = null) {
   if (!communalInherit(state, s, style)) forfeitWallet(state, s, CONFIG.wallet.deathForfeitPct); // 私房錢 50% 充公、50% 消散（4-D-1）；共產流全進互助金（4-E-2）
   if (stele) enshrine(state, s, stele, steleMult); // 副本戰死／主神抹殺才入碑（4-C-5）
   bumpCounter(state, "death"); // 成就：累計戰死
-  emit(state, "death", logText(state, "death", { A: s, rank: s.rank, cause }), { samsariteId: s.id, killerId: killer?.id ?? null });
+  emit(state, "death", logText(state, "death", { A: s, rank: s.rank, cause }), { samsariteId: s.id, killerId: killer?.id ?? null, who: [{ id: s.id, name: s.name, rank: s.rank }] }); // 此時已移出名冊，名字要自己帶
 }
 
 /** 把某人從關係矩陣裡清掉（死亡或被回收之後） */
