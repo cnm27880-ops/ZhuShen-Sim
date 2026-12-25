@@ -43,6 +43,7 @@ import { kpiStatus, exemptOf, titheMultOf, pressureActive } from "../engine/pres
 import { MANDATORY_ID, pendingMandatory, buildMandatoryDungeon } from "../engine/mandatory.js";
 import { RIVAL_ID, pendingRival, buildRivalDungeon, rivalInfo } from "../engine/rivals.js";
 import { erosionUnlocked, applyErosion, erosionBlock, erosionRMult, erosionRewardMult, spaceGate } from "../engine/erosion.js";
+import { pendingFinale } from "../engine/ending.js";
 import { facilityInfo, upgradeFacility, facilityTotal } from "../engine/facilities.js";
 import { automationInfo, buyAutomation, repairModule, setRecruitTarget, automationOf, recruitCap } from "../engine/automation.js";
 import { buildGossip } from "../engine/gossip.js";
@@ -225,6 +226,8 @@ function afterChange() {
     dismissed.gameOver = true;
     modal = { name: "gameOver" };
   }
+  // 主線結局（A2 第 3 步）：排在結算視窗前面，關掉後才接著看結算
+  if (state.ending?.finale && !state.ending.finale.seen && !modal && !state.gameOver) modal = { name: "finale" };
   // 副本結算視窗排隊：一次只彈一個，關掉後若還有就接著彈（含重新整理讀檔後還沒看的）。關掉「副本結算」暫停就不彈、清掉佇列
   if (!state.settings.pauseOn.runEnd) state.runReports.length = 0;
   else if (!modal && !state.gameOver && state.runReports.length > 0) {
@@ -917,6 +920,10 @@ function openModal(next) {
 function dismissModal() {
   if (modal?.name === "wish") dismissed.wish = true; // 手動關閉就記住，改由頂欄 🙏／👁 按鈕再開
   if (modal?.name === "godEvent") dismissed.god = true;
+  if (modal?.name === "finale" && state.ending?.finale) {
+    state.ending.finale.seen = true; // 主線結局只彈一次（沒按關閉就重新整理的話會再彈）
+    saveGame();
+  }
   modal = null;
 }
 function closeModal() {
@@ -926,7 +933,7 @@ function closeModal() {
 }
 
 // 派遣頁、許願／抽卡彈窗、主神事件彈窗、小隊指揮部（任命／撤換隊長）開著時自動暫停計時，關窗後恢復原本的播放狀態與倍速（4-E-7）
-const AUTO_PAUSE_MODALS = new Set(["dispatch", "gacha", "wish", "godEvent", "squad", "facility"]);
+const AUTO_PAUSE_MODALS = new Set(["dispatch", "gacha", "wish", "godEvent", "squad", "facility", "finale"]);
 let autoPause = null; // { wasPaused, speed }：開窗前的狀態；開窗前就是手動暫停的，關窗後維持暫停
 
 function syncAutoPause() {
@@ -951,7 +958,7 @@ function renderModal() {
     shownModal = null;
     return;
   }
-  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
+  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
   $("modal").innerHTML = builders[modal.name]();
   // 換了一個彈窗就捲回最上面（同一個彈窗重畫、切分頁則保留位置）
   const key = `${modal.name}:${modal.id ?? modal.dead ?? ""}`;
@@ -1124,9 +1131,13 @@ function dispatch() {
   const gateHint = gate
     ? `<div class="summary">🌌 <b>空間 Lv.${gate.level}</b>：第 ${gate.chapter} 章世界侵蝕 ${gate.star}★ 通關 <b>${gate.done}/${gate.need}</b>${gate.need < gate.total ? `（${gate.total} 個世界任 ${gate.need} 個）` : ""}<br /><small>還沒過：${gate.pending.map((d) => d.name).join("、")}</small></div>`
     : "";
+  const finale = pendingFinale(state); // 主線最終戰（A2 第 3 步）
+  const finaleHint = finale
+    ? `<div class="summary">🌌 <b>主線最終戰</b>：尾王【${getDungeon(finale.dungeonId).name}】用位面侵蝕 <b>${finale.star}★</b> 以上通關，就是主線結局${currentDay(state) < finale.openDay ? `<br /><small>第 ${finale.openDay} 天開放，現在第 ${currentDay(state)} 天</small>` : ""}</div>`
+    : "";
 
   return `<h3>派遣</h3>
-    ${gateHint}
+    ${gateHint}${finaleHint}
     <div class="option-list">${mandatoryOption}${rivalOption}
       <h4 class="chapter-head">任務榜（${daysToRotate} 天後輪換）</h4>${boardOptions}
       ${mutation ? `<small class="muted mut-desc">突變詞綴【${mutation.name}】：${mutation.desc}</small>` : ""}
@@ -2138,7 +2149,7 @@ const GUIDE_PAGES = {
 // 「系統說明」頁：各面板拿掉的說明文字都集中在這裡（數字讀 CONFIG，改設定不用回來改文案）
 GUIDE_PAGES.rules = [
   ["派遣與任務榜", () => `任務榜 ${CONFIG.board.slots} 槽，每 ${CONFIG.board.rotateDays} 天輪換，每槽帶一個**突變詞綴**（吊橋效應、斷電黑夜、分贓誘惑、血月狂躁、濃霧走散、風平浪靜）。尾王常駐，要先把該章常規關累計通關 ${CONFIG.bossGate.requiredClears} 次。**首次開荒**傷勢較重，首通多拿 ${Math.round(CONFIG.dungeon.firstClearBonusPct * 100)}% 獎勵與一件首通奇物；尾王首通讓主神空間升級。通關率是樂觀估計，沒算途中有人受傷戰死；帶傷出征死亡率更高。隊內有仇人，每個房間都可能先打起來。`],
-  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。第 5 章通關後空間停在 Lv.${CONFIG.space.chapters}，再往上要打第 5 章一般世界的侵蝕星級：${CONFIG.space.erosionGates.map((g) => `${g.need ? `任 ${g.need} 個` : "全部"}通關 **${g.star}★** 升 Lv.${g.level}（${gateUnlockText(g.level)}）`).join("；")}。新的基因鎖階只有 S 級能突破，要侵蝕結晶。`],
+  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。第 5 章通關後空間停在 Lv.${CONFIG.space.chapters}，再往上要打第 5 章一般世界的侵蝕星級：${CONFIG.space.erosionGates.map((g) => `${g.need ? `任 ${g.need} 個` : "全部"}通關 **${g.star}★** 升 Lv.${g.level}（${gateUnlockText(g.level)}）`).join("；")}。新的基因鎖階只有 S 級能突破，要侵蝕結晶。升到 Lv.${CONFIG.ending.finale.spaceLevel}、第 ${CONFIG.ending.finale.openDay} 天起，用 **${CONFIG.ending.finale.star}★** 以上侵蝕打贏尾王【${getDungeon(CONFIG.ending.finale.dungeonId).name}】就是**主線結局**（不給戰力，遊戲可以繼續）。`],
   ["抽卡", () => `${CONFIG.gacha.pools.length} 個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。每週另有一套**主題**（成就的標籤套裝輪流上），抽卡時那三個標籤的抽選權重 ×${CONFIG.tags.themeWeightMult}。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**；超神級池（空間 Lv.7）每抽消耗 ${gachaPoolOf("super").erosion} 顆**侵蝕結晶**。`],
   ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1；空間 Lv.6 開 Tier 7、Lv.7 開 Tier 8（最高；黑市最高只進到 Tier ${CONFIG.market.topTier}）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
   ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；有升級條件沒達成時，先打還沒過關的第 5 章世界。`],
@@ -2154,7 +2165,8 @@ function gateUnlockText(level) {
   const gene = CONFIG.gene.tiers.findIndex((t) => t.spaceLevel === level);
   const tier = Object.keys(CONFIG.shopTierSpaceLevel).find((t) => CONFIG.shopTierSpaceLevel[t] === level);
   const pool = CONFIG.gacha.pools.find((p) => p.spaceLevel === level);
-  return [`基因鎖第 ${gene} 階`, `商店 Tier ${tier}`, pool ? pool.name : ""].filter(Boolean).join("、") + "解鎖";
+  const finale = CONFIG.ending.finale.spaceLevel === level ? "主線最終戰" : "";
+  return [`基因鎖第 ${gene} 階`, `商店 Tier ${tier}`, pool ? pool.name : "", finale].filter(Boolean).join("、") + "解鎖";
 }
 const md = (t) => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
 
@@ -2178,6 +2190,17 @@ function gameOver() {
     ${r ? `<p>結局評分：<b>${esc(r.total)}</b>・稱號「${esc(r.title)}」</p>
     <table class="stats"><tbody>${rows}</tbody></table>` : ""}
     <div class="modal-actions"><button class="primary" data-action="reset-game">重新開始</button></div>`;
+}
+
+function finaleModal() {
+  const f = state.ending.finale;
+  const boss = getDungeon(CONFIG.ending.finale.dungeonId);
+  return `<h3>🌌 主線結局</h3>
+    <p>第 ${f.day} 天，${f.party.map(esc).join("、")} 打穿了侵蝕 ${f.star}★ 的【${boss.name}】。</p>
+    <p>初代系統主宰的座位空了下來。純白的核心安靜了很久，然後彈出一行新公告：「主管職缺已由現任人員遞補。」</p>
+    <p>所有人一起看向你。明天的維持費照扣，任務榜照常輪換。</p>
+    <p class="muted">主線到此完結。遊戲可以繼續經營，結局不會附帶任何戰力加成。</p>
+    <div class="modal-actions"><button class="primary" data-action="close-modal">回去上班</button></div>`;
 }
 
 // ───────── 雲端：面板、同步、封面 ─────────

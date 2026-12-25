@@ -396,6 +396,7 @@ function playOne(seed) {
     pointsAt,
     bankruptDay,
     ending: state.ending?.result ?? null, // 團滅結局（A-3）：{ type, day, total, title, ... }
+    finaleDay: state.ending?.finale?.day ?? null, // 主線最終戰（A2 第 3 步）打贏的日子
     finalDay: currentDay(state),
     lowDay,
     // 崩壞天數 A′（露葵拍板）：存活 <= 2 人的第一天，或遊戲結局（破產／死光）那天，取較早者；都沒發生為 null
@@ -528,6 +529,10 @@ console.log(`曾經負債的局：${results.filter((r) => r.lowestPoints < 0).le
 console.log(`平均死亡人數：${avg(results.map((r) => r.deaths))}　平均存活：${avg(results.map((r) => r.alive))}　平均最終積分：${avg(results.map((r) => r.points))}`);
 console.log(`平均出征場數：${avg(results.map((r) => r.attempts))}　平均通關場數：${avg(results.map((r) => r.clears))}　平均累積花費：${avg(results.map((r) => r.totalSpent))}`);
 console.log(`最終空間等級分布：${[1, 2, 3, 4, 5, 6, 7].map((lv) => `Lv.${lv}×${results.filter((r) => r.level === lv).length}`).join("　")}`);
+if (results.some((r) => r.level >= CONFIG.ending.finale.spaceLevel)) {
+  const days = results.map((r) => r.finaleDay).filter(Boolean);
+  console.log(`主線最終戰（尾王侵蝕 ${CONFIG.ending.finale.star}★）：打贏 ${days.length}/${SEEDS} 局${days.length ? `，中位數第 ${pctl(days, 0.5)} 天` : ""}`);
+}
 console.log(`最終最高基因鎖分布：${[0, 1, 2, 3, 4, 5, 6].map((g) => `${g}階×${results.filter((r) => r.maxGene === g).length}`).join("　")}`);
 console.log(`平均最強戰力：${avg(results.map((r) => r.topPower))}　平均剩餘因果結晶：${avg(results.map((r) => r.crystals))}`);
 console.log(`平均總收入（副本獎勵）：${avg(results.map((r) => r.income))}　每天約 ${avg(results.map((r) => r.income / DAYS))}`);
