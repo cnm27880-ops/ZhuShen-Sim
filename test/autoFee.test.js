@@ -67,21 +67,22 @@ test("自動派遣欠費時一天最多派 1 隊，付清時照策略", () => {
   assert.equal(tryAutoDispatch(broke), CONFIG.autoFee.brokeMaxTeams);
 });
 
-test("自動建設：開著才收；付不起就停擺；全部滿級不收", () => {
-  const state = atLevel(3, 1000);
+test("自動建設：公庫高於安全水位（會動工的日子）才收；全部滿級不收", () => {
+  const water = CONFIG.facility.safeWaterPerLevel * 3;
+  const state = atLevel(3, water);
   dailyFacilities(state);
-  assert.equal(state.points, 1000);
+  assert.equal(state.points, water); // 開關沒開
   state.autoUpgradeFacilities = true;
   dailyFacilities(state);
-  assert.equal(state.points, 1000 - autoFeeOf(state, "build"));
-  state.points = 1;
+  assert.equal(state.points, water - autoFeeOf(state, "build"));
+  state.points = water - 1;
   dailyFacilities(state);
-  assert.equal(state.points, 1);
-  assert.equal(autoFeeUnpaid(state, "build"), true);
-  state.points = 1000;
+  assert.equal(state.points, water - 1); // 水位以下不動工、不收費，也不算欠費
+  assert.equal(autoFeeUnpaid(state, "build"), false);
+  state.points = water;
   for (const [id, d] of Object.entries(CONFIG.facility.defs)) state.facilities[id] = d.max;
   dailyFacilities(state);
-  assert.equal(state.points, 1000);
+  assert.equal(state.points, water);
 });
 
 test("舊存檔沒有維護費欄位也能讀、能收費", () => {
