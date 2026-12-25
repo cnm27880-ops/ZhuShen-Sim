@@ -34,6 +34,7 @@ import { rollRogueEncounter, rogueBossOf, rogueDungeon, resolveRogueFight } from
 import { squadRng } from "./squad.js";
 import { gearAfterRun } from "./gearFx.js";
 import { erosionBlock, applyErosion, erosionRewardMult, passSpaceGate } from "./erosion.js";
+import { checkFinale } from "./ending.js"; // 主線最終戰；循環引用，只在執行時呼叫
 import { RIVAL_ID, buildRivalDungeon, rivalOnStart, rivalFinish, rivalSpare } from "./rivals.js";
 import { intelGainBonus, rivalRewardBonus } from "./facilities.js";
 import { recordRoomPass, recordEnv } from "./collectionBook.js"; // 收集冊（4-A）
@@ -593,6 +594,10 @@ function finishRun(state, run) {
     levelUp = gateLevel;
     addChronicle(state, "boss", logText(state, "chronGate", { level: gateLevel }));
     for (const [tier, lv] of Object.entries(CONFIG.shopTierSpaceLevel)) if (lv === gateLevel) emit(state, "shopTier", logText(state, "shopTierGate", { tier: Number(tier), level: lv }), { tier: Number(tier) });
+  }
+  if (success && checkFinale(state, run, survivors)) { // 主線最終戰（A2 第 3 步）
+    addChronicle(state, "boss", logText(state, "chronFinale", { boss: dungeon.name, star: run.erosion }));
+    emit(state, "finale", logText(state, "finale", { boss: dungeon.name, star: run.erosion }));
   }
   if (rogue?.win) loot.rogueBounty = distributeLoot(state, survivors, rogue.bounty, { run, dungeon }).tax; // 賞金也走流派分潤（4-E-4）
   gearAfterRun(state, survivors); // 裝備被動：出戰扣理智、隨機扣隊友理智（4-E-8）

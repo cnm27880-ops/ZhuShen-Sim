@@ -57,6 +57,28 @@ export function scoreOf(state) {
 }
 
 /** 結束遊戲：type = "roster"（死光）／"debt"（破產） */
+// ───────── 主線最終戰（A2 第 3 步）─────────
+
+/** 空間等級到了、還沒打贏：回傳 CONFIG.ending.finale（可能還沒到開放日，給畫面提示用）；否則 null */
+export function pendingFinale(state) {
+  const f = CONFIG.ending.finale;
+  return (state.spaceLevel ?? 1) >= f.spaceLevel && !state.ending?.finale ? f : null;
+}
+
+/** 現在就能打的最終戰（pendingFinale 再加上「到了開放日」） */
+export function openFinale(state) {
+  const f = pendingFinale(state);
+  return f && currentDay(state) >= f.openDay ? f : null;
+}
+
+/** 副本成功結算時呼叫：這一場是不是最終戰的勝利。是的話記錄結局（只記第一次）並回傳 true */
+export function checkFinale(state, run, survivors) {
+  const f = openFinale(state);
+  if (!f || run.mandatory || run.dungeonId !== f.dungeonId || (run.erosion ?? 0) < f.star) return false;
+  endingOf(state).finale = { day: currentDay(state), star: run.erosion, party: survivors.map((s) => s.name), seen: false };
+  return true;
+}
+
 export function finishGame(state, type) {
   if (state.gameOver) return;
   const e = endingOf(state);

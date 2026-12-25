@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 
 import { CONFIG } from "../src/data/config.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
-import { createNewGame, createSamsarite, serialize, deserialize, shopTier, checkGacha, pullGacha } from "../src/engine/core.js";
+import { createNewGame, currentDay, createSamsarite, serialize, deserialize, shopTier, checkGacha, pullGacha } from "../src/engine/core.js";
 import { spaceGate, passSpaceGate } from "../src/engine/erosion.js";
+import { pendingFinale, openFinale } from "../src/engine/ending.js";
 import { startRun } from "../src/engine/dungeon.js";
 import { planAutoDispatch, step } from "../src/engine/dispatch.js";
 import { breakGene, checkBreakGene, enhanceCapOf } from "../src/engine/growth.js";
@@ -75,6 +76,10 @@ test("自動侵蝕：有關卡時先打還沒過的世界（打剛好要求的�
   assert.equal(plan.erosion, 2);
   pass(state, [WORLDS[0].id]);
   state.spaceLevel = 7; // 沒有下一個升級關卡了
+  while (currentDay(state) < CONFIG.ending.finale.openDay) state.tick += 1;
+  const final = planAutoDispatch(state); // 最終戰開著：先打尾王（剛好要求的星級）
+  assert.deepEqual([final.dungeon.id, final.erosion], [CONFIG.ending.finale.dungeonId, CONFIG.ending.finale.star]);
+  state.ending.finale = { day: 1, star: 3, party: [], seen: true };
   const after = planAutoDispatch(state);
   assert.equal(after.erosion, CONFIG.erosion.maxStar);
 });
@@ -157,4 +162,50 @@ test("超神級卡池：要 Lv.7 與 5 顆侵蝕結晶，扣款扣結晶，第 4
   assert.equal(s.rank, "S");
   assert.equal(before - state.points, 200000);
   assert.equal(state.erosionCrystals, 95);
+});
+
+// ───────── A2 第 3 步：主線最終戰 ─────────
+
+/** 從同一個起點換種子打尾王，回傳第一個成功通關的存檔 */
+const onDay = (state, day) => {
+  while (currentDay(state) < day) state.tick += 1; // 只撥時間，不跑遊戲
+  return state;
+};
+function bossClear({ level = 7, star = CONFIG.ending.finale.star, day = CONFIG.ending.finale.openDay } = {}) {
+  for (let seed = 1; seed <= 30; seed++) {
+    const state = onDay(setup({ level, seed, power: 3e7 }), day);
+    state.mandatory.lastDay = day; // 剛撥完時間，先不要冒出強制任務
+    const r = startRun(state, "ch5_boss", state.samsarites.map((s) => s.id), { erosion: star });
+    assert.equal(r.ok, true, r.reason);
+    for (let i = 0; i < 40 && state.runs.length; i++) step(state);
+    if (state.lastRun.success) return state;
+  }
+  assert.fail("30 個種子都沒成功通關過，不合理");
+}
+
+test("最終戰：Lv.7 用指定星級以上打贏尾王 = 主線結局，存檔讀回來還在、遊戲沒有結束", () => {
+  const fresh = setup({ level: 7 });
+  assert.equal(pendingFinale(fresh).dungeonId, "ch5_boss");
+  assert.equal(pendingFinale(setup({ level: 6 })), null);
+  const state = bossClear();
+  assert.equal(state.ending.finale.star, CONFIG.ending.finale.star);
+  assert.ok(state.ending.finale.party.length > 0);
+  assert.equal(state.ending.finale.seen, false);
+  assert.ok(!state.gameOver);
+  assert.equal(pendingFinale(state), null);
+  assert.ok(state.chronicles.some((c) => c.text.includes("原初神座中樞") || c.text.includes(DUNGEONS.find((d) => d.id === "ch5_boss").name)));
+  assert.deepEqual(deserialize(serialize(state)).ending.finale, state.ending.finale);
+});
+
+test("最終戰：開放日前打贏不算，自動派遣也不搶著打；到了開放日才算", () => {
+  const early = bossClear({ day: CONFIG.ending.finale.openDay - 50 });
+  assert.ok(!early.ending.finale);
+  assert.equal(pendingFinale(early).openDay, CONFIG.ending.finale.openDay);
+  assert.equal(openFinale(early), null);
+  assert.equal(openFinale(onDay(early, CONFIG.ending.finale.openDay)).dungeonId, "ch5_boss");
+});
+
+test("最終戰：星級不夠、或空間還沒到 Lv.7，打贏尾王不算", () => {
+  assert.ok(!bossClear({ star: CONFIG.ending.finale.star - 1 }).ending.finale);
+  assert.ok(!bossClear({ level: 6 }).ending.finale);
 });

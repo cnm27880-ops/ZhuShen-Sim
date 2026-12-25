@@ -14,6 +14,7 @@ import { clearChance, deathRisk, partyPower, startRun, stepDueRooms, settleRuns,
 import { boardTargets } from "./board.js";
 import { intelFull } from "./market.js";
 import { erosionUnlocked, applyErosion, erosionRewardMult, spaceGate } from "./erosion.js";
+import { openFinale } from "./ending.js";
 
 // 兩人是否為仇恨／死敵（關係系統在 engine/relations.js）
 export function areEnemies(state, a, b) {
@@ -176,6 +177,11 @@ function bestErosionPlan(state, candidates) {
   const gate = spaceGate(state);
   if (gate) {
     const plan = erosionPlanFor(state, candidates, gate.pending.filter(open), gate.star, gate.star);
+    if (plan) return { ...plan, gate: true };
+  }
+  const finale = openFinale(state); // 主線最終戰開著時，打得過就優先打（剛好要求的星級）
+  if (finale) {
+    const plan = erosionPlanFor(state, candidates, DUNGEONS.filter((d) => d.id === finale.dungeonId && open(d)), finale.star, finale.star);
     if (plan) return { ...plan, gate: true };
   }
   const worlds = DUNGEONS.filter(open)
