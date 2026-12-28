@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createNewGame, emit, inRun, killSamsarite, serialize, deserialize } from "../src/engine/core.js";
 import { startRun } from "../src/engine/dungeon.js";
 import { step } from "../src/engine/dispatch.js";
-import { buildFeed, personState, sortPeople, runHighlights, plainLine, dungeonTitle } from "../src/ui/feed.js";
+import { buildFeed, personState, sortPeople, runHighlights, plainLine, dungeonTitle, bannerLine } from "../src/ui/feed.js";
 import { INJURIES } from "../src/data/config.js";
 
 const keyOf = ((m = new Map()) => (e) => m.get(e) ?? m.set(e, m.size + 1).get(e))();
@@ -94,6 +94,9 @@ test("副本卡：只挑大事；房間過程、環境不列", () => {
   const entries = ["runStart", "env", "roomPass", "relation", "roomFail", "injury", "death", "runEnd"].map((type) => ({ type, text: type }));
   assert.deepEqual(runHighlights(entries).map((e) => e.type), ["relation", "death"]);
   assert.equal(plainLine("[密室殺陣・20%・走廊] 兩人打了起來。"), "兩人打了起來。");
+  assert.equal(plainLine("✨ [喪屍危城・反鎖的車門] 理智 -10。"), "✨ 理智 -10。");
+  assert.equal(bannerLine("🩸 警報：呂洋 目前重傷，建議先休養別再出隊。"), "呂洋 目前重傷，建議先休養別再出隊。");
+  assert.equal(bannerLine("☠️ 最後 1 天：血腥任務還沒有人出發。"), "最後 1 天：血腥任務還沒有人出發。");
   assert.equal(dungeonTitle("密室殺陣"), "密室殺陣副本");
   assert.equal(dungeonTitle("主神強制任務"), "主神強制任務");
 });

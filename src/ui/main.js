@@ -7,7 +7,7 @@ import { coverHtml } from "./cover.js";
 import { leaderboardHtml } from "./leaderboard.js";
 import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
-import { buildFeed, personState, sortPeople, runHighlights, plainLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
+import { buildFeed, personState, sortPeople, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
 import { planSync } from "../engine/cloudSync.js";
@@ -213,7 +213,7 @@ function afterChange() {
     if (state.settings.pauseOn[ev.type] && !masterOff) {
       if (ev.type === "runEnd" && resumeAfterReports === null) resumeAfterReports = state.settings.paused;
       state.settings.paused = true;
-      bannerText = `⏸ 自動暫停：${PAUSE_EVENTS[ev.type].label} —— ${ev.text}`;
+      bannerText = `⏸ ${bannerLine(ev.text)}`;
       if (ev.type === "rival" && !modal && pendingRival(state)) modal = { name: "rivalAlert" }; // 洲際碰撞預警彈窗：刷出當天與剩餘 1 天（4-F-1）
     }
   }
@@ -684,7 +684,7 @@ function feedBlockHtml(b) {
   if (b.kind === "big") {
     const e = b.entry;
     const name = e.who?.[0] ? `${esc(e.who[0].name)} ` : "";
-    return `<div class="feed-card feed-big type-${e.type}">${feedFigures(e.who?.slice(0, 1))}<div class="feed-body"><div class="feed-title">${BIG_TITLE[e.type](name)}</div><div class="feed-text">${e.text}</div><small>D${e.day}${e.run ? `・${esc(e.run.name)}` : ""}</small></div></div>`;
+    return `<div class="feed-card feed-big type-${e.type}">${feedFigures(e.who?.slice(0, 1))}<div class="feed-body"><div class="feed-title">${BIG_TITLE[e.type](name)}</div><div class="feed-text">${e.type === "injurySevere" ? "建議先休養，別再出隊。" : e.text}</div><small>D${e.day}${e.run ? `・${esc(e.run.name)}` : ""}</small></div></div>`;
   }
   if (b.kind === "minor") {
     const open = feedOpen.has(b.key);
@@ -2117,7 +2117,7 @@ function runResult() {
     <div class="summary">
       通過 ${r.passedCount}/${r.rooms ?? r.results.length} 房・<b class="${r.success ? "good" : "bad"}">+${r.reward} 分</b><br />
       ${r.hidden ? `🔍 貪婪探索：隱藏房 <b class="${r.hidden === "passed" ? "good" : "bad"}">${r.hidden === "passed" ? "闖過了" : "失敗"}</b><br />` : r.greedy ? "🔍 貪婪探索：這次沒有開出隱藏房<br />" : ""}
-      ${r.events?.length ? r.events.map((e) => `✨ 副本事件「${esc(e.name)}」：${esc(e.line)}<br />`).join("") : ""}
+      ${r.events?.length ? r.events.map((e) => `✨ ${esc(e.line)}<br />`).join("") : ""}
       ${r.relics?.length ? `🏺 奇物：<b class="good">${r.relics.map((x) => `${x.name}（${x.kind === "first" ? "首通" : "隱藏"}${x.dup ? "・已擁有，轉為積分" : ""}）`).join("、")}</b><br />` : ""}
       ${r.levelUp ? `🏛️ <b class="good">主神空間升到 Lv.${r.levelUp}，${r.levelUp > CONFIG.space.chapters ? gateUnlockText(r.levelUp) : `第 ${r.levelUp} 章解鎖`}！</b><br />` : ""}
       ${r.specialReward ? `🎁 特殊獎勵：<b class="good">${r.specialReward}</b>（已永久生效）<br />` : ""}

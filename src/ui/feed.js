@@ -20,7 +20,10 @@ export const ROUTINE_TYPES = new Set(["runStart", "roomPass", "roomFail", "env",
 export const runHighlights = (entries) => entries.filter((e) => HIGHLIGHT_TYPES.has(e.type));
 
 /** 拿掉句首的 [副本・20%・房間名] */
-export const plainLine = (text) => text.replace(/^\[[^\]]*\]\s*/, "");
+export const plainLine = (text) => text.replace(/^([\p{Extended_Pictographic}\uFE0F\s]*)\[[^\]]*\]\s*/u, "$1");
+
+/** 頂端暫停列只留那件事本身：拿掉開頭的符號和「警報：」 */
+export const bannerLine = (text) => plainLine(text).replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, "").replace(/^警報：/, "");
 
 export const dungeonTitle = (name) => (/(副本|任務)$/.test(name) ? name : `${name}副本`);
 
