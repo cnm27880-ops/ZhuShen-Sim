@@ -18,7 +18,7 @@ import { rollInsights, rollKarmaDrop } from "./growth.js";
 import { effectivePower, worldPassBonus, moodPassBonus, tagPassBonus, tagSwing, tagRewardPct, injuryShieldOf, dodgeOf, defenseChance, speedSaveChance, luckRewardPct } from "./tags.js";
 import { partyRelationBonus, pickClash, clashText, afterClash, afterDeath, findProtector } from "./relations.js";
 import { logText } from "./templates.js";
-import { emit, setInjury, killSamsarite, checkGameOver, currentDay } from "./core.js";
+import { emit, setInjury, killSamsarite, checkGameOver, currentDay, inRun } from "./core.js";
 import { consumeRunBuffs } from "./shop.js";
 import { collectionEffects } from "./collectionFx.js"; // 特殊物品效果（不加通過率）
 import { MANDATORY_ID, buildMandatoryDungeon } from "./mandatory.js";
@@ -292,23 +292,25 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
     slot.runId = run.id;
   }
   state.runs.push(run);
-  const shown = applyErosion(applyMutation(dungeon, mutationId), erosion); // 血月狂躁、位面侵蝕：顯示加成後的 R
-  if (erosion > 0) emit(state, "erosion", logText(state, "erosionStart", { star: erosion, dungeon: dungeon.name }));
-  emit(
-    state,
-    "runStart",
-    logText(state, "runStart", {
-      names: party.map((s) => s.name).join("、"),
-      dungeon: dungeon.name,
-      power: partyPower(party),
-      rec: shown.recommendedPower,
-    })
-  );
-  if (mutationId) emit(state, "mutation", logText(state, "runMutation", { mutation: getMutation(mutationId).name, desc: getMutation(mutationId).desc }));
-  if (run.greedy) emit(state, "greedy", logText(state, "runGreedy"));
-  if (env) emit(state, "env", logText(state, "env", { env: env.name, desc: env.desc }));
-  if (firstTime) emit(state, "intel", logText(state, "intel"));
-  if (state.runs.length > 1) emit(state, "runParallel", logText(state, "runParallel", { n: state.runs.length, dungeon: dungeon.name }));
+  inRun({ id: run.id, name: dungeon.name }, () => {
+    const shown = applyErosion(applyMutation(dungeon, mutationId), erosion); // 血月狂躁、位面侵蝕：顯示加成後的 R
+    if (erosion > 0) emit(state, "erosion", logText(state, "erosionStart", { star: erosion, dungeon: dungeon.name }));
+    emit(
+      state,
+      "runStart",
+      logText(state, "runStart", {
+        names: party.map((s) => s.name).join("、"),
+        dungeon: dungeon.name,
+        power: partyPower(party),
+        rec: shown.recommendedPower,
+      })
+    );
+    if (mutationId) emit(state, "mutation", logText(state, "runMutation", { mutation: getMutation(mutationId).name, desc: getMutation(mutationId).desc }));
+    if (run.greedy) emit(state, "greedy", logText(state, "runGreedy"));
+    if (env) emit(state, "env", logText(state, "env", { env: env.name, desc: env.desc }));
+    if (firstTime) emit(state, "intel", logText(state, "intel"));
+    if (state.runs.length > 1) emit(state, "runParallel", logText(state, "runParallel", { n: state.runs.length, dungeon: dungeon.name }));
+  });
   return { ok: true, run };
 }
 
@@ -320,6 +322,10 @@ export function roomDue(state, run) {
 /** 走一個房間（= 0.2 天）。只結算房間，不推進時間；時間由 dispatch.js 的 step() 統一推進。 */
 export function stepRun(state, run = state.runs[0]) {
   if (!run) return;
+  return inRun({ id: run.id, name: dungeonOfRun(run).name }, () => stepRoom(state, run));
+}
+
+function stepRoom(state, run) {
   const dungeon = dungeonOfRun(run);
   if (run.roomIndex >= roomCount(dungeon)) return stepHiddenRoom(state, run, dungeon); // 貪婪探索追加的隱藏房
   const mut = getMutation(run.mutationId);
@@ -396,7 +402,7 @@ export function stepDueRooms(state) {
 
 /** 依開場順序結算所有已結束的副本（先開的先結算：先吃首通，後面的視為重打） */
 export function settleRuns(state) {
-  for (const run of [...state.runs]) if (runIsOver(state, run)) finishRun(state, run);
+  for (const run of [...state.runs]) if (runIsOver(state, run)) inRun({ id: run.id, name: dungeonOfRun(run).name }, () => finishRun(state, run));
 }
 
 export function hurt(state, run, victim, dungeon, attacker = null) {
@@ -665,7 +671,12 @@ function finishRun(state, run) {
   } else {
     text = logText(state, survivors.length > 0 ? "runFail" : "runWipe", vars);
   }
-  emit(state, "runEnd", text);
+  const spaceUp = gateLevel || levelUp;
+  const brief = {
+    line: success ? `${firstClear ? "首次通關" : "通關"} ${passedCount}/${roomCount(dungeon)} 房・+${reward} 分` : survivors.length > 0 ? `失敗，只過 ${passedCount}/${roomCount(dungeon)} 房` : "全滅",
+    gains: [specialReward && `獲得【${specialReward}】`, spaceUp && `主神空間升到 Lv.${spaceUp}`, success && firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.chapters && "主線五章全數首通"].filter(Boolean),
+  };
+  emit(state, "runEnd", text, { brief });
   if (success) {
     if (!run.mandatory) report.karma = rollKarmaDrop(state, dungeon, dungeonNumber(dungeon), firstClear); // 因果結晶（獨立亂數流；強制任務不掉）
     report.insights = rollInsights(state, survivors); // 存活隊員各自擲頓悟（獨立亂數流）

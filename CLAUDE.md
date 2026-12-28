@@ -55,6 +55,7 @@
 **畫面（`src/ui/`）**
 - `main.js`：主畫面（在 `cardInner` 加欄位時要同步加進 `rosterKey`，否則卡片不更新）
 - `figure.js`：貼紙風豆形小人與漫畫雲
+- `feed.js`：主神日誌卡片流的分組規則（大卡／一趟一張／小事收起），純函式
 - `collectionPanel.js`、`codex.js`、`gossipCard.js`
 - `cloud.js`、`cover.js`、`leaderboard.js`、`html.js`（玩家來源文字進 HTML 前先過 `esc()`）
 

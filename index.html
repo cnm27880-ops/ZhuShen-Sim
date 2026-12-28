@@ -14,24 +14,24 @@
     <header id="topbar">
       <div class="brand"><span class="brand-orb"></span><span>主神空間<small>打工日記</small></span></div>
 
-      <!-- 資源 -->
-      <div class="tb-group" aria-label="資源">
-        <div class="stat"><span class="stat-label">主神公庫</span><span id="points" class="stat-value">0</span></div>
-        <div class="stat" title="副本結算先抽稅入公庫，剩下由存活隊員平分成私房錢。稅率高：公庫肥但理智下降；稅率低：輪迴者有錢自己逛街、強化。">
-          <span class="stat-label">稅率</span>
-          <span class="tax-ctl"><button data-action="tax-down" title="降低稅率">−</button><span id="tax-rate" class="stat-value small">40%</span><button data-action="tax-up" title="提高稅率">＋</button></span>
-        </div>
-        <div class="stat"><span class="stat-label">結晶</span><span id="karma" class="stat-value small">0</span></div>
-      </div>
-
-      <!-- 時間 -->
-      <div class="tb-group" aria-label="時間">
+      <!-- 狀態：公庫（含每日維持費）、結晶（有才顯示）、天數與空間等級 -->
+      <div class="tb-main" aria-label="狀態">
         <div class="stat">
-          <span class="stat-label" id="day-label">第 1 天</span>
+          <span class="stat-label">主神公庫</span>
+          <span class="stat-row"><span id="points" class="stat-value">0</span><span id="upkeep" class="stat-sub" title="每日維持費" hidden></span></span>
+        </div>
+        <div class="stat" id="karma-box" hidden><span class="stat-label">結晶</span><span id="karma" class="stat-value small">0</span></div>
+        <div class="stat stat-day">
+          <span class="stat-label"><span id="day-label">第 1 天</span>・<span id="space-level">Lv.1</span></span>
           <div id="day-bar"><div id="day-bar-fill"></div></div>
         </div>
-        <div class="stat"><span class="stat-label">空間等級</span><span id="space-level" class="stat-value small">Lv.1</span></div>
-        <div class="stat"><span class="stat-label">每日維持費</span><span id="upkeep" class="stat-value small">0</span></div>
+      </div>
+
+      <!-- 控制：稅率、速度、暫停 -->
+      <div class="tb-ctl" aria-label="控制">
+        <span class="tax-ctl" title="副本結算先抽稅入公庫，剩下由存活隊員平分成私房錢。稅率高：公庫肥但理智下降；稅率低：輪迴者有錢自己逛街、強化。">
+          <span class="stat-label">稅</span><button data-action="tax-down" title="降低稅率">−</button><span id="tax-rate" class="stat-value small">40%</span><button data-action="tax-up" title="提高稅率">＋</button>
+        </span>
         <div id="speed-controls"></div>
         <button id="btn-pause" class="primary" data-action="toggle-pause" title="空白鍵：暫停／繼續">暫停</button>
       </div>
@@ -105,6 +105,8 @@
       <!-- 右邊：主神監控日誌 -->
       <aside id="log-panel">
         <h2>主神監控日誌<span class="rec">REC</span></h2>
+        <div id="log-people" aria-label="小人現況"></div>
+        <div id="log-bubble" hidden></div>
         <div id="log-filter"></div>
         <div id="log"></div>
       </aside>
