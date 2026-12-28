@@ -7,7 +7,7 @@ import { coverHtml } from "./cover.js";
 import { leaderboardHtml } from "./leaderboard.js";
 import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
-import { buildFeed, personState, sortPeople } from "./feed.js";
+import { buildFeed, personState, sortPeople, runHighlights, plainLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
 import { planSync } from "../engine/cloudSync.js";
@@ -30,7 +30,7 @@ import {
   serialize,
   deserialize,
 } from "../engine/core.js";
-import { roomPassRate, clearChance, chanceDisplay, deathRisk, chanceAtLeast, partyPower, startRun, hasIntel, rewardTierMult, intelBonus, isUnlocked, bossGateInfo, roomCount, roomsToClear, dungeonOfRun } from "../engine/dungeon.js";
+import { roomPassRate, clearChance, chanceDisplay, deathRisk, chanceAtLeast, partyPower, startRun, hasIntel, rewardTierMult, intelBonus, isUnlocked, bossGateInfo, roomCount, roomsToClear, dungeonOfRun, runRoomTotal } from "../engine/dungeon.js";
 import { boardTargets, boardOf } from "../engine/board.js";
 import { marketInfo, manualRefresh, lockSlot, buyMarketSlot, checkMarketBuy, intelFull } from "../engine/market.js";
 import { relicInfo } from "../engine/relics.js";
@@ -311,9 +311,11 @@ function renderTopbar() {
   $("day-label").textContent = `第 ${currentDay(state)} 天`;
   $("day-bar-fill").style.width = `${((state.tick % CONFIG.ticksPerDay) / CONFIG.ticksPerDay) * 100}%`;
   const upkeep = state.samsarites.filter((s) => s.location !== "dungeon").reduce((sum, s) => sum + upkeepOf(s, state), 0);
-  $("upkeep").textContent = `-${upkeep} / 天`;
+  $("upkeep").textContent = `-${upkeep}/天`;
+  $("upkeep").hidden = upkeep === 0;
   $("space-level").textContent = `Lv.${state.spaceLevel}`;
   $("karma").textContent = `${state.karmaCrystals ?? 0}${erosionUnlocked(state) || (state.erosionCrystals ?? 0) > 0 ? ` ／ 侵蝕 ${state.erosionCrystals ?? 0}` : ""}`;
+  $("karma-box").hidden = !(state.karmaCrystals > 0 || state.erosionCrystals > 0 || erosionUnlocked(state));
   $("karma").title = "因果結晶（神級抽卡）／侵蝕結晶（位面侵蝕通關掉落；高階基建、高階突破與超神級抽卡用）";
 
   if ($("speed-controls").dataset.key !== String(state.settings.speed)) {
@@ -324,14 +326,14 @@ function renderTopbar() {
     $("speed-controls").dataset.key = String(state.settings.speed);
   }
   document.body.style.setProperty("--speed", state.settings.speed); // 讓小人滑動速度跟著遊戲速度變快
-  $("btn-pause").textContent = state.settings.paused ? "繼續 (SPACE)" : "暫停 (SPACE)";
+  $("btn-pause").textContent = state.settings.paused ? "繼續" : "暫停";
   const taxPct = Math.round(taxRateOf(state) * 100);
   document.querySelector('[data-action="tax-down"]').disabled = taxRateOf(state) <= CONFIG.tax.min + 1e-9; // #34：到上下限就 disabled，不要點了沒反應
   document.querySelector('[data-action="tax-up"]').disabled = taxRateOf(state) >= CONFIG.tax.max - 1e-9;
   $("tax-rate").classList.toggle("tax-low", taxPct <= 30); // 安撫減稅／高壓徵稅的顯眼提醒，免得調完忘記改回（4-E-8）
   $("tax-rate").classList.toggle("tax-high", taxPct >= 60);
   $("tax-rate").title = taxPct <= 30 ? "低稅安撫：在空間的人每日理智 +1，但公庫變瘦" : taxPct >= 60 ? "高壓徵稅：在空間的人每日理智下降（≥60% -2、≥80% -4）" : "";
-  $("tax-rate").textContent = `${taxPct}%${taxPct <= 30 ? " 安撫" : taxPct >= 60 ? " 高壓" : ""}`;
+  $("tax-rate").textContent = `${taxPct}%`;
   $("btn-pause").classList.toggle("active", state.settings.paused);
 
   $("banner").style.display = state.settings.paused && bannerText ? "block" : "none";
@@ -483,7 +485,7 @@ function renderDungeonView(run) {
   if (view.dataset.runId !== String(run.id)) {
     view.dataset.runId = String(run.id);
     view.className = `theme-${dungeon.id}`;
-    view.innerHTML = `<h3>${dungeon.icon} ${dungeon.name} <small></small></h3>
+    view.innerHTML = `<h3>${dungeon.icon} ${dungeonTitle(dungeon.name)}</h3>
       <div class="dungeon-intro">${dungeon.intro ?? ""}</div>
       <div class="route ${n > 6 ? "dense" : ""}">
         <div class="route-line"></div><div class="route-progress"></div>
@@ -497,8 +499,6 @@ function renderDungeonView(run) {
     view.dataset.party = "";
   }
   const party = run.partyIds.map((id) => getSamsarite(state, id)).filter(Boolean);
-  const env = getEnvTag(run.envId);
-  view.querySelector("h3 small").textContent = env ? `環境：${env.name}` : "";
 
   view.querySelectorAll(".route-node").forEach((el, i) => {
     const r = run.results[i];
@@ -517,10 +517,9 @@ function renderDungeonView(run) {
       .join("");
   }
 
-  const rate = party.length ? Math.round(roomPassRate(state, party, dungeon, env, 0, run.intel) * 100) : 0;
   const done = Math.min(run.roomIndex, n);
   const roomName = n > 6 && done < n ? `・下一間：${dungeon.rooms[done].name}` : ""; // 房間多時節點下方不放名字，改寫在這裡
-  view.querySelector(".dungeon-status").textContent = `已走完 ${done}/${n} 間${roomName}・存活 ${party.length} 人・房間通過率 ${rate}%${party.length ? "" : "（全滅，等時間到結算）"}`;
+  view.querySelector(".dungeon-status").textContent = `已走完 ${done}/${n} 間${roomName}・存活 ${party.length} 人${party.length ? "" : "（全滅，等時間到結算）"}`;
   const follow = getSamsarite(state, state.settings.followId);
   view.querySelector(".dungeon-back").innerHTML =
     peekRunId != null
@@ -632,7 +631,6 @@ function renderRunList(viewing = null) {
     .map((run) => {
       const dungeon = dungeonOfRun(run);
       const party = run.partyIds.map((id) => getSamsarite(state, id)).filter(Boolean);
-      const env = getEnvTag(run.envId);
       const nodes = dungeon.rooms
         .map((_, i) => {
           const r = run.results[i];
@@ -640,13 +638,11 @@ function renderRunList(viewing = null) {
           return `<span class="run-node ${cls}">${r === true ? "✓" : r === false ? "✕" : i + 1}</span>`;
         })
         .join("");
-      const rate = party.length ? Math.round(roomPassRate(state, party, dungeon, env, 0, run.intel) * 100) : 0;
       const names = party.map((s) => `${s.injury > 0 ? "🩹" : "🔦"}${s.name}`).join("、") || "全滅";
       return `<div class="run-card theme-${dungeon.id} ${viewing?.id === run.id ? "viewing" : ""}" data-action="peek-run" data-run-id="${run.id}" title="點一下在主畫面查看這一場">
-        <div class="run-title">${dungeon.icon} <b>${dungeon.name}</b> <small>${env ? env.name : ""}</small></div>
+        <div class="run-title">${dungeon.icon} <b>${dungeonTitle(dungeon.name)}</b></div>
         <div class="run-nodes">${nodes}</div>
         <div class="run-party">${names}</div>
-        <small class="run-rate">存活 ${party.length} 人・房間通過率 ${rate}%</small>
       </div>`;
     })
     .join("");
@@ -690,13 +686,26 @@ function feedBlockHtml(b) {
     const name = e.who?.[0] ? `${esc(e.who[0].name)} ` : "";
     return `<div class="feed-card feed-big type-${e.type}">${feedFigures(e.who?.slice(0, 1))}<div class="feed-body"><div class="feed-title">${BIG_TITLE[e.type](name)}</div><div class="feed-text">${e.text}</div><small>D${e.day}${e.run ? `・${esc(e.run.name)}` : ""}</small></div></div>`;
   }
-  const open = feedOpen.has(b.key);
-  const toggle = (label) => `<button class="feed-toggle" data-action="feed-toggle" data-key="${b.key}" aria-expanded="${open}">${label}</button>`;
   if (b.kind === "minor") {
-    return `<div class="feed-minor">${toggle(`還有 ${b.entries.length} 件小事：${open ? "收起" : "展開"}`)}${open ? b.entries.map(feedLine).join("") : ""}</div>`;
+    const open = feedOpen.has(b.key);
+    return `<div class="feed-minor"><button class="feed-toggle" data-action="feed-toggle" data-key="${b.key}" aria-expanded="${open}">還有 ${b.entries.length} 件小事：${open ? "收起" : "展開"}</button>${open ? b.entries.map(feedLine).join("") : ""}</div>`;
   }
-  return `<div class="feed-card feed-run ${b.done ? "done" : "live"}"><div class="feed-run-head">${feedFigures(b.who)}<div class="feed-body"><div class="feed-title">${esc(b.name)}這一趟</div><small>D${b.head.day}・${b.done ? "已結束" : "進行中"}</small></div></div>
-    <div class="feed-text">${b.head.text}</div>${toggle(open ? "收起過程" : `看過程（${b.entries.length} 行）`)}${open ? b.entries.map(feedLine).join("") : ""}</div>`;
+  return runCardHtml(b);
+}
+
+/** 副本卡：標題、結果、這趟發生的大事。房間過程、環境、詞綴不列（紀錄本身還在存檔裡） */
+function runCardHtml(b) {
+  const brief = b.done ? b.head.brief : null;
+  const run = b.done ? null : state.runs.find((r) => `run${r.id}` === b.key);
+  const status = b.done ? (brief?.line ?? "已結束") : `進行中${run ? ` ${run.roomIndex}/${runRoomTotal(run)} 房` : ""}`;
+  const events = runHighlights(b.entries)
+    .map((e) => (BIG_TYPES.has(e.type) && e.who?.[0] ? `<div class="feed-hl big">${BIG_TITLE[e.type](`${esc(e.who[0].name)} `)}</div>` : `<div class="feed-hl">${plainLine(e.text)}</div>`))
+    .join("");
+  const gains = (brief?.gains ?? []).map((g) => `<div class="feed-hl gain">${esc(g)}</div>`).join("");
+  const body = b.done && !brief ? `<div class="feed-text">${b.head.text}</div>` : ""; // 沒有簡短結果的舊紀錄：照舊顯示原文
+  const quiet = b.done && !events && !gains && !body ? `<div class="muted feed-quiet">沒出什麼大事。</div>` : "";
+  return `<div class="feed-card feed-run ${b.done ? "done" : "live"}"><div class="feed-run-head">${feedFigures(b.who)}<div class="feed-body"><div class="feed-title">${esc(dungeonTitle(b.name))}</div><small>D${b.head.day}・${esc(status)}</small></div></div>
+    ${body}${events}${gains}${quiet}</div>`;
 }
 
 const logView = { key: null, filter: null }; // 上次畫的內容簽章：沒變就什麼都不碰
@@ -775,7 +784,7 @@ function renderPeople() {
   const bubble = $("log-bubble");
   bubble.hidden = !who;
   if (!who) return setHtml(bubble, "");
-  const recent = state.log.filter((e) => e.who?.some((w) => w.id === who.id) || e.text.includes(who.name)).slice(-3).reverse();
+  const recent = state.log.filter((e) => !ROUTINE_TYPES.has(e.type) && (e.who?.some((w) => w.id === who.id) || e.text.includes(who.name))).slice(-3).reverse();
   setHtml(
     bubble,
     `<div class="bubble-head"><b>${esc(who.name)}</b> ${who.rank} 級・戰力 ${effectivePower(who)}・理智 ${who.stats.sanity}
@@ -820,8 +829,8 @@ const isRisky = (s) => s.injury >= 2 || (s.stats.sanity ?? 100) < 30;
 function riskWarning(list) {
   const risky = list.filter(isRisky);
   if (risky.length === 0) return "";
-  return `<div class="risk-warning">⚠️ <b>${risky.map((s) => `${s.name}（${s.injury >= 2 ? INJURIES[s.injury].name : ""}${s.injury >= 2 && s.stats.sanity < 30 ? "＋" : ""}${s.stats.sanity < 30 ? `理智 ${s.stats.sanity}` : ""}）`).join("、")}</b>
-    帶重傷（戰力 -20%／-40%）或低理智（戰力 -25%、隊內更容易內鬥）出征，會大幅折損戰力、極易陣亡（帶傷被打中還有直接死亡機率）。<b>拒絕或讓他輪休養傷、吃藥才是安全做法。</b></div>`;
+  const names = risky.map((s) => `${s.name}（${[s.injury >= 2 ? INJURIES[s.injury].name : "", s.stats.sanity < 30 ? `理智 ${s.stats.sanity}` : ""].filter(Boolean).join("＋")}）`).join("、");
+  return `<div class="risk-warning">⚠️ <b>${names}</b> 出征很容易戰死，建議先休養。</div>`;
 }
 
 /** 隊員迷你狀態摘要（折疊區）：姓名、戰力、傷勢、理智；危險的人標紅 */
@@ -860,11 +869,6 @@ const tagTitle = (t) => {
 };
 
 /** 詞條小標籤。clickable = true（視窗內）可點擊展開完整說明（行動端沒有滑鼠懸浮也看得到） */
-/** 名冊卡用：每個標籤一顆稀有度色小圓點（名稱看傳記） */
-function tagDots(s) {
-  return (s.tags ?? []).map(getTag).filter(Boolean).map((t) => `<i class="tag-dot tag-dot-${t.rarity}" title="${t.name}"></i>`).join("");
-}
-
 function tagChips(s, clickable = false) {
   return (s.tags ?? [])
     .map(getTag)
@@ -896,12 +900,10 @@ function cardInner(s) {
       <div class="strip-power" title="戰力">${effectivePower(s)}</div>
     </div>
     <div class="card-rest">
-      <div class="card-top"><span class="grow">${s.name}</span><span class="tag-dots">${tagDots(s)}</span><span class="follow-btn ${s.id === state.settings.followId ? "on" : ""}" data-action="toggle-follow" data-id="${s.id}" title="${s.id === state.settings.followId ? "取消鎖定視角" : "鎖定視角（他下副本時畫面跟著切）"}">視角</span></div>
+      <div class="card-top"><span class="grow">${s.name}</span><span class="follow-btn ${s.id === state.settings.followId ? "on" : ""}" data-action="toggle-follow" data-id="${s.id}" title="${s.id === state.settings.followId ? "取消鎖定視角" : "鎖定視角（他下副本時畫面跟著切）"}">視角</span></div>
       <div class="card-meta"><span>戰力 <b>${effectivePower(s)}</b></span><span>理智 <b>${s.stats.sanity}</b></span></div>
       <div class="bar ${s.stats.sanity < 40 ? "low" : ""}" title="理智"><i style="width:${s.stats.sanity}%"></i></div>
       ${(s.grudge ?? 0) > 0 ? `<div class="bar grudge" title="怨氣 ${CONFIG.tension.warnAt <= s.grudge ? "（已過警戒線）" : ""}"><i style="width:${s.grudge}%"></i></div>` : ""}
-      <div class="card-subs"><span>生命 <b>${subStat(s, "hp")}</b></span><span>防 <b>${subStat(s, "defense")}</b></span><span>速 <b>${subStat(s, "speed")}</b></span><span>運 <b>${subStat(s, "luck")}</b></span></div>
-      <div class="card-grow"><span>基因鎖 <b>${s.geneLock ?? 0}</b> 階</span><span>強化 <b>${s.enhanceCount ?? 0}/${enhanceCapOf(s)}</b></span><span>私房錢 <b>${s.wallet ?? 0}</b></span></div>
       <div class="card-tags">${(s.tags ?? []).map(getTag).filter(Boolean).slice(0, 4).map((t) => `<span class="tag-dot-${t.rarity}-chip">${esc(t.name)}</span>`).join("")}</div>
       <div class="card-status">${locationLabel(s)}${statusExtras(s)}</div>
       <div class="card-recent" title="最近發生的事">${recentOf(s)}</div>
@@ -936,8 +938,7 @@ function rosterKey(s) {
   const m = s.mood;
   return [
     currentDay(state), s.rank, s.name, effectivePower(s), s.stats.sanity, s.grudge ?? 0,
-    subStat(s, "hp"), subStat(s, "defense"), subStat(s, "speed"), subStat(s, "luck"),
-    s.geneLock ?? 0, s.enhanceCount ?? 0, s.wallet ?? 0, (s.tags ?? []).join(","),
+    (s.tags ?? []).join(","),
     s.location, s.injury, s.restDaysLeft, s.podDaysLeft, s.vacationDays, s.defyDays, m?.kind, m?.daysLeft,
     w ? `${w.kind}:${w.status}` : "", s.life?.length ?? 0, last?.day, last?.text,
     s.id === state.settings.followId ? 1 : 0,
@@ -1093,7 +1094,6 @@ function dispatch() {
   }
   const isRivalPick = dispatchPick.dungeonId === RIVAL_ID;
   const isMand = dispatchPick.dungeonId === MANDATORY_ID || isRivalPick; // 動態副本（強制任務／洲際碰撞）：不吃情報、不能貪婪探索、不能侵蝕
-  const mutation = pickedTarget?.mutation ?? null;
   const baseDungeon = pickedTarget ? pickedTarget.dungeon : dungeonById(dispatchPick.dungeonId);
   // 位面侵蝕（4-F-3）：已首通的世界可選 1★～10★，有效 R ×1.45^k、積分 ×1.32^k、成功通關掉 k 顆侵蝕結晶
   const canErode = !isMand && erosionUnlocked(state) && hasIntel(state, baseDungeon);
@@ -1177,20 +1177,18 @@ function dispatch() {
   let summary = "請至少選一個人。";
   let shortSummary = `已選 0/${CONFIG.partyMax} 人，先選隊員`;
   if (party.length > 0) {
-    const rate = Math.round(roomPassRate(state, party, dungeon, null, 0, isMand ? 0 : null) * 100);
     const rawChance = isMand ? chanceAtLeast(roomCount(dungeon), roomsToClear(dungeon), roomPassRate(state, party, dungeon, null, 0, 0)) : clearChance(state, party, dungeon);
     const { pct: chance, failPct, capped } = chanceDisplay(rawChance);
     const deathPct = Math.round(deathRisk(state, party, dungeon) * 100);
     const cls = chance >= 75 ? "good" : chance >= 50 ? "warn" : "bad";
     shortSummary = `已選 ${party.length}/${CONFIG.partyMax}・戰力 <b>${partyPower(party)}</b>/${dungeon.recommendedPower}・通關 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
     summary = `小隊戰力 <b>${partyPower(party)}</b> / 推薦 ${dungeon.recommendedPower}・預估通關率 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死風險 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
-    summary += `<br /><small class="muted">單房通過率 ${rate}%・${roomCount(dungeon)} 房要過 ${roomsToClear(dungeon)} 房。單房不是必過；預估不含途中受傷、戰死、內鬥的連鎖影響，實際會略有出入。</small>`;
     const enemyPairs = [];
     for (let i = 0; i < party.length; i++) {
       for (let j = i + 1; j < party.length; j++) if (areEnemies(state, party[i], party[j])) enemyPairs.push(`${party[i].name} × ${party[j].name}`);
     }
     if (enemyPairs.length > 0) summary += `<br /><span class="bad">隊內有仇人：${enemyPairs.join("、")}</span>`;
-    if (injured.length > 0) summary += `<br /><span class="bad">帶傷出征：${injured.map((s) => s.name).join("、")}</span>`;
+    if (injured.some((s) => !isRisky(s))) summary += `<br /><span class="bad">帶傷出征：${injured.filter((s) => !isRisky(s)).map((s) => s.name).join("、")}</span>`;
     summary += riskWarning(party);
   }
   // 首通獎勵卡：選到還沒通關過的副本時，寫清楚第一次打有什麼好處
@@ -1206,7 +1204,7 @@ function dispatch() {
       dungeon.boss && dungeon.chapter < CONFIG.space.chapters ? `<li><b>🏛️ 空間升級</b><small>首通尾王：空間等級 +1，解鎖下一章與更多商店／抽卡</small></li>` : "",
     ].join("");
     const open = dispatchPick.firstOpen;
-    return `<div class="first-box"><button type="button" class="first-toggle" data-action="toggle-first" aria-expanded="${open ? "true" : "false"}"><span class="first-title">🎁 首通獎勵<small>第一次通關【${dungeon.name}】才拿得到</small></span><span class="first-arrow">${open ? "收起 ▲" : "展開 ▼"}</span></button>${open ? `<ul>${lines}</ul>` : ""}<small class="warn">⚠️ 首次開荒傷勢較重，建議帶傷藥再去。</small></div>`;
+    return `<div class="first-box"><button type="button" class="first-toggle" data-action="toggle-first" aria-expanded="${open ? "true" : "false"}"><span class="first-title">🎁 首通獎勵<small>第一次通關【${dungeon.name}】才拿得到</small></span><span class="first-arrow">${open ? "收起 ▲" : "展開 ▼"}</span></button>${open ? `<ul>${lines}</ul>` : ""}<small class="warn">⚠️ 第一次打傷勢較重，建議帶傷藥。</small></div>`;
   })();
   const erosionBox = canErode
     ? `<label class="toggle">位面侵蝕 <select data-erosion>${Array.from({ length: CONFIG.erosion.maxStar + 1 }, (_, k) => `<option value="${k}" ${k === dispatchPick.erosion ? "selected" : ""}>${k === 0 ? "無" : `${k}★`}</option>`).join("")}</select></label>`
@@ -1229,7 +1227,6 @@ function dispatch() {
     ${gateHint}${finaleHint}
     <div class="option-list">${mandatoryOption}${rivalOption}
       <h4 class="chapter-head">任務榜（${daysToRotate} 天後輪換）</h4>${boardOptions}
-      ${mutation ? `<small class="muted mut-desc">突變詞綴【${mutation.name}】：${mutation.desc}</small>` : ""}
       <h4 class="chapter-head">尾王挑戰區</h4>${bossOptions}
       ${extraOptions ? `<h4 class="chapter-head">指定任務</h4>${extraOptions}` : ""}
     </div>
@@ -2106,9 +2103,8 @@ function runResult() {
   const r = state.runReports[0];
   if (!r) return `<h3>副本結算</h3><p>沒有待看的結算。</p><div class="modal-actions">${closeButton}</div>`;
   const waiting = state.runReports.length - 1;
-  const rooms = r.results.map((ok) => (ok ? "通過" : "失敗")).join("　");
   const survivors = r.survivors.length
-    ? r.survivors.map((s) => `${s.name}（${INJURIES[s.injury].name}）`).join("、")
+    ? r.survivors.map((s) => `${s.name}${s.injury > 0 ? `（${INJURIES[s.injury].name}）` : ""}`).join("、")
     : "無";
   const nextSteps = r.success ? "" : (() => {
     const tips = [];
@@ -2119,8 +2115,7 @@ function runResult() {
   })();
   return `<h3>${r.success ? "🏆 通關" : "💀 失敗"}：${r.dungeonName}</h3>
     <div class="summary">
-      <span class="result-rooms">${rooms}</span><br />房間通過 ${r.passedCount}/${r.rooms ?? r.results.length}<br />
-      ${r.envName ? `環境：${r.envName}<br />` : ""}${r.mutation ? `突變詞綴：<b>${r.mutation.icon} ${r.mutation.name}</b><br />` : ""}獎勵：<b class="${r.success ? "good" : "bad"}">+${r.reward} 分</b>${r.firstClear ? "（含首通加成）" : ""}${r.success ? `　<small>入公庫 ${r.tax}、存活隊員各分 ${r.share} 私房錢</small>` : ""}<br />
+      通過 ${r.passedCount}/${r.rooms ?? r.results.length} 房・<b class="${r.success ? "good" : "bad"}">+${r.reward} 分</b><br />
       ${r.hidden ? `🔍 貪婪探索：隱藏房 <b class="${r.hidden === "passed" ? "good" : "bad"}">${r.hidden === "passed" ? "闖過了" : "失敗"}</b><br />` : r.greedy ? "🔍 貪婪探索：這次沒有開出隱藏房<br />" : ""}
       ${r.events?.length ? r.events.map((e) => `✨ 副本事件「${esc(e.name)}」：${esc(e.line)}<br />`).join("") : ""}
       ${r.relics?.length ? `🏺 奇物：<b class="good">${r.relics.map((x) => `${x.name}（${x.kind === "first" ? "首通" : "隱藏"}${x.dup ? "・已擁有，轉為積分" : ""}）`).join("、")}</b><br />` : ""}
@@ -2131,7 +2126,7 @@ function runResult() {
       ${r.karma ? `🔮 因果結晶 <b class="good">+${r.karma}</b> 顆（持有 ${state.karmaCrystals ?? 0} 顆）<br />` : ""}
       ${r.insights?.length ? `💡 頓悟：<b class="good">${r.insights.map((i) => `${i.name}（戰力 +${i.power}）`).join("、")}</b><br />` : ""}
       生還：${survivors}<br />
-      死亡：<span class="${r.deaths.length ? "bad" : ""}">${r.deaths.length ? r.deaths.join("、") : "無"}</span>
+      ${r.deaths.length ? `<br />死亡：<span class="bad">${r.deaths.join("、")}</span>` : ""}
       ${waiting > 0 ? `<br /><small>還有 ${waiting} 場副本結算排隊中</small>` : ""}
     </div>
     ${nextSteps}

@@ -991,13 +991,10 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 #roster .card-open:hover:not(:disabled) { background: #333; }
 #roster .card.stack.away .card-strip { filter: saturate(.45); }
 
-/* 小人卡加高：多顯示副屬性、成長、私房錢與詞條；浮起幅度配合，減少與按鈕間的空白 */
+/* 小人卡高度與浮起幅度 */
 #roster { padding-top: 40px; }
-#roster .card.stack { min-height: 250px; }
+#roster .card.stack { min-height: 200px; }
 #roster .card.stack:hover, #roster .card.stack.raised { transform: translateY(-28px); }
-#roster .card-subs { display: flex; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
-#roster .card-subs b, #roster .card-grow b { color: #111; font-family: ui-monospace, "JetBrains Mono", monospace; }
-#roster .card-grow { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
 #roster .card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 #roster .card-tags span { padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #f0f0ec; color: #333; border: 1px solid transparent; }
 #roster .card-tags .tag-dot-R-chip { background: #dbe9ff; color: #1d4ed8; }
@@ -1038,3 +1035,28 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 /* ── 遊戲在另一個分頁開著時蓋住整頁 ── */
 #other-tab { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.6); text-align: center; }
 #other-tab > div { max-width: 360px; padding: 24px; border-radius: 12px; background: var(--panel); }
+
+/* ── 頂端整合：狀態一組、控制一組，手機兩排 ── */
+#topbar { gap: 8px 20px; }
+.tb-main, .tb-ctl { display: flex; align-items: center; gap: 18px; }
+.tb-ctl { margin-left: auto; gap: 12px; }
+#topbar .tb-tools { margin-left: 0; padding-left: 0; border-left: 0; }
+#topbar .stat { min-width: 0; }
+.stat-row { display: flex; align-items: baseline; gap: 6px; }
+.stat-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.stat-sub[hidden], #karma-box[hidden] { display: none; }
+.stat-day #day-bar { width: 110px; }
+#topbar .tax-ctl .stat-value { min-width: 3.2em; text-align: center; }
+@media (max-width: 760px) {
+  #topbar .brand > span:last-child { display: none; }
+  .tb-main { flex: 1; min-width: 0; justify-content: space-around; gap: 12px; }
+  .stat-day #day-bar { width: 72px; }
+  .tb-ctl { order: 10; flex-basis: 100%; margin-left: 0; justify-content: space-between; gap: 8px; }
+  #topbar #speed-controls button { padding: 6px 7px; }
+  #topbar #btn-pause { padding-inline: 16px; }
+}
+/* 副本卡上的大事 */
+.feed-hl { margin-top: 6px; font-size: 13px; }
+.feed-hl.big { font-weight: 700; color: var(--bad); }
+.feed-hl.gain { font-weight: 600; }
+.feed-quiet { margin-top: 6px; font-size: 13px; }

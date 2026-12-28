@@ -671,7 +671,12 @@ function finishRun(state, run) {
   } else {
     text = logText(state, survivors.length > 0 ? "runFail" : "runWipe", vars);
   }
-  emit(state, "runEnd", text);
+  const spaceUp = gateLevel || levelUp;
+  const brief = {
+    line: success ? `${firstClear ? "首次通關" : "通關"} ${passedCount}/${roomCount(dungeon)} 房・+${reward} 分` : survivors.length > 0 ? `失敗，只過 ${passedCount}/${roomCount(dungeon)} 房` : "全滅",
+    gains: [specialReward && `獲得【${specialReward}】`, spaceUp && `主神空間升到 Lv.${spaceUp}`, success && firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.chapters && "主線五章全數首通"].filter(Boolean),
+  };
+  emit(state, "runEnd", text, { brief });
   if (success) {
     if (!run.mandatory) report.karma = rollKarmaDrop(state, dungeon, dungeonNumber(dungeon), firstClear); // 因果結晶（獨立亂數流；強制任務不掉）
     report.insights = rollInsights(state, survivors); // 存活隊員各自擲頓悟（獨立亂數流）

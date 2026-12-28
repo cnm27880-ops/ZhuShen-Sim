@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createNewGame, emit, inRun, killSamsarite, serialize, deserialize } from "../src/engine/core.js";
 import { startRun } from "../src/engine/dungeon.js";
 import { step } from "../src/engine/dispatch.js";
-import { buildFeed, personState, sortPeople } from "../src/ui/feed.js";
+import { buildFeed, personState, sortPeople, runHighlights, plainLine, dungeonTitle } from "../src/ui/feed.js";
 import { INJURIES } from "../src/data/config.js";
 
 const keyOf = ((m = new Map()) => (e) => m.get(e) ?? m.set(e, m.size + 1).get(e))();
@@ -88,4 +88,22 @@ test("小人狀態文字與排序", () => {
   assert.equal(personState({ ...base, stats: { sanity: 10 } }, INJURIES), "理智低");
   const list = [{ ...base, n: "閒" }, { ...base, n: "出勤", location: "dungeon" }, { ...base, n: "重傷", injury: 2 }];
   assert.deepEqual(sortPeople(list).map((s) => s.n), ["重傷", "出勤", "閒"]);
+});
+
+test("副本卡：只挑大事；房間過程、環境不列", () => {
+  const entries = ["runStart", "env", "roomPass", "relation", "roomFail", "injury", "death", "runEnd"].map((type) => ({ type, text: type }));
+  assert.deepEqual(runHighlights(entries).map((e) => e.type), ["relation", "death"]);
+  assert.equal(plainLine("[密室殺陣・20%・走廊] 兩人打了起來。"), "兩人打了起來。");
+  assert.equal(dungeonTitle("密室殺陣"), "密室殺陣副本");
+  assert.equal(dungeonTitle("主神強制任務"), "主神強制任務");
+});
+
+test("結算紀錄帶簡短結果，存檔讀回來還在", () => {
+  const state = createNewGame(5);
+  assert.ok(startRun(state, "ghost_village", [state.samsarites[0].id]).ok);
+  for (let i = 0; i < 40 && state.runs.length > 0; i++) step(state);
+  const end = state.log.find((e) => e.type === "runEnd");
+  assert.match(end.brief.line, /房|全滅/);
+  assert.ok(Array.isArray(end.brief.gains));
+  assert.deepEqual(deserialize(serialize(state)).log.find((e) => e.type === "runEnd").brief, end.brief);
 });

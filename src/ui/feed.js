@@ -11,6 +11,19 @@ export const MINOR_TYPES = new Set([
   "runStart", "roomPass", "env", "intel", "mutation", "greedy", "runParallel",
 ]);
 
+/** 副本卡上要列出來的「大事」：生死、重傷、感情恩怨、內鬥、特殊事件、奇物、擋刀 */
+export const HIGHLIGHT_TYPES = new Set([...BIG_TYPES, "relation", "drama", "clash", "scheme", "dungeonEvent", "relic", "trait", "tension", "grudge", "rival", "social"]);
+
+/** 副本裡的流水帳：小人近況不列 */
+export const ROUTINE_TYPES = new Set(["runStart", "roomPass", "roomFail", "env", "intel", "mutation", "greedy", "runParallel", "dodge", "erosion"]);
+
+export const runHighlights = (entries) => entries.filter((e) => HIGHLIGHT_TYPES.has(e.type));
+
+/** 拿掉句首的 [副本・20%・房間名] */
+export const plainLine = (text) => text.replace(/^\[[^\]]*\]\s*/, "");
+
+export const dungeonTitle = (name) => (/(副本|任務)$/.test(name) ? name : `${name}副本`);
+
 /**
  * entries：state.log 篩選後的紀錄（舊到新）。回傳區塊（新到舊）。
  * keyOf(entry)：回傳這一條的固定編號；runs：要不要併成「一趟一張卡」；fold：要不要收小事。

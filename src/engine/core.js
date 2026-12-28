@@ -68,12 +68,13 @@ function whoOf(state, text, data) {
 /** 寫一條日誌，同時丟進 state.events 讓畫面層決定要不要自動暫停 */
 export function emit(state, type, text, data = {}) {
   if (!CONFIG.logHiddenTypes.includes(type)) {
-    const { who: given, ...rest } = data;
+    const { who: given, brief, ...rest } = data;
     data = rest;
     const entry = { day: currentDay(state), type, text };
     const who = given ?? whoOf(state, text, data);
     if (who.length > 0) entry.who = who;
     if (logRun) entry.run = { ...logRun };
+    if (brief) entry.brief = brief; // 副本卡用的簡短結果
     state.log.push(entry);
     if (state.log.length > CONFIG.logMax) state.log.splice(0, state.log.length - CONFIG.logMax);
   }
