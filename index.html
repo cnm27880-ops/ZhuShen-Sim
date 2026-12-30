@@ -64,6 +64,17 @@
           <h3 id="rp-results-title">最近回來的</h3>
           <div id="rp-results"></div>
         </section>
+        <!-- 手機：道具分頁（商店、黑市、物資、圖鑑合在一頁，內容由 main.js 畫） -->
+        <section id="bag-page" aria-label="道具">
+          <div class="bag-tabs">
+            <button type="button" data-action="bag-tab" data-id="shop">商店</button>
+            <button type="button" data-action="bag-tab" data-id="market">黑市</button>
+            <button type="button" data-action="bag-tab" data-id="inventory">物資</button>
+            <button type="button" data-action="bag-tab" data-id="relics">圖鑑</button>
+          </div>
+          <p class="bag-paused">在這一頁時，遊戲暫停</p>
+          <div id="bag-body"></div>
+        </section>
 
 
       </main>
@@ -101,7 +112,6 @@
           <!-- 手機「功能」分頁：按鈕分類收起來（按鈕本身由 mobile.js 從上面搬進來） -->
           <div id="menu-groups">
             <div class="mg-direct" data-take="open-gacha"></div>
-            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>道具</b><small>商店・物資</small></button><div class="mg-body" data-take="open-shop open-inventory" hidden></div></section>
             <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>隊伍</b><small>小隊・訓練場・關係・批量回收</small></button><div class="mg-body" data-take="open-squad open-train open-relations open-batch-recycle" hidden><button type="button" data-action="open-train">訓練場</button></div></section>
             <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>管理</b><small>基建・自動・強徵・考核</small></button><div class="mg-body" data-take="open-facility open-auto open-levy open-kpi" hidden></div></section>
             <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>紀錄</b><small>收集・八卦日報・英靈碑・排行榜</small></button><div class="mg-body" data-take="open-collection open-gossip open-stele open-leaderboard" hidden></div></section>
@@ -147,6 +157,12 @@
         <ellipse cx="16" cy="16" rx="6" ry="8.5" fill="#dbeaff"/>
         <path d="M16 12v8M12 16h8" fill="none"/>
       </g>
+      <g id="tab-bag">
+        <path d="M11 9V7a5 5 0 0 1 10 0v2" fill="none"/>
+        <rect x="5" y="8" width="22" height="22" rx="8" fill="#f2a65a"/>
+        <rect x="10" y="19" width="12" height="8" rx="3" fill="#ffe0b8"/>
+        <path d="M5 16h22" fill="none"/>
+      </g>
       <g id="tab-menu">
         <rect x="3" y="3" width="11" height="11" rx="4" fill="#ffd43b"/>
         <rect x="18" y="3" width="11" height="11" rx="4" fill="#8fd08a"/>
@@ -166,6 +182,7 @@
       <button type="button" data-tab="log"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-log"/><use class="ink" href="#tab-log"/></svg><span>日誌</span></button>
       <button type="button" data-tab="people"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-people"/><use class="ink" href="#tab-people"/></svg><span>小人</span></button>
       <button type="button" class="tab-go" data-tab="run"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-go"/><use class="ink" href="#tab-go"/></svg><span>派遣</span><b class="tab-badge runs" hidden></b></button>
+      <button type="button" data-tab="bag"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-bag"/><use class="ink" href="#tab-bag"/></svg><span>道具</span></button>
       <button type="button" data-tab="menu"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-menu"/><use class="ink" href="#tab-menu"/></svg><span>功能</span></button>
     </nav>
 

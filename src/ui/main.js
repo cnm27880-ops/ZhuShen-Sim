@@ -189,7 +189,7 @@ window.addEventListener("pagehide", saveBeforeLeaving);
 
 function schedule() {
   clearTimeout(timer);
-  if (reloading || coverOpen || state.settings.paused || state.gameOver || modal) return;
+  if (reloading || coverOpen || state.settings.paused || state.gameOver || modal || bagShowing()) return;
   const ms = (state.runs.length ? CONFIG.roomMs / CONFIG.roomTicks : CONFIG.tickMs) / state.settings.speed; // 有副本在跑時節奏稍快（房間間隔 ÷ 每房時段數）
   timer = setTimeout(() => {
     step(state);
@@ -254,6 +254,7 @@ function render() {
   renderLog();
   renderRoster();
   renderRunPage();
+  renderBagPage();
   renderModal();
   mobile.refresh(state.runs.length);
   codex.sync(!coverOpen); // 詞條庫懸浮球：封面時藏起來，進遊戲後永遠在最上層
@@ -279,7 +280,7 @@ function stripEmoji(root) {
 }
 /** 原本每個 tick 對 7 個區塊各跑一次 TreeWalker 全掃（連剛建好的全新節點也掃）。改成：第一次全掃，之後用 MutationObserver 只處理「新插入或文字變了」的節點；
  *  觀察者的回呼在同一個工作階段的微任務裡執行，早於瀏覽器繪製，所以畫面上不會閃過 emoji */
-const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list", "rp-runs", "rp-results"];
+const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list", "rp-runs", "rp-results", "bag-body"];
 let emojiObserver = null;
 function watchEmoji() {
   if (emojiObserver) return;
@@ -707,6 +708,25 @@ function renderRunPage() {
   $("rp-results-title").hidden = done.length === 0;
 }
 
+/** 手機「道具」分頁看著的是哪一頁、選了誰。沿用商店／物資視窗的畫法，所以長得像一個沒跳出來的視窗 */
+let bag = { name: "shop", tab: "shop", cat: "medicine", targetId: null, victimId: null };
+
+/** 道具分頁開著嗎：開著時比照原本的商店視窗，遊戲暫停 */
+function bagShowing() {
+  return document.body.dataset.tab === "bag" && window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function renderBagPage() {
+  if (!bagShowing()) return;
+  const open = modal;
+  modal = bag;
+  const html = bag.name === "inventory" ? inventory() : shop();
+  modal = open;
+  setHtml($("bag-body"), html);
+  const current = bag.name === "inventory" ? "inventory" : bag.tab;
+  for (const b of $("bag-page").querySelectorAll('[data-action="bag-tab"]')) b.setAttribute("aria-pressed", String(b.dataset.id === current));
+}
+
 const logView = { key: null, filter: null }; // 上次畫的內容簽章：沒變就什麼都不碰
 
 /** 日誌「現場」版面：最新的在最上面。同一個區塊沿用原本的元素，只換有變的內容 */
@@ -893,8 +913,16 @@ function recentOf(s) {
 let raisedId = null; // 觸控裝置：目前點開（浮起）的卡片
 
 const mobileView = window.matchMedia(MOBILE_QUERY);
-const mobile = initMobile();
-mobileView.addEventListener("change", () => render()); // 轉向或拉窗寬：兩種小人卡互換
+const mobile = initMobile({
+  onTab: () => {
+    render();
+    schedule();
+  },
+});
+mobileView.addEventListener("change", () => {
+  render(); // 轉向或拉窗寬：兩種小人卡互換
+  schedule(); // 從道具分頁轉成寬版：道具頁收起來了，時間接著走
+});
 
 /** 手機的小人卡（撲克牌式） */
 function deckInner(s) {
@@ -2620,6 +2648,11 @@ const actions = {
   "open-shop"() {
     modal = { name: "shop", tab: "shop", cat: modal?.cat ?? "medicine", targetId: modal?.targetId ?? null, victimId: modal?.victimId ?? null };
   },
+  "bag-tab"(el) {
+    const id = el.dataset.id;
+    modal = { cat: "medicine", ...modal, name: id === "inventory" ? "inventory" : "shop", tab: id, note: "" };
+    $("bag-body").scrollTop = 0;
+  },
   "shop-tab"(el) {
     modal.tab = el.dataset.id;
   },
@@ -3026,7 +3059,14 @@ document.addEventListener("click", (event) => {
   const el = event.target.closest("[data-action]");
   if (!el || el.disabled) return;
   if (el.dataset.action !== "toggle-more") $("more-menu").hidden = true; // 點了選單內任何功能（或選單外的按鈕）就收起「更多」
+  // 道具分頁上的按鈕：借用視窗那套動作，做完把狀態收回 bag，不真的開視窗
+  const inBag = !modal && Boolean(el.closest("#bag-page"));
+  if (inBag) modal = bag;
   actions[el.dataset.action]?.(el);
+  if (inBag && (modal?.name === "shop" || modal?.name === "inventory")) {
+    bag = modal;
+    modal = null;
+  }
   afterChange();
 });
 document.addEventListener("click", (event) => {

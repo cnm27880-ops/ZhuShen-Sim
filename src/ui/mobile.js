@@ -128,7 +128,7 @@ function createMover() {
 }
 
 /** 接上分頁列、牌列、鈴鐺、功能分類。回傳的 refresh(副本數) 在每次重畫後呼叫 */
-export function initMobile() {
+export function initMobile({ onTab } = {}) {
   const $ = (id) => document.getElementById(id);
   const tabbar = $("tabbar");
   const sheet = $("bell-sheet");
@@ -190,7 +190,12 @@ export function initMobile() {
     for (const b of tabbar.querySelectorAll("[data-tab]")) b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false");
     if (tab === "people") deck.restore();
   };
-  for (const b of tabbar.querySelectorAll("[data-tab]")) b.addEventListener("click", () => setTab(b.dataset.tab));
+  for (const b of tabbar.querySelectorAll("[data-tab]")) {
+    b.addEventListener("click", () => {
+      setTab(b.dataset.tab);
+      onTab?.(); // 道具頁要現畫、要暫停計時；離開時接著走
+    });
+  }
   window.addEventListener("resize", () => deck.update());
   setTab("log");
 
