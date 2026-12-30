@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fanOffset, nearestIndex, deckCardHtml, bellState } from "../src/ui/mobile.js";
 import { runsHtml } from "../src/ui/runpage.js";
+import { peopleGroups, placeLabel, peopleHtml, summaryHtml } from "../src/ui/peoplepage.js";
 import { createNewGame, createSamsarite } from "../src/engine/core.js";
 import { startRun } from "../src/engine/dungeon.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
@@ -52,4 +53,33 @@ test("派遣分頁：沒有副本只說一聲；有副本列出房間和隊員�
   assert.equal(JSON.stringify(state), before, "只讀，不改狀態、不抽亂數");
   assert.equal(html.match(/<li class="now">/g).length, 1);
   assert.equal(html.match(/data-action="open-detail"/g).length, 2);
+});
+
+test("小人清單：重傷排最前面（人在副本也算重傷），其餘分出勤和待命；只讀不改狀態", () => {
+  const state = createNewGame(5);
+  state.samsarites = [0, 1, 2, 3].map(() => createSamsarite(state, "C"));
+  const [idle, out, hurt, hurtOut] = state.samsarites;
+  const r = startRun(state, DUNGEONS[0].id, [out.id, hurtOut.id]);
+  assert.equal(r.ok, true, r.reason);
+  hurt.injury = 2;
+  hurtOut.injury = 3;
+  const before = JSON.stringify(state);
+  assert.deepEqual(peopleGroups(state.samsarites).map((g) => g.list.map((s) => s.id)), [[hurt.id, hurtOut.id], [out.id], [idle.id]]);
+  assert.equal(placeLabel(state, idle), "主神空間");
+  assert.match(placeLabel(state, out), /(副本|任務)$/);
+  const html = peopleHtml(state);
+  assert.match(html, /長按一列看卡片/);
+  assert.equal(html.match(/class="person-row"/g).length, 4);
+  assert.doesNotMatch(html, /data-action="open-detail"/, "點一下不會開東西，要長按");
+  assert.ok(html.indexOf("重傷 2") < html.indexOf("出勤 1") && html.indexOf("出勤 1") < html.indexOf("待命 1"));
+  assert.match(summaryHtml(state), /重傷 2<\/span>・.*出勤 1<\/span>・.*待命 1</);
+  assert.equal(JSON.stringify(state), before);
+});
+
+test("小人清單：沒有人時給抽卡鈕；名字要跳脫", () => {
+  const state = createNewGame(5);
+  state.samsarites = [];
+  assert.match(peopleHtml(state), /data-action="open-gacha"/);
+  state.samsarites = [{ ...createSamsarite(state, "C"), name: "阿<角>" }];
+  assert.match(peopleHtml(state), /阿&lt;角&gt;/);
 });

@@ -1,4 +1,4 @@
-// 手機版（寬度 760px 以下）：底部分頁列、撲克牌式的小人卡、通知鈴鐺、分類收合的功能頁。只管畫面，不碰遊戲規則。
+// 手機版（寬度 760px 以下）：底部分頁列、小人清單（長按開撲克牌式的卡）、通知鈴鐺、分類收合的功能頁。只管畫面，不碰遊戲規則。
 import { esc } from "./html.js";
 
 export const MOBILE_QUERY = "(max-width: 760px)";
@@ -38,7 +38,6 @@ export function deckCardHtml(v) {
 function createDeck(root, nav) {
   const count = nav.querySelector("#deck-count");
   const [prev, next] = nav.querySelectorAll("[data-deck]");
-  let currentId = null; // 停在中間那張的小人，切分頁回來時回到他身上
   let index = 0;
   let frame = 0;
 
@@ -53,7 +52,6 @@ function createDeck(root, nav) {
     const mid = root.scrollLeft + root.clientWidth / 2;
     const step = list.length > 1 ? centers[1] - centers[0] : list[0].offsetWidth;
     index = nearestIndex(centers, mid);
-    currentId = list[index].dataset.id;
     list.forEach((el, i) => {
       const d = fanOffset(centers[i], mid, step);
       el.style.setProperty("--d", d.toFixed(3));
@@ -94,11 +92,81 @@ function createDeck(root, nav) {
 
   return {
     update,
-    restore() {
-      goTo(root.querySelector(`.card.deck[data-id="${currentId}"]`), "instant");
+    /** 直接停在這個人的牌上（從清單長按進來時用） */
+    show(id) {
+      goTo(root.querySelector(`.card.deck[data-id="${id}"]`), "instant");
       update();
     },
   };
+}
+
+export const LONG_PRESS_MS = 450;
+export const LONG_PRESS_SLOP = 10; // 手指移動超過這麼多像素就當作在滑，不算長按
+
+/**
+ * 清單上的長按：按住一列 LONG_PRESS_MS 才打開。滑動、移開、提早放手都不算。
+ * 回傳 pressing()：手指還按著時清單不要重畫，不然按到一半那一列會被換掉。
+ */
+function createLongPress(list, open) {
+  let timer = 0;
+  let row = null;
+  let x = 0;
+  let y = 0;
+  let scrolledAt = -Infinity;
+  let swallow = false; // 長按成功後，放手產生的那一下點擊不能落到剛打開的卡片上
+
+  const cancel = () => {
+    clearTimeout(timer);
+    row?.classList.remove("pressing");
+    row = null;
+  };
+  list.addEventListener("pointerdown", (e) => {
+    cancel();
+    const target = e.target.closest(".person-row");
+    if (!target || !e.isPrimary || e.button !== 0) return;
+    if (performance.now() - scrolledAt < 150) return; // 按一下把慣性滑動停住，不算長按
+    row = target;
+    x = e.clientX;
+    y = e.clientY;
+    row.classList.add("pressing");
+    timer = setTimeout(() => {
+      const { id } = row.dataset;
+      cancel();
+      swallow = true;
+      open(id);
+    }, LONG_PRESS_MS);
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (row && Math.hypot(e.clientX - x, e.clientY - y) > LONG_PRESS_SLOP) cancel();
+  });
+  window.addEventListener("pointerup", cancel);
+  window.addEventListener("pointercancel", cancel); // 瀏覽器接手捲動時會送這個
+  list.addEventListener(
+    "scroll",
+    () => {
+      scrolledAt = performance.now();
+      cancel();
+    },
+    { passive: true }
+  );
+  // 鍵盤（Enter／空白鍵）按一列也能開，沒有長按可用的人不會卡住
+  list.addEventListener("click", (e) => {
+    const target = e.target.closest(".person-row");
+    if (target && e.detail === 0) open(target.dataset.id);
+  });
+  for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => (swallow = false), true);
+  window.addEventListener(
+    "click",
+    (e) => {
+      if (!swallow) return;
+      swallow = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true
+  );
+
+  return { pressing: () => row !== null };
 }
 
 /** 鈴鐺上要顯示什麼。cards：待決定的卡（{ god, left }）；alerts：出現中的強制任務／洲際碰撞幾件 */
@@ -127,8 +195,11 @@ function createMover() {
   };
 }
 
-/** 接上分頁列、牌列、鈴鐺、功能分類。回傳的 refresh(副本數) 在每次重畫後呼叫 */
-export function initMobile({ onTab } = {}) {
+/**
+ * 接上分頁列、小人清單與牌列、鈴鐺、功能分類。回傳的 refresh(副本數) 在每次重畫後呼叫。
+ * onCardOpen／onCardClose：打開、收起小人卡時通知 main.js（它要把牌照清單順序排好）
+ */
+export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
   const $ = (id) => document.getElementById(id);
   const tabbar = $("tabbar");
   const sheet = $("bell-sheet");
@@ -137,6 +208,22 @@ export function initMobile({ onTab } = {}) {
   const deck = createDeck($("roster"), $("deck-nav"));
   const mover = createMover();
   const view = window.matchMedia(MOBILE_QUERY);
+
+  const closeCard = () => {
+    if (!document.body.classList.contains("people-card")) return;
+    document.body.classList.remove("people-card");
+    onCardClose?.();
+  };
+  const press = createLongPress($("people-list"), (id) => {
+    onCardOpen?.();
+    document.body.classList.add("people-card");
+    deck.show(id);
+  });
+  $("people-back").addEventListener("click", closeCard);
+  // 小人頁長按不要跳出瀏覽器自己的選單
+  $("people-list").closest("footer").addEventListener("contextmenu", (e) => {
+    if (view.matches && document.body.dataset.tab === "people") e.preventDefault();
+  });
 
   const setBell = (open) => {
     sheet.hidden = !open;
@@ -166,7 +253,49 @@ export function initMobile({ onTab } = {}) {
     });
   }
 
+  // 頂欄的兩個小彈出：點「稅」調稅率、點公庫或天數看維持費和空間等級；點旁邊就收起
+  const taxBox = document.querySelector(".tax-ctl");
+  const taxOpen = $("tax-open");
+  const stats = document.querySelector("#topbar .tb-main");
+  const detail = $("tb-detail");
+  const setTax = (open) => {
+    taxBox.classList.toggle("open", open);
+    taxOpen.setAttribute("aria-expanded", String(open));
+  };
+  const setDetail = (open) => {
+    detail.hidden = !open;
+    if (view.matches) stats.setAttribute("aria-expanded", String(open));
+  };
+  const closePops = () => {
+    setTax(false);
+    setDetail(false);
+  };
+  taxOpen.addEventListener("click", () => {
+    setDetail(false);
+    setTax(!taxBox.classList.contains("open"));
+  });
+  stats.addEventListener("click", () => {
+    if (!view.matches) return;
+    setTax(false);
+    setDetail(detail.hidden);
+  });
+  stats.addEventListener("keydown", (e) => {
+    if (view.matches && e.key === "Enter") stats.click();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!taxBox.contains(e.target)) setTax(false);
+    if (!stats.contains(e.target) && !detail.contains(e.target)) setDetail(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closePops();
+  });
+
   function arrange() {
+    closePops();
+    // 手機上公庫／天數那一塊可以點，電腦版照舊只是文字
+    if (view.matches) Object.entries({ role: "button", tabindex: "0", "aria-expanded": "false" }).forEach(([k, v]) => stats.setAttribute(k, v));
+    else ["role", "tabindex", "aria-expanded"].forEach((k) => stats.removeAttribute(k));
+    closeCard();
     mover.restore();
     setBell(false);
     if (!view.matches) return;
@@ -188,7 +317,7 @@ export function initMobile({ onTab } = {}) {
   const setTab = (tab) => {
     document.body.dataset.tab = tab;
     for (const b of tabbar.querySelectorAll("[data-tab]")) b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false");
-    if (tab === "people") deck.restore();
+    closeCard(); // 換分頁、或再按一次「小人」，都回到清單
   };
   for (const b of tabbar.querySelectorAll("[data-tab]")) {
     b.addEventListener("click", () => {
@@ -196,6 +325,10 @@ export function initMobile({ onTab } = {}) {
       onTab?.(); // 道具頁要現畫、要暫停計時；離開時接著走
     });
   }
+  $("people-summary").addEventListener("click", () => {
+    setTab("people");
+    onTab?.();
+  });
   window.addEventListener("resize", () => deck.update());
   setTab("log");
 
@@ -204,6 +337,7 @@ export function initMobile({ onTab } = {}) {
     el.textContent = n || "";
   };
   return {
+    pressing: press.pressing,
     refresh(runCount = 0) {
       deck.update();
       const cards = [...$("log-decide").querySelectorAll(".decide-card")].map((el) => ({ god: el.classList.contains("god"), left: Number(el.dataset.left) }));

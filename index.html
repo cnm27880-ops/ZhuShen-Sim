@@ -16,13 +16,13 @@
 
       <!-- 狀態：公庫（含每日維持費）、結晶（有才顯示）、天數與空間等級 -->
       <div class="tb-main" aria-label="狀態">
-        <div class="stat">
+        <div class="stat stat-treasury">
           <span class="stat-label">主神公庫</span>
           <span class="stat-row"><span id="points" class="stat-value">0</span><span id="upkeep" class="stat-sub" title="每日維持費" hidden></span></span>
         </div>
         <div class="stat" id="karma-box" hidden><span class="stat-label">結晶</span><span id="karma" class="stat-value small">0</span></div>
         <div class="stat stat-day">
-          <span class="stat-label"><span id="day-label">第 1 天</span>・<span id="space-level">Lv.1</span></span>
+          <span class="stat-label"><span id="day-label">第 1 天</span><span class="tb-lv">・<span id="space-level">Lv.1</span></span></span>
           <div id="day-bar"><div id="day-bar-fill"></div></div>
         </div>
       </div>
@@ -30,9 +30,13 @@
       <!-- 控制：稅率、速度、暫停 -->
       <div class="tb-ctl" aria-label="控制">
         <span class="tax-ctl" title="副本結算先抽稅入公庫，剩下由存活隊員平分成私房錢。稅率高：公庫肥但理智下降；稅率低：輪迴者有錢自己逛街、強化。">
-          <span class="stat-label">稅</span><button data-action="tax-down" title="降低稅率">−</button><span id="tax-rate" class="stat-value small">40%</span><button data-action="tax-up" title="提高稅率">＋</button>
+          <!-- 手機：點一下才跳出小膠囊調稅率 -->
+          <button type="button" id="tax-open" aria-expanded="false">稅 <b id="tax-open-rate">40%</b></button>
+          <span class="tax-pop"><span class="stat-label">稅</span><button data-action="tax-down" title="降低稅率">−</button><span id="tax-rate" class="stat-value small">40%</span><button data-action="tax-up" title="提高稅率">＋</button></span>
         </span>
         <div id="speed-controls"></div>
+        <!-- 手機：一顆按鈕，點一下換下一檔倍速 -->
+        <button type="button" id="btn-speed" data-action="cycle-speed" aria-label="遊戲速度，點一下換下一檔">1x</button>
         <button id="btn-pause" class="primary" data-action="toggle-pause" title="空白鍵：暫停／繼續">暫停</button>
       </div>
 
@@ -42,6 +46,8 @@
         <button type="button" class="icon-btn" id="btn-bell" aria-label="通知" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c-5.500 0-9 4-9 10v6l-3 4h24l-3-4v-6c0-6-3.500-10-9-10z" fill="#ffd43b"/><path d="M12 27c1 3 7 3 8 0" fill="none"/></svg><b class="tab-badge" hidden></b></button>
         <button class="icon-btn" data-action="open-settings" title="設定" aria-label="設定"><span class="gear"></span></button>
       </div>
+      <!-- 手機：點公庫／天數才看得到的細節 -->
+      <div id="tb-detail" hidden></div>
     </header>
 
     <!-- 自動暫停時顯示原因 -->
@@ -73,6 +79,7 @@
             <button type="button" data-action="bag-tab" data-id="relics">圖鑑</button>
           </div>
           <p class="bag-paused">在這一頁時，遊戲暫停</p>
+          <p id="bag-karma" hidden></p>
           <div id="bag-body"></div>
         </section>
 
@@ -123,6 +130,9 @@
             <button id="btn-rival" class="alert" data-action="open-rival" style="display: none">洲際碰撞</button>
           </div>
         </div>
+        <!-- 手機：小人分頁先看分組清單，長按一列才打開撲克牌 -->
+        <div id="people-list"></div>
+        <button type="button" id="people-back">‹ 回清單</button>
         <div id="roster"></div>
         <!-- 手機：小人卡的左右鈕 -->
         <div id="deck-nav"><button type="button" data-deck="-1" aria-label="上一張">‹</button><span id="deck-count"></span><button type="button" data-deck="1" aria-label="下一張">›</button></div>
@@ -133,6 +143,8 @@
       <aside id="log-panel">
         <h2>主神監控日誌<span class="rec">REC</span></h2>
         <div id="log-people" aria-label="小人現況"></div>
+        <!-- 手機：取代上面那排小人，只留一行人數，點了跳到「小人」分頁 -->
+        <button type="button" id="people-summary"></button>
         <div id="log-bubble" hidden></div>
         <div id="log-decide" aria-label="要你決定"></div>
         <div id="log-filter"></div>

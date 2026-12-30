@@ -9,6 +9,7 @@ import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
 import { decideHtml } from "./decide.js";
 import { runsHtml } from "./runpage.js";
+import { peopleGroups, peopleHtml, summaryHtml } from "./peoplepage.js";
 import { initMobile, deckCardHtml, MOBILE_QUERY } from "./mobile.js";
 import { buildFeed, personState, sortPeople, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
@@ -254,6 +255,7 @@ function render() {
   renderLog();
   renderRoster();
   renderRunPage();
+  renderPeopleList();
   renderBagPage();
   renderModal();
   mobile.refresh(state.runs.length);
@@ -280,7 +282,7 @@ function stripEmoji(root) {
 }
 /** 原本每個 tick 對 7 個區塊各跑一次 TreeWalker 全掃（連剛建好的全新節點也掃）。改成：第一次全掃，之後用 MutationObserver 只處理「新插入或文字變了」的節點；
  *  觀察者的回呼在同一個工作階段的微任務裡執行，早於瀏覽器繪製，所以畫面上不會閃過 emoji */
-const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list", "rp-runs", "rp-results", "bag-body"];
+const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list", "rp-runs", "rp-results", "bag-body", "people-list"];
 let emojiObserver = null;
 function watchEmoji() {
   if (emojiObserver) return;
@@ -311,6 +313,10 @@ function renderTopbar() {
   $("space-level").textContent = `Lv.${state.spaceLevel}`;
   $("karma").textContent = `${state.karmaCrystals ?? 0}${erosionUnlocked(state) || (state.erosionCrystals ?? 0) > 0 ? ` ／ 侵蝕 ${state.erosionCrystals ?? 0}` : ""}`;
   $("karma-box").hidden = !(state.karmaCrystals > 0 || state.erosionCrystals > 0 || erosionUnlocked(state));
+  // 手機頂欄只留一行：結晶改在道具分頁顯示，維持費和空間等級點公庫／天數才看
+  $("bag-karma").hidden = $("karma-box").hidden;
+  $("bag-karma").textContent = `結晶 ${$("karma").textContent}`;
+  $("tb-detail").textContent = `每日維持費 ${upkeep} 分\n空間等級 Lv.${state.spaceLevel}`;
   $("karma").title = "因果結晶（神級抽卡）／侵蝕結晶（位面侵蝕通關掉落；高階基建、高階突破與超神級抽卡用）";
 
   if ($("speed-controls").dataset.key !== String(state.settings.speed)) {
@@ -320,6 +326,7 @@ function renderTopbar() {
       .join("");
     $("speed-controls").dataset.key = String(state.settings.speed);
   }
+  $("btn-speed").textContent = `${state.settings.speed}x`;
   document.body.style.setProperty("--speed", state.settings.speed); // 讓小人滑動速度跟著遊戲速度變快
   $("btn-pause").textContent = state.settings.paused ? "繼續" : "暫停";
   const taxPct = Math.round(taxRateOf(state) * 100);
@@ -329,6 +336,8 @@ function renderTopbar() {
   $("tax-rate").classList.toggle("tax-high", taxPct >= 60);
   $("tax-rate").title = taxPct <= 30 ? "低稅安撫：在空間的人每日理智 +1，但公庫變瘦" : taxPct >= 60 ? "高壓徵稅：在空間的人每日理智下降（≥60% -2、≥80% -4）" : "";
   $("tax-rate").textContent = `${taxPct}%`;
+  $("tax-open-rate").textContent = `${taxPct}%`;
+  $("tax-open-rate").className = $("tax-rate").classList.contains("tax-low") ? "tax-low" : taxPct >= 60 ? "tax-high" : "";
   $("btn-pause").classList.toggle("active", state.settings.paused);
 
   $("banner").style.display = state.settings.paused && bannerText ? "block" : "none";
@@ -708,6 +717,17 @@ function renderRunPage() {
   $("rp-results-title").hidden = done.length === 0;
 }
 
+/** 手機：日誌上方的人數一行，和「小人」分頁的分組清單 */
+function renderPeopleList() {
+  if (!mobileView.matches) return;
+  setHtml($("people-summary"), summaryHtml(state));
+  if (mobile.pressing()) return; // 手指按著時不換掉清單
+  const list = $("people-list");
+  const top = list.scrollTop;
+  setHtml(list, peopleHtml(state));
+  list.scrollTop = top;
+}
+
 /** 手機「道具」分頁看著的是哪一頁、選了誰。沿用商店／物資視窗的畫法，所以長得像一個沒跳出來的視窗 */
 let bag = { name: "shop", tab: "shop", cat: "medicine", targetId: null, victimId: null };
 
@@ -913,7 +933,23 @@ function recentOf(s) {
 let raisedId = null; // 觸控裝置：目前點開（浮起）的卡片
 
 const mobileView = window.matchMedia(MOBILE_QUERY);
+// 手機的小人卡開著時，牌的順序固定成打開那一刻的清單順序，左右滑到一半不會因為有人出勤而跳位
+let deckOrder = null;
+const listOrder = () => peopleGroups(state.samsarites).flatMap((g) => g.list);
+function deckList() {
+  if (!deckOrder) return listOrder();
+  const at = (s) => (deckOrder.indexOf(s.id) + 1 || deckOrder.length + 1) - 1; // 打開後才來的人排最後
+  return [...state.samsarites].sort((a, b) => at(a) - at(b));
+}
 const mobile = initMobile({
+  onCardOpen: () => {
+    deckOrder = listOrder().map((s) => s.id);
+    renderRoster();
+  },
+  onCardClose: () => {
+    deckOrder = null;
+    render();
+  },
   onTab: () => {
     render();
     schedule();
@@ -1006,7 +1042,7 @@ function renderRoster() {
   root.style.removeProperty("--overlap"); // 一律堆疊（人少也疊）
   const ids = new Set(state.samsarites.map((s) => String(s.id)));
   for (const c of [...root.children]) if (!ids.has(c.dataset.id)) c.remove();
-  state.samsarites.forEach((s, i) => {
+  (mobileView.matches ? deckList() : state.samsarites).forEach((s, i) => {
     let el = root.querySelector(`.card[data-id="${s.id}"]`);
     if (!el) {
       el = document.createElement("div");
@@ -1096,8 +1132,8 @@ function renderModal() {
     shownModal = null;
     return;
   }
-  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal, closeButton) };
-  $("modal").innerHTML = builders[modal.name]();
+  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal) };
+  $("modal").innerHTML = modalTools() + builders[modal.name]();
   // 換了一個彈窗就捲回最上面（同一個彈窗重畫、切分頁則保留位置）
   const key = `${modal.name}:${modal.id ?? modal.dead ?? ""}`;
   if (key !== shownModal) $("modal").scrollTop = 0;
@@ -1105,7 +1141,12 @@ function renderModal() {
   if (modal.name === "gossip") drawGossipCard($("gossip-canvas"), buildGossip(state)); // 畫報紙圖卡（Canvas，要等 innerHTML 寫完才拿得到元素）
 }
 
-const closeButton = `<button data-action="close-modal">關閉</button>`;
+/** 視窗右上角：叉叉（一定要選一個的視窗沒有）和手機用的詞條庫鈕（視窗開著時浮球會收起來，免得蓋住叉叉） */
+function modalTools() {
+  const closable = modal.name !== "gameOver" && !modal.forced;
+  const close = modal.name === "runResult" ? "close-run-report" : "close-modal";
+  return `<div class="modal-tools"><button type="button" class="modal-codex" data-action="codex-open">詞條庫</button>${closable ? `<button type="button" class="modal-x" data-action="${close}" aria-label="關閉">×</button>` : ""}</div>`;
+}
 
 /** 派遣用的副本定義：強制任務是動態副本（依當下名冊算 R），其他查資料表 */
 function dungeonById(id) {
@@ -1284,7 +1325,6 @@ function dispatch() {
     <div class="summary">${summary}${erosionBox || greedyBox ? `<div class="summary-opts">${erosionBox}${greedyBox}</div>` : ""}</div>
     <div class="modal-actions dispatch-actions">
       <div class="dispatch-short">${dispatchHint ? `<span class="bad">⚠ ${dispatchHint}</span>` : shortSummary}</div>
-      ${closeButton}
       <button class="primary" data-action="confirm-dispatch" ${party.length === 0 ? "disabled" : ""}>出發</button>
     </div>`;
 }
@@ -1315,8 +1355,7 @@ function gacha() {
   return `<h3>抽卡</h3>
     <p>積分 <b>${state.points}</b>${state.points < 0 ? ` <span class="bad">（負債中）</span>` : ""}・因果結晶 <b>${state.karmaCrystals ?? 0}</b></p>
     <div class="summary gacha-theme">本週主題：<b>${theme.set.name}</b>（${theme.daysLeft} 天後換）<div class="theme-tags">${themeTags}</div>${tagPanel()}<small>抽卡時這三個標籤比較容易出現；階級機率、價格、保底不變。</small></div>
-    <div class="option-list">${pools}</div>${result}
-    <div class="modal-actions">${closeButton}</div>`;
+    <div class="option-list">${pools}</div>${result}`;
 }
 
 /** 商店：三個分頁——常駐制式商店／8 格分槽黑市／奇物圖鑑。商店與黑市都要先選「給誰用」 */
@@ -1364,7 +1403,7 @@ function shop() {
     ${target && (tab === "market" || (tab === "shop" && ["gear", "bloodline"].includes(modal.cat))) ? `<div class="shop-now"><b>👀 ${target.name} 現在穿的</b>${Object.entries(SHOP_SLOT_LABELS).map(([slot, label]) => { const it = getShopItem(target.gear?.[slot]); return `<div class="shop-now-row"><span class="bio-gear-slot">${label}</span><span class="${it ? "" : "muted"}">${it ? `${it.name}${target.soulbound?.[slot] ? " 🔒" : ""}` : "（空）"}</span>${it ? `<small class="good">${Object.entries(it.stats ?? {}).map(([k, v]) => `${STAT_LABEL[k]}${v >= 0 ? "+" : ""}${v}`).join(" ")}</small>` : ""}</div>`; }).join("")}<small class="muted">買同一欄的裝備會直接換掉現有的那件。</small></div>` : ""}
     ${modal.note ? `<div class="summary">${modal.note}</div>` : ""}
     ${body}
-    <div class="modal-actions">${modal.lockTarget ? `<button data-action="back-to-profile">↩ 回檔案頁</button>` : ""}${closeButton}</div>`;
+    ${modal.lockTarget ? `<div class="modal-actions"><button data-action="back-to-profile">↩ 回檔案頁</button></div>` : ""}`;
 }
 
 const STAT_LABEL = { power: "戰力", hp: "生命", defense: "防禦", speed: "速度", luck: "氣運" };
@@ -1476,7 +1515,7 @@ function inventory() {
     <div class="option-list">${stock}</div>
     ${item ? `<h3>給誰用【${item.name}】？</h3><div style="margin:0 0 8px"><button class="pill primary" data-action="use-stock-all">⚡ 一鍵餵給所有需要的人</button></div><div class="option-list">${people || `<div class="empty">主神空間裡沒有人。</div>`}</div>` : ""}
     ${modal.note ? `<div class="summary" style="margin-top:8px">${modal.note}</div>` : ""}
-    <div class="modal-actions"><button data-action="open-shop">🛒 去商店補貨</button>${closeButton}</div>`;
+    <div class="modal-actions"><button data-action="open-shop">🛒 去商店補貨</button></div>`;
 }
 
 function shopMarketTab(home, target) {
@@ -1533,11 +1572,11 @@ function shopRelicTab() {
 function detail() {
   if (modal.dead != null) {
     const gb = graveBio(state, modal.dead);
-    return gb ? bioCard(gb, null) : `<h3>查無此人</h3><div class="modal-actions">${closeButton}</div>`;
+    return gb ? bioCard(gb, null) : `<h3>查無此人</h3>`;
   }
   const who = getSamsarite(state, modal.id);
   if (who) return bioCard(bioOf(state, who), who);
-  return `<h3>查無此人</h3><p>這個人已經不在了。</p><div class="modal-actions">${closeButton}</div>`;
+  return `<h3>查無此人</h3><p>這個人已經不在了。</p>`;
 }
 
 const SLOT_ICON = { weapon: "", armor: "", accessory: "", bloodline: "" }; // 傳記不用 emoji，欄位名稱本身就夠清楚
@@ -1663,7 +1702,7 @@ function bioCard(b, s) {
     <section class="bio-sec"><h4>🏆 成就</h4><div class="bio-achs">${ach}</div></section>
     ${s ? `<details class="bio-more"><summary>📊 詳細數值（生命／防禦／維持費／標籤效果…）</summary>${statsTable(s)}<h4>人際關係（雙向數字）</h4><div class="rel-list">${relationRows(s)}</div></details>` : ""}
     ${revive}
-    <div class="modal-actions">${s ? "" : `<button data-action="open-settings">↩ 回設定</button>`}${closeButton}</div>
+    ${s ? "" : `<div class="modal-actions"><button data-action="open-settings">↩ 回設定</button></div>`}
   </div>`;
 }
 
@@ -1735,8 +1774,7 @@ function relations() {
     ? pairs.map(({ a, b, html }) => `<div class="rel-row"><b>${a.name}</b> ↔ <b>${b.name}</b>${html}</div>`).join("")
     : `<div class="empty">大家還不熟。等他們在主神空間待久一點，八卦就來了。</div>`;
   return `<h3>關係總覽</h3>
-    <div class="rel-list">${body}</div>
-    <div class="modal-actions">${closeButton}</div>`;
+    <div class="rel-list">${body}</div>`;
 }
 
 /** 批量回收面板：勾選多人一次推進回收爐；隊長、綁定神裝者、副本／催熟艙中的人自動排除 */
@@ -1766,7 +1804,7 @@ function batchRecycle() {
     <div class="pill-row" style="margin:0 0 8px"><button class="pill" data-action="br-weakest" data-n="5">最弱 5 人</button><button class="pill" data-action="br-weakest" data-n="10">最弱 10 人</button><button class="pill" data-action="br-rank" data-rank="C">全部 C 級</button><button class="pill" data-action="br-clear">清除</button></div>
     <div class="option-list" style="max-height:46vh;overflow-y:auto">${list || `<div class="empty">主神空間裡沒有人。</div>`}</div>
     <div class="summary" style="margin-top:8px">已選 <b>${chosen.length}</b> 人・返還 <b>${refund}</b> 分・剩下 ${left} 人每人理智 <b>-${loss}</b>${left <= 1 && chosen.length ? `<br /><span class="bad">⚠️ 幾乎推光了，小心空投與破產連鎖。</span>` : ""}</div>
-    <div class="modal-actions">${closeButton}<button class="danger" data-action="br-ask" ${chosen.length ? "" : "disabled"}>下一步：確認</button></div>`;
+    <div class="modal-actions"><button class="danger" data-action="br-ask" ${chosen.length ? "" : "disabled"}>下一步：確認</button></div>`;
 }
 
 function confirmRecycle() {
@@ -1806,7 +1844,7 @@ function squad() {
     .map(([id, label]) => `<button data-action="squad-tab" data-id="${id}" class="${tab === id ? "active" : ""}">${label}</button>`)
     .join("");
   const body = { command: squadCommand, armory: squadArmory, chronicle: squadChronicle, rogue: squadRogue }[tab]();
-  return `<h3>👑 小隊指揮部</h3><div class="tabs">${tabs}</div>${body}<div class="modal-actions">${closeButton}</div>`;
+  return `<h3>👑 小隊指揮部</h3><div class="tabs">${tabs}</div>${body}`;
 }
 
 /** 五大流派完整效果對照表（指揮部頂部與上崗手冊共用） */
@@ -1914,8 +1952,7 @@ function stele() {
     <h4>英靈碑 <small>全隊戰力 +${Math.round(steleBonusOf(state) * 100)}%</small></h4>
     <div class="option-list">${rows}</div>
     <h4>陣亡名單 <small>共 ${state.graveyard.length} 人</small></h4>
-    <div class="grave-list">${graveRows() || `<div class="empty">還沒有人死。</div>`}</div>
-    <div class="modal-actions">${closeButton}</div>`;
+    <div class="grave-list">${graveRows() || `<div class="empty">還沒有人死。</div>`}</div>`;
 }
 
 /** 陣亡名單（新的在上面），點一列看他的一生；設定頁和紀念碑共用 */
@@ -1932,8 +1969,7 @@ function train() {
     .map((s) => `<div class="option" data-action="view-manage" data-id="${s.id}">${rankBadge(s.rank)}<span class="grow">${s.name}<br /><small>戰力 ${effectivePower(s)}・${injuryLabel(s)}</small></span></div>`)
     .join("");
   return `<h3>訓練場 <small>選一個人強化</small></h3>
-    <div class="option-list">${rows || `<div class="empty">空間裡沒有人。</div>`}</div>
-    <div class="modal-actions">${closeButton}</div>`;
+    <div class="option-list">${rows || `<div class="empty">空間裡沒有人。</div>`}</div>`;
 }
 
 /** 處理衝突後的回覆：麻煩清單開著就寫在清單上，從日誌卡片按的就跳小提示 */
@@ -1978,8 +2014,7 @@ function tensionPanel() {
     <p class="hint">人越多，吵架越多。不處理的摩擦會升級，雙方怨氣與仇恨一起漲；怨氣 ≥ ${T.crisisAt} 的人每天都有機會出大事。小事（初起）無視也行，但別讓它拖到一觸即發。期限是遊戲內日數，暫停時不會減少。<br />預防：讓合得來的人同隊、選能服眾的隊長（會自動勸架）、戀人／好友不容易吵、必要時讓人放假分開。</p>
     ${modal.note ? `<div class="summary" style="margin-bottom:8px">${modal.note}</div>` : ""}
     <div class="option-list">${rows || `<div class="empty">目前沒有待處理的摩擦。</div>`}</div>
-    ${angry ? `<h4 style="margin:10px 0 4px">⚠️ 怨氣偏高的人</h4><div class="option-list">${angry}</div>` : ""}
-    <div class="modal-actions">${closeButton}</div>`;
+    ${angry ? `<h4 style="margin:10px 0 4px">⚠️ 怨氣偏高的人</h4><div class="option-list">${angry}</div>` : ""}`;
 }
 
 /** 強徵私房錢面板：三檔預覽、冷卻、發動結果（手動，沒有自動版） */
@@ -2000,15 +2035,13 @@ function levyPanel() {
   return `<h3>🧧 強徵私房錢 <small>${cd > 0 ? `冷卻中，還要 ${cd} 天` : "可發動"}</small></h3>
     <p class="hint">主神壓榨你，你壓榨輪迴者。每人先保留保命底線，其餘按比例收進公庫（不計入考核營收）。被徵的人可能拒繳：低理智、有戀人護著、穿綁定裝備或對隊長有怨氣的人更容易拒繳，拒繳者對隊長的好感會扣更多，叛逃風險跟著升高。強徵會吃掉輪迴者逛街買裝備、強化的錢。累計 ${g?.count ?? 0} 次、收 ${(g?.collected ?? 0).toLocaleString()} 分、被拒繳 ${g?.refusals ?? 0} 人次。</p>
     <div class="option-list">${rows}</div>
-    ${modal.note ? `<div class="summary" style="margin-top:8px">${modal.note}</div>` : ""}
-    <div class="modal-actions">${closeButton}</div>`;
+    ${modal.note ? `<div class="summary" style="margin-top:8px">${modal.note}</div>` : ""}`;
 }
 
 /** 主神考核面板（A-2）：本期進度、抽成現況、近期紀錄。全自動，只看不用按 */
 function kpi() {
   if (!pressureActive(state)) {
-    return `<h3>📋 主神考核</h3><div class="empty">空間升到 Lv.${CONFIG.pressure.startLevel} 後，主神才會開始抽成與考核。</div>
-      <div class="modal-actions">${closeButton}</div>`;
+    return `<h3>📋 主神考核</h3><div class="empty">空間升到 Lv.${CONFIG.pressure.startLevel} 後，主神才會開始抽成與考核。</div>`;
   }
   const p = state.pressure;
   const st = kpiStatus(state);
@@ -2021,8 +2054,7 @@ function kpi() {
     <div class="option-list">${rows}</div>
     <p class="hint">三項過兩項算達標：理智 +${CONFIG.pressure.passSanity}、下期抽成減半；全過另送 ${CONFIG.pressure.perfectFreeRefresh} 次免費黑市刷新（目前剩 ${p.freeRefresh ?? 0} 次）。未達標：罰金、理智 -${CONFIG.pressure.failSanity}、抽成加課。獎勵不含戰力。全自動結算，不會暫停。</p>
     <p class="hint">主神抽成：公庫超過 ${exemptOf(state).toLocaleString()} 的部分每日按級距抽（目前倍率 ×${mult}）。累計抽成 ${p.titheTotal.toLocaleString()}、罰金 ${p.fineTotal.toLocaleString()}。</p>
-    ${hist ? `<div class="option-list">${hist}</div>` : ""}
-    <div class="modal-actions">${closeButton}</div>`;
+    ${hist ? `<div class="option-list">${hist}</div>` : ""}`;
 }
 
 function settings() {
@@ -2044,7 +2076,6 @@ function settings() {
     <div class="summary">${graves}</div>
     <div class="modal-actions">
       <button class="danger" data-action="reset-game">刪除存檔並重新開始</button>
-      ${closeButton}
     </div>`;
 }
 
@@ -2073,8 +2104,7 @@ function autoPanel() {
   return `<h3>自動小幫手</h3>
     <div class="option-list">${master}${cards}</div>${note}
     <div style="margin-top:8px"><button data-action="toggle-auto-advanced">${modal.advanced ? "▲ 收起進階自訂" : "▼ 進階自訂（展開全部開關）"}</button></div>
-    ${advanced}
-    <div class="modal-actions">${closeButton}</div>`;
+    ${advanced}`;
 }
 
 /** 自動功能的維護費小字（engine/autoFee.js）：開著又欠費時標紅說明後果 */
@@ -2088,7 +2118,7 @@ function autoFeeNote(id, on) {
 /** 洲際碰撞預警彈窗（4-F-1）：刷出當天與剩餘 1 天；可立即編隊，或稍後處理（逾時主神自動徵召精銳） */
 function rivalAlert() {
   const rv = rivalInfo(state);
-  if (!rv) return `<h3>⚔️ 洲際碰撞</h3><p>這場碰撞已經處理完了。</p><div class="modal-actions">${closeButton}</div>`;
+  if (!rv) return `<h3>⚔️ 洲際碰撞</h3><p>這場碰撞已經處理完了。</p>`;
   const left = rv.pending.deadlineDay - currentDay(state);
   return `<h3>⚔️ 洲際碰撞預警：${rv.squad.icon} ${rv.squad.name}</h3>
     <div class="summary"><b>${rv.squad.intro}</b><br />${rv.squad.desc}<br />
@@ -2096,7 +2126,7 @@ function rivalAlert() {
       期限：第 ${rv.pending.deadlineDay} 天前（剩 ${left} 天），逾時主神會自動徵召戰力最高的 ${CONFIG.rival.draftSize} 人迎戰。<br />
       <span class="bad">落敗：公庫 -${Math.round(CONFIG.rival.lossPointsPct * 100)}%（公庫為負不扣）、參戰者重傷＋理智 -${CONFIG.rival.lossSanity}，對隊長怨氣深的人可能跟敵隊私奔。</span>
       ${rv.defectors.length ? `<br /><span class="bad">💔 敵隊裡有 ${rv.defectors.length} 名我方叛逃者：${rv.defectors.map((d) => d.name).join("、")}</span>` : ""}</div>
-    <div class="modal-actions">${closeButton}<button class="primary" data-action="open-rival">立即編隊</button></div>`;
+    <div class="modal-actions"><button class="primary" data-action="open-rival">立即編隊</button></div>`;
 }
 
 /** 主神空間基建面板（4-F-3）：5 座永久設施、侵蝕結晶、自動建設與自動挑戰侵蝕開關 */
@@ -2136,8 +2166,7 @@ function facility() {
     <h3>⚙️ 自動化中樞 <small>要花錢蓋、每天吃維護費、會故障，放著不管遲早壞光</small></h3>
     <div class="option-list">${autoCards}</div>
     <label class="option"><input type="checkbox" data-state-key="autoUpgradeFacilities" ${state.autoUpgradeFacilities ? "checked" : ""} /><span class="grow">自動建設${autoFeeNote("build", state.autoUpgradeFacilities)}</span></label>
-    <label class="option"><input type="checkbox" data-state-key="autoErosion" ${state.autoErosion ? "checked" : ""} ${erosionUnlocked(state) ? "" : "disabled"} /><span class="grow">自動挑戰侵蝕${erosionUnlocked(state) ? autoFeeNote("erosion", state.autoErosion) : ""}</span></label>
-    <div class="modal-actions">${closeButton}</div>`;
+    <label class="option"><input type="checkbox" data-state-key="autoErosion" ${state.autoErosion ? "checked" : ""} ${erosionUnlocked(state) ? "" : "disabled"} /><span class="grow">自動挑戰侵蝕${erosionUnlocked(state) ? autoFeeNote("erosion", state.autoErosion) : ""}</span></label>`;
 }
 const squadStyleHint = () => (state.squad?.style === "communal" ? "<br /><small>🤝 共產互助流：互助金超過軟上限的部分，升級最多可折抵 30% 造價。</small>" : "");
 
@@ -2147,7 +2176,7 @@ function gossip() {
   return `<h3>📰 主神八卦日報</h3>
     <div style="text-align:center"><canvas id="gossip-canvas" width="${cfg.width}" height="${cfg.height}" style="width:min(100%,${Math.round(cfg.width / 2)}px);height:auto;border:1px solid #888;border-radius:4px"></canvas></div>
     <div class="summary" style="margin-top:8px">本局種子碼：<b id="gossip-seed">${state.seed ?? "（舊存檔無種子碼）"}</b>${modal?.note ? `　<span class="good">${modal.note}</span>` : ""}</div>
-    <div class="modal-actions">${closeButton}
+    <div class="modal-actions">
       <button data-action="gossip-copy" ${state.seed == null ? `disabled title="舊存檔無種子碼，無法複製"` : ""}>📋 複製種子碼</button>
       <button class="primary" data-action="gossip-download">💾 下載 PNG 圖卡</button>
     </div>`;
@@ -2155,7 +2184,7 @@ function gossip() {
 
 function runResult() {
   const r = state.runReports[0];
-  if (!r) return `<h3>副本結算</h3><p>沒有待看的結算。</p><div class="modal-actions">${closeButton}</div>`;
+  if (!r) return `<h3>副本結算</h3><p>沒有待看的結算。</p>`;
   const waiting = state.runReports.length - 1;
   const survivors = r.survivors.length
     ? r.survivors.map((s) => `${s.name}${s.injury > 0 ? `（${INJURIES[s.injury].name}）` : ""}`).join("、")
@@ -2210,7 +2239,7 @@ function activeWishList() {
 function wish() {
   const list = pendingWishes(state);
   const w = list.find((x) => x.id === modal.id) ?? list[0]; // 從卡片點「詳細」會指定是哪一個
-  if (!w) return `<h3>🙏 許願</h3><h4>進行中的許願</h4>${activeWishList()}<div class="modal-actions">${closeButton}</div>`;
+  if (!w) return `<h3>🙏 許願</h3><h4>進行中的許願</h4>${activeWishList()}`;
   const s = getSamsarite(state, w.samsariteId);
   const def = getWish(w.kind);
   const vars = wishVars(state, w);
@@ -2235,7 +2264,6 @@ function wish() {
     <div class="modal-actions">
       <button class="danger" data-action="refuse-wish" data-id="${w.id}">拒絕</button>
       <button class="primary" data-action="accept-wish" data-id="${w.id}" ${check.ok ? "" : "disabled"}>答應</button>
-      ${closeButton}
     </div>`;
 }
 
@@ -2243,7 +2271,7 @@ function godEvent() {
   const ev = pendingGodEvent(state);
   if (!ev) {
     const m = activeMission(state);
-    if (!m) return `<h3>👁 主神搞事</h3><p>主神暫時沒有新花樣。</p><div class="modal-actions">${closeButton}</div>`;
+    if (!m) return `<h3>👁 主神搞事</h3><p>主神暫時沒有新花樣。</p>`;
     const s = getSamsarite(state, m.samsariteId);
     return `<h3>🚨 突襲任務進行中</h3>
       <div class="summary">
@@ -2252,8 +2280,7 @@ function godEvent() {
         期限：第 ${m.deadlineDay} 天前（還剩 ${m.deadlineDay - currentDay(state)} 天）<br />
         <span class="good">完成 → +${m.reward} 分，${s.name} 高興</span><br />
         <span class="bad">逾期 → 扣 ${m.penalty ?? CONFIG.godEvent.kinds.raid.penaltyPoints} 分，${s.name} 不爽</span>
-      </div>
-      <div class="modal-actions">${closeButton}</div>`;
+      </div>`;
   }
   const def = getGodEvent(ev.kind);
   const vars = godVars(state, ev);
@@ -2271,7 +2298,6 @@ function godEvent() {
     <div class="modal-actions">
       <button class="danger" data-action="accept-god">${ev.mode === "raid" ? "接下任務" : "照辦"}</button>
       <button class="primary" data-action="resolve-god" ${check.ok ? "" : "disabled"}>花 ${vars.cost} 分化解</button>
-      ${closeButton}
     </div>`;
 }
 
@@ -2585,6 +2611,9 @@ const actions = {
   },
   "set-speed"(el) {
     state.settings.speed = Number(el.dataset.value);
+  },
+  "cycle-speed"() {
+    state.settings.speed = CONFIG.speeds[(CONFIG.speeds.indexOf(state.settings.speed) + 1) % CONFIG.speeds.length];
   },
   "open-dispatch"() {
     dispatchHint = "";
