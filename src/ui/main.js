@@ -8,6 +8,7 @@ import { leaderboardHtml } from "./leaderboard.js";
 import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
 import { decideHtml } from "./decide.js";
+import { runsHtml } from "./runpage.js";
 import { initMobile, deckCardHtml, MOBILE_QUERY } from "./mobile.js";
 import { buildFeed, personState, sortPeople, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
@@ -252,8 +253,9 @@ function render() {
   renderDecide();
   renderLog();
   renderRoster();
+  renderRunPage();
   renderModal();
-  mobile.refresh();
+  mobile.refresh(state.runs.length);
   codex.sync(!coverOpen); // 詞條庫懸浮球：封面時藏起來，進遊戲後永遠在最上層
   codex.setFocus(modal?.name === "detail" && modal.id != null && modal.dead == null ? modal.id : null); // 開著小人檔案頁：詞條庫自動把他的詞條置頂，關掉就取消
   watchEmoji(); // 第一次全掃一遍，之後只處理新插入／變動的節點（不再每 tick 走遍 7 個區塊的全部文字）
@@ -277,7 +279,7 @@ function stripEmoji(root) {
 }
 /** 原本每個 tick 對 7 個區塊各跑一次 TreeWalker 全掃（連剛建好的全新節點也掃）。改成：第一次全掃，之後用 MutationObserver 只處理「新插入或文字變了」的節點；
  *  觀察者的回呼在同一個工作階段的微任務裡執行，早於瀏覽器繪製，所以畫面上不會閃過 emoji */
-const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list"];
+const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list", "rp-runs", "rp-results"];
 let emojiObserver = null;
 function watchEmoji() {
   if (emojiObserver) return;
@@ -330,7 +332,7 @@ function renderTopbar() {
 
   $("banner").style.display = state.settings.paused && bannerText ? "block" : "none";
   if ($("banner").dataset.key !== bannerText) {
-    $("banner").innerHTML = `${bannerText}<button data-action="toggle-pause">繼續</button>`;
+    $("banner").innerHTML = `${bannerText}<button type="button" class="banner-go">去處理</button><button data-action="toggle-pause">繼續</button>`;
     $("banner").dataset.key = bannerText;
   }
 
@@ -688,6 +690,21 @@ function runCardHtml(b) {
 /** 日誌上方「要你決定」：許願、主神搞事、隊員衝突（內容沒變就不重畫，點按鈕才不會被打斷） */
 function renderDecide() {
   setHtml($("log-decide"), decideHtml(state));
+}
+
+let runResultsKey = null;
+
+/** 手機「派遣」分頁：進行中的副本，下面接最近回來的三趟 */
+function renderRunPage() {
+  if (!mobileView.matches) return;
+  setHtml($("rp-runs"), runsHtml(state));
+  const last = state.log.at(-1);
+  const key = `${state.log.length}|${last ? entryKey(last) : 0}`;
+  if (key === runResultsKey) return;
+  runResultsKey = key;
+  const done = buildFeed(state.log, { keyOf: entryKey, runs: true, fold: false }).filter((b) => b.kind === "run" && b.done).slice(0, 3);
+  setHtml($("rp-results"), done.map(runCardHtml).join(""));
+  $("rp-results-title").hidden = done.length === 0;
 }
 
 const logView = { key: null, filter: null }; // 上次畫的內容簽章：沒變就什麼都不碰
@@ -2234,10 +2251,10 @@ function godEvent() {
 const GUIDE_PAGES = {
   newbie: [
     ["1. 🌌 你是誰？怎麼贏？", "你是「主神空間」的新任主管！目標是**招募輪迴者、派去幻想世界闖關賺積分**，培養神級強者擊敗各章尾王升級空間，順便吃瓜看他們談戀愛或內鬥。"],
-    ["2. ⚔️ 第一步：派人打工", "點一下空島上的**【傳送門】**（派遣），挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
+    ["2. ⚔️ 第一步：派人打工", "按**【派遣】**（手機在下方「派遣」分頁，電腦版也可以點空島上的傳送門），挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
     ["3. 💰 第二步：收稅與逛街", "獎金會按稅率分給**「主神公庫」與「隊員私房錢」**。隊員每晚會自己花私房錢買藥換裝；公庫則用來**抽卡招募新人、付維持費，或買神裝賞賜愛將**。"],
     ["4. 🧬 第三步：開鎖推尾王", "隊員換上好裝、解開**「基因鎖」**戰力暴漲後，即可挑戰章節**【尾王關卡】**！首通尾王就能升級主神空間，解鎖新章節、更高階的商品與小隊隊長。"],
-    ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）或上方的暫停鈕可隨時暫停／繼續**，上方也能調倍速。想掛機就按下方的**【自動】**打開自動小幫手、開啟自動派遣，你只需在主神事件或定期強制大考時出手決策！"],
+    ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）或上方的暫停鈕可隨時暫停／繼續**，上方也能調倍速。想掛機就按**【自動】**（手機在「功能」的「管理」裡）打開自動小幫手、開啟自動派遣，你只需在主神事件或定期強制大考時出手決策！"],
   ],
   advanced: [
     ["🛡️ 保護心血愛將不暴斃", "點小人打開人物檔案，按**「🔒 鎖定（不自動派遣）」**就不會亂跑送頭；公庫賞賜裝備自帶靈魂綁定（加理智且不被亂換），黑市有時會賣**替死道具**（例如護身玉符）可以保命。"],

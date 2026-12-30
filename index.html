@@ -38,6 +38,8 @@
 
       <!-- 功能 -->
       <div class="tb-group tb-tools" aria-label="功能">
+        <!-- 手機：通知鈴鐺（待你決定的事） -->
+        <button type="button" class="icon-btn" id="btn-bell" aria-label="通知" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c-5.500 0-9 4-9 10v6l-3 4h24l-3-4v-6c0-6-3.500-10-9-10z" fill="#ffd43b"/><path d="M12 27c1 3 7 3 8 0" fill="none"/></svg><b class="tab-badge" hidden></b></button>
         <button class="icon-btn" data-action="open-settings" title="設定" aria-label="設定"><span class="gear"></span></button>
       </div>
     </header>
@@ -54,6 +56,13 @@
           <div id="space-map"></div>
           <div id="dungeon-view" style="display: none"></div>
           <div id="run-list" style="display: none"></div>
+        </section>
+        <!-- 手機：派遣分頁 -->
+        <section id="run-page" aria-label="派遣">
+          <button type="button" class="rp-go" data-action="open-dispatch">派遣小隊</button>
+          <div id="rp-runs"></div>
+          <h3 id="rp-results-title">最近回來的</h3>
+          <div id="rp-results"></div>
         </section>
 
 
@@ -88,6 +97,15 @@
                 <button id="btn-guide" data-action="open-guide">手冊</button>
               </div>
             </div>
+          </div>
+          <!-- 手機「功能」分頁：按鈕分類收起來（按鈕本身由 mobile.js 從上面搬進來） -->
+          <div id="menu-groups">
+            <div class="mg-direct" data-take="open-gacha"></div>
+            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>道具</b><small>商店・物資</small></button><div class="mg-body" data-take="open-shop open-inventory" hidden></div></section>
+            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>隊伍</b><small>小隊・訓練場・關係・批量回收</small></button><div class="mg-body" data-take="open-squad open-train open-relations open-batch-recycle" hidden><button type="button" data-action="open-train">訓練場</button></div></section>
+            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>管理</b><small>基建・自動・強徵・考核</small></button><div class="mg-body" data-take="open-facility open-auto open-levy open-kpi" hidden></div></section>
+            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>紀錄</b><small>收集・八卦日報・英靈碑・排行榜</small></button><div class="mg-body" data-take="open-collection open-gossip open-stele open-leaderboard" hidden></div></section>
+            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>系統</b><small>手冊・設定</small></button><div class="mg-body" data-take="open-guide open-settings" hidden><button type="button" data-action="open-settings">設定</button></div></section>
           </div>
           <!-- 有事件才出現的待辦 -->
           <div class="act-alert">
@@ -129,11 +147,6 @@
         <ellipse cx="16" cy="16" rx="6" ry="8.5" fill="#dbeaff"/>
         <path d="M16 12v8M12 16h8" fill="none"/>
       </g>
-      <g id="tab-map">
-        <path d="M2 17h28c-3 6-8 7-10 13-3-4-4-2-7-6-4 0-9-2-11-7z" fill="#c9966a"/>
-        <path d="M2 17c0-5 28-5 28 0z" fill="#8fd08a"/>
-        <path d="M17 13V3l9 4-9 4" fill="#ef6a43"/>
-      </g>
       <g id="tab-menu">
         <rect x="3" y="3" width="11" height="11" rx="4" fill="#ffd43b"/>
         <rect x="18" y="3" width="11" height="11" rx="4" fill="#8fd08a"/>
@@ -142,12 +155,18 @@
       </g>
       </defs>
     </svg>
+    <!-- 手機：通知鈴鐺打開的面板（要你決定的卡片、強制任務由 mobile.js 搬進來） -->
+    <div id="bell-sheet" hidden>
+      <div class="bell-panel" role="dialog" aria-modal="true" aria-label="要你決定">
+        <div class="bell-head"><b>要你決定</b><button type="button" class="bell-close">關閉</button></div>
+        <div id="bell-body"><p class="bell-empty">目前沒有要你決定的事。</p></div>
+      </div>
+    </div>
     <nav id="tabbar" aria-label="分頁">
-      <button type="button" data-tab="log"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-log"/><use class="ink" href="#tab-log"/></svg><span>日誌</span><b class="tab-badge" hidden></b></button>
+      <button type="button" data-tab="log"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-log"/><use class="ink" href="#tab-log"/></svg><span>日誌</span></button>
       <button type="button" data-tab="people"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-people"/><use class="ink" href="#tab-people"/></svg><span>小人</span></button>
-      <button type="button" class="tab-go" data-action="open-dispatch"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-go"/><use class="ink" href="#tab-go"/></svg><span>派遣</span></button>
-      <button type="button" data-tab="map"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-map"/><use class="ink" href="#tab-map"/></svg><span>地圖</span></button>
-      <button type="button" data-tab="menu"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-menu"/><use class="ink" href="#tab-menu"/></svg><span>功能</span><b class="tab-badge" hidden></b></button>
+      <button type="button" class="tab-go" data-tab="run"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-go"/><use class="ink" href="#tab-go"/></svg><span>派遣</span><b class="tab-badge runs" hidden></b></button>
+      <button type="button" data-tab="menu"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-menu"/><use class="ink" href="#tab-menu"/></svg><span>功能</span></button>
     </nav>
 
     <!-- 彈出視窗 -->

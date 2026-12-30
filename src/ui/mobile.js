@@ -1,4 +1,4 @@
-// 手機版（寬度 760px 以下）：底部分頁列＋撲克牌式的小人卡。只管畫面，不碰遊戲規則。
+// 手機版（寬度 760px 以下）：底部分頁列、撲克牌式的小人卡、通知鈴鐺、分類收合的功能頁。只管畫面，不碰遊戲規則。
 import { esc } from "./html.js";
 
 export const MOBILE_QUERY = "(max-width: 760px)";
@@ -101,11 +101,89 @@ function createDeck(root, nav) {
   };
 }
 
-/** 接上分頁列和牌列。回傳的 refresh() 在每次重畫後呼叫 */
+/** 鈴鐺上要顯示什麼。cards：待決定的卡（{ god, left }）；alerts：出現中的強制任務／洲際碰撞幾件 */
+export function bellState(cards, alerts) {
+  const total = cards.length + alerts;
+  // 危急（鈴鐺變紅、會晃）：有強制任務／洲際碰撞、主神搞事，或哪件事剩不到 2 天
+  return { total, urgent: alerts > 0 || cards.some((c) => c.god || c.left <= 1) };
+}
+
+/** 把電腦版版面上的東西搬進手機的容器；原位留記號，拉寬回電腦版時原封不動放回去 */
+function createMover() {
+  const moved = [];
+  return {
+    move(node, target) {
+      const mark = document.createComment("mobile");
+      node.before(mark);
+      moved.push([node, mark]);
+      target.appendChild(node);
+    },
+    restore() {
+      while (moved.length) {
+        const [node, mark] = moved.pop();
+        mark.replaceWith(node);
+      }
+    },
+  };
+}
+
+/** 接上分頁列、牌列、鈴鐺、功能分類。回傳的 refresh(副本數) 在每次重畫後呼叫 */
 export function initMobile() {
   const $ = (id) => document.getElementById(id);
   const tabbar = $("tabbar");
+  const sheet = $("bell-sheet");
+  const bell = $("btn-bell");
+  const groups = $("menu-groups");
   const deck = createDeck($("roster"), $("deck-nav"));
+  const mover = createMover();
+  const view = window.matchMedia(MOBILE_QUERY);
+
+  const setBell = (open) => {
+    sheet.hidden = !open;
+    document.body.classList.toggle("bell-open", open);
+    bell.setAttribute("aria-expanded", String(open));
+  };
+  bell.addEventListener("click", () => setBell(sheet.hidden));
+  sheet.addEventListener("click", (e) => {
+    if (e.target === sheet || e.target.closest(".bell-close")) setBell(false);
+  });
+  $("banner").addEventListener("click", (e) => {
+    if (e.target.closest(".banner-go")) setBell(true);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.body.classList.contains("modal-open")) setBell(false);
+  });
+
+  // 功能分類：一次只打開一類
+  for (const head of groups.querySelectorAll(".mg-head")) {
+    head.addEventListener("click", () => {
+      const open = head.getAttribute("aria-expanded") !== "true";
+      for (const h of groups.querySelectorAll(".mg-head")) {
+        const on = h === head && open;
+        h.setAttribute("aria-expanded", String(on));
+        h.nextElementSibling.hidden = !on;
+      }
+    });
+  }
+
+  function arrange() {
+    mover.restore();
+    setBell(false);
+    if (!view.matches) return;
+    const actions = $("actions");
+    for (const box of groups.querySelectorAll("[data-take]")) {
+      for (const name of box.dataset.take.split(" ")) {
+        const source = actions.querySelector(`.act-main [data-action="${name}"], .act-sub [data-action="${name}"]`);
+        const own = box.querySelector(`[data-action="${name}"]`);
+        if (source) mover.move(source, box);
+        else if (own) box.appendChild(own); // 手機才有的按鈕（訓練場、設定）照清單順序排
+      }
+    }
+    mover.move(actions.querySelector(".act-alert"), $("bell-body"));
+    mover.move($("log-decide"), $("bell-body"));
+  }
+  view.addEventListener("change", arrange);
+  arrange();
 
   const setTab = (tab) => {
     document.body.dataset.tab = tab;
@@ -116,19 +194,22 @@ export function initMobile() {
   window.addEventListener("resize", () => deck.update());
   setTab("log");
 
+  const badge = (el, n) => {
+    el.hidden = !n;
+    el.textContent = n || "";
+  };
   return {
-    refresh() {
+    refresh(runCount = 0) {
       deck.update();
-      // 分頁上的紅點：日誌＝要你決定的事有幾件；功能＝有強制任務或洲際碰撞
-      const waiting = $("log-decide").querySelectorAll(".decide-card").length;
-      const urgent = ["btn-mandatory", "btn-rival"].some((id) => $(id).style.display !== "none");
-      const badge = (tab, text) => {
-        const el = tabbar.querySelector(`[data-tab="${tab}"] .tab-badge`);
-        el.hidden = !text;
-        el.textContent = text || "";
-      };
-      badge("log", waiting);
-      badge("menu", urgent ? "!" : "");
+      const cards = [...$("log-decide").querySelectorAll(".decide-card")].map((el) => ({ god: el.classList.contains("god"), left: Number(el.dataset.left) }));
+      const alerts = ["btn-mandatory", "btn-rival"].filter((id) => $(id).style.display !== "none").length;
+      const { total, urgent } = bellState(cards, alerts);
+      badge(bell.querySelector(".tab-badge"), total);
+      bell.classList.toggle("urgent", urgent);
+      bell.setAttribute("aria-label", total ? `通知，${total} 件事要你決定` : "通知");
+      document.body.classList.toggle("has-todo", total > 0);
+      sheet.querySelector(".bell-empty").hidden = total > 0 || Boolean($("log-decide").querySelector(".decide-more"));
+      badge(tabbar.querySelector(".tab-badge.runs"), runCount);
     },
   };
 }

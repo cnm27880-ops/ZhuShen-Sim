@@ -1,4 +1,4 @@
-// 日誌最上面的「要你決定」卡片（位面／UI 第 2 步）：許願、主神搞事、隊員衝突的按鈕直接放在卡片上。
+// 「要你決定」卡片（位面／UI 第 2 步；電腦版在日誌最上面，手機版收在通知鈴鐺裡）：許願、主神搞事、隊員衝突的按鈕直接放在卡片上。
 // 純函式：吃 state，回傳 HTML 字串，不碰 DOM、不改規則、不抽亂數。按鈕的 data-action 沿用原本彈窗的那一套（main.js 處理）。
 import { CONFIG } from "../data/config.js";
 import { getWish } from "../data/wishes.js";
@@ -19,7 +19,7 @@ const figures = (...who) => {
 };
 
 const card = (kind, who, title, left, lines, buttons) =>
-  `<div class="decide-card ${kind}"><div class="decide-head">${who}<b>${title}</b><small>剩 ${Math.max(0, left)} 天</small></div>${lines.join("")}<div class="decide-actions">${buttons.join("")}</div></div>`;
+  `<div class="decide-card ${kind}" data-left="${Math.max(0, left)}"><div class="decide-head">${who}<b>${title}</b><small>剩 ${Math.max(0, left)} 天</small></div>${lines.join("")}<div class="decide-actions">${buttons.join("")}</div></div>`;
 
 const button = (action, label, { cls = "", ok = true, data = "", title = "" } = {}) =>
   `<button${cls ? ` class="${cls}"` : ""} data-action="${action}"${data}${title ? ` title="${esc(title)}"` : ""}${ok ? "" : " disabled"}>${label}</button>`;
