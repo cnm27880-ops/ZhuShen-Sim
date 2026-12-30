@@ -7,6 +7,7 @@ import { coverHtml } from "./cover.js";
 import { leaderboardHtml } from "./leaderboard.js";
 import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
+import { decideHtml } from "./decide.js";
 import { buildFeed, personState, sortPeople, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
@@ -115,7 +116,7 @@ let timer = null;
 let modal = null; // 目前開著的彈出視窗：{ name, ...參數 }
 let bannerText = "";
 const minis = new Map(); // 輪迴者 id → { el, room }
-let dismissed = { wish: false, god: false, gameOver: false }; // #3：玩家手動關掉許願／主神搞事彈窗後，不再自動以強制版重開（直到那批事件處理完）
+let dismissed = { gameOver: false }; // 結局視窗關掉後不再自動重開
 let resumeAfterReports = null; // #4：副本結算彈窗之前的暫停狀態，關掉最後一場結算時還原
 let dispatchHint = ""; // 派遣畫面的無效點擊提示（放假／休眠艙／鎖定／滿員／未解鎖），下一次有效操作或重新開窗時清掉
 const dispatchPick = { dungeonId: null, slotId: null, party: new Set(), greedy: false, erosion: 0, firstOpen: false }; // slotId：任務榜的槽（尾王／指定任務／強制任務為 null）
@@ -237,18 +238,6 @@ function afterChange() {
     state.settings.paused = true;
     modal = { name: "runResult" };
   }
-  // 有人許願等回覆：自動暫停並彈窗（包含重新整理讀檔後還沒回覆的）。關掉「許願」暫停就改用 🙏 按鈕手動處理
-  if (pendingWishes(state).length === 0) dismissed.wish = false;
-  if (!pendingGodEvent(state)) dismissed.god = false;
-  if (state.settings.pauseOn.wish && !dismissed.wish && !modal && !state.gameOver && pendingWishes(state).length > 0) {
-    state.settings.paused = true;
-    modal = { name: "wish", forced: true };
-  }
-  // 主神搞事等回覆：自動暫停並彈窗。關掉「主神搞事」暫停就改用 👁 按鈕手動處理（不處理的話過期會視同照辦）
-  if (state.settings.pauseOn.godEvent && !dismissed.god && !modal && !state.gameOver && pendingGodEvent(state)) {
-    state.settings.paused = true;
-    modal = { name: "godEvent", forced: true };
-  }
   render();
   popEvents.forEach(popOnMinis);
   schedule();
@@ -259,6 +248,7 @@ function afterChange() {
 function render() {
   renderTopbar();
   renderStage();
+  renderDecide();
   renderLog();
   renderRoster();
   renderModal();
@@ -285,7 +275,7 @@ function stripEmoji(root) {
 }
 /** 原本每個 tick 對 7 個區塊各跑一次 TreeWalker 全掃（連剛建好的全新節點也掃）。改成：第一次全掃，之後用 MutationObserver 只處理「新插入或文字變了」的節點；
  *  觀察者的回呼在同一個工作階段的微任務裡執行，早於瀏覽器繪製，所以畫面上不會閃過 emoji */
-const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "banner", "run-list"];
+const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list"];
 let emojiObserver = null;
 function watchEmoji() {
   if (emojiObserver) return;
@@ -342,20 +332,6 @@ function renderTopbar() {
     $("banner").dataset.key = bannerText;
   }
 
-  const waiting = pendingWishes(state).length;
-  const ongoing = (state.wishes ?? []).filter((w) => w.status === "active").length;
-  $("btn-wishes").style.display = waiting + ongoing > 0 ? "" : "none";
-  $("btn-wishes").textContent = waiting > 0 ? `許願 (${waiting})` : `許願（進行中 ${ongoing}）`; // 沒有待回覆但有進行中的許願時，也要能點進去查清單
-  $("btn-wishes").classList.toggle("alert", waiting > 0);
-
-  const tensions = pendingTension(state).length; // 麻煩清單：有待處理的人際摩擦、或空間氣氛不平靜時才顯示
-  const climate = climateIndex(state);
-  $("btn-tension").style.display = tensions > 0 || climate > 0 ? "" : "none";
-  $("btn-tension").textContent = `${CLIMATE_LEVELS[climate].icon} 麻煩清單${tensions > 0 ? ` (${tensions})` : ""}`;
-  $("btn-tension").classList.toggle("alert", tensions > 0 || climate > 1);
-
-  const godWaiting = Boolean(pendingGodEvent(state));
-  $("btn-god").style.display = godWaiting || activeMission(state) ? "" : "none";
   const steleTotal = Math.round(steleBonusOf(state) * 100);
   $("btn-stele").textContent = `英靈碑${steleTotal > 0 ? ` +${steleTotal}%` : ""}`;
   const capt = captainOf(state);
@@ -368,7 +344,6 @@ function renderTopbar() {
   $("btn-rival").style.display = riv ? "" : "none";
   if (riv) $("btn-rival").textContent = `洲際碰撞（第 ${riv.deadlineDay} 天前）`;
   $("btn-facility").textContent = `基建 ${facilityTotal(state)}`;
-  $("btn-god").textContent = godWaiting ? "主神搞事 (1)" : "突襲任務";
 
   const am = currentAutoMode(state);
   $("btn-auto").textContent = state.settings.autoDispatch ? `自動：${AUTO_MODES[am]?.label ?? "自訂"}` : "自動：關閉";
@@ -708,6 +683,11 @@ function runCardHtml(b) {
     ${body}${events}${gains}${quiet}</div>`;
 }
 
+/** 日誌上方「要你決定」：許願、主神搞事、隊員衝突（內容沒變就不重畫，點按鈕才不會被打斷） */
+function renderDecide() {
+  setHtml($("log-decide"), decideHtml(state));
+}
+
 const logView = { key: null, filter: null }; // 上次畫的內容簽章：沒變就什麼都不碰
 
 /** 日誌「現場」版面：最新的在最上面。同一個區塊沿用原本的元素，只換有變的內容 */
@@ -1008,8 +988,6 @@ function openModal(next) {
 }
 
 function dismissModal() {
-  if (modal?.name === "wish") dismissed.wish = true; // 手動關閉就記住，改由頂欄 🙏／👁 按鈕再開
-  if (modal?.name === "godEvent") dismissed.god = true;
   if (modal?.name === "finale" && state.ending?.finale) {
     state.ending.finale.seen = true; // 主線結局只彈一次（沒按關閉就重新整理的話會再彈）
     saveGame();
@@ -1888,6 +1866,12 @@ function train() {
     <div class="modal-actions">${closeButton}</div>`;
 }
 
+/** 處理衝突後的回覆：麻煩清單開著就寫在清單上，從日誌卡片按的就跳小提示 */
+function tensionNote(text, bad) {
+  if (modal?.name === "tension") modal.note = bad ? `<span class="bad">${text}</span>` : text;
+  else showToast(text.replace(EMOJI_RE, "").trim());
+}
+
 /** 麻煩清單（A-3 階段 2）：輪迴者之間的人際摩擦。期限用遊戲日，暫停不消耗；無視或逾期會讓雙方怨氣上升，怨氣爆表就會叛逃、動手、政變或抗命 */
 function tensionPanel() {
   const day = currentDay(state);
@@ -2155,7 +2139,7 @@ function activeWishList() {
 
 function wish() {
   const list = pendingWishes(state);
-  const w = list[0];
+  const w = list.find((x) => x.id === modal.id) ?? list[0]; // 從卡片點「詳細」會指定是哪一個
   if (!w) return `<h3>🙏 許願</h3><h4>進行中的許願</h4>${activeWishList()}<div class="modal-actions">${closeButton}</div>`;
   const s = getSamsarite(state, w.samsariteId);
   const def = getWish(w.kind);
@@ -2181,7 +2165,7 @@ function wish() {
     <div class="modal-actions">
       <button class="danger" data-action="refuse-wish" data-id="${w.id}">拒絕</button>
       <button class="primary" data-action="accept-wish" data-id="${w.id}" ${check.ok ? "" : "disabled"}>答應</button>
-      ${modal.forced ? "" : closeButton}
+      ${closeButton}
     </div>`;
 }
 
@@ -2217,7 +2201,7 @@ function godEvent() {
     <div class="modal-actions">
       <button class="danger" data-action="accept-god">${ev.mode === "raid" ? "接下任務" : "照辦"}</button>
       <button class="primary" data-action="resolve-god" ${check.ok ? "" : "disabled"}>花 ${vars.cost} 分化解</button>
-      ${modal.forced ? "" : closeButton}
+      ${closeButton}
     </div>`;
 }
 
@@ -2669,8 +2653,8 @@ const actions = {
     if (!result.ok) alert(result.reason);
     saveGame();
   },
-  "open-wishes"() {
-    modal = { name: "wish", forced: false };
+  "open-wishes"(el) {
+    modal = { name: "wish", id: el.dataset.id ? Number(el.dataset.id) : undefined };
   },
   "accept-wish"(el) {
     const result = acceptWish(state, Number(el.dataset.id));
@@ -2688,17 +2672,17 @@ const actions = {
   },
   "tension-mediate"(el) {
     const r = resolveTension(state, Number(el.dataset.id), "mediate");
-    modal.note = !r.ok ? `<span class="bad">${r.reason}</span>` : r.success ? "🕊️ 調停成功，雙方暫時休戰。" : `<span class="bad">🕊️ 調停失敗，兩人更火大了（這件事只能再靠補償或拆開）。</span>`;
+    tensionNote(r.ok && r.success ? "🕊️ 調停成功，雙方暫時休戰。" : r.ok ? "🕊️ 調停失敗，兩人更火大了（這件事只能再靠補償或拆開）。" : r.reason, !(r.ok && r.success));
     saveGame();
   },
   "tension-comp"(el) {
     const r = resolveTension(state, Number(el.dataset.id), "compensate", { payeeId: Number(el.dataset.payee) });
-    modal.note = r.ok ? `💰 花了 ${r.cost} 分安撫對方；另一方心裡不太平衡。` : `<span class="bad">${r.reason}</span>`;
+    tensionNote(r.ok ? `💰 花了 ${r.cost} 分安撫對方；另一方心裡不太平衡。` : r.reason, !r.ok);
     saveGame();
   },
   "tension-sep"(el) {
     const r = resolveTension(state, Number(el.dataset.id), "separate", { restId: Number(el.dataset.rest) });
-    modal.note = r.ok ? "🧳 已安排放假，兩人暫時分開。" : `<span class="bad">${r.reason}</span>`;
+    tensionNote(r.ok ? "🧳 已安排放假，兩人暫時分開。" : r.reason, !r.ok);
     saveGame();
   },
   "open-levy"() {
@@ -2769,7 +2753,7 @@ const actions = {
     saveGame();
   },
   "open-god"() {
-    modal = { name: "godEvent", forced: false };
+    modal = { name: "godEvent" };
   },
   "accept-god"() {
     const result = acceptGodEvent(state);
@@ -2975,7 +2959,7 @@ const actions = {
     dispatchPick.erosion = 0;
     peekRunId = null;
     dispatchHint = "";
-    dismissed = { wish: false, god: false, gameOver: false };
+    dismissed = { gameOver: false };
     resumeAfterReports = null;
   },
 };

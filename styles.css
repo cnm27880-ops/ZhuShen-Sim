@@ -837,6 +837,26 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 .dispatch-short { flex: 1 1 100%; font-size: 13px; }
 .mut-desc { display: block; }
 
+/* ── 日誌「要你決定」卡片（許願／主神搞事／隊員衝突） ── */
+#log-decide { flex: 0 1 auto; min-height: 0; max-height: 48%; overflow-y: auto; padding: 8px 12px 0; scrollbar-width: thin; }
+#log-decide:empty { display: none; }
+.decide-card { background: #fff; border: 2px solid #f59f00; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.decide-card.god { border-color: #fa5252; }
+.decide-card.tension { border-color: #fd7e14; }
+.decide-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.decide-head b { flex: 1; min-width: 0; font-size: 14px; }
+.decide-head small { flex: none; color: #8a827b; font-size: 11px; }
+.decide-sub { color: #8a827b; font-size: 12px; }
+.decide-warn { color: #c92a2a; font-size: 12px; }
+.decide-actions, .decide-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.decide-actions { margin-top: 8px; }
+.decide-more { margin-bottom: 8px; }
+#log-decide button { min-height: 36px; padding: 4px 12px; font-size: 13px; }
+#log-decide button.plain { background: #fff; color: var(--muted); }
+#log-decide .decide-actions button.plain { margin-left: auto; }
+#log-decide button.hot { border-color: #dc2626; color: #dc2626; }
+#log { min-height: 110px; }
+
 /* ── 手機點按看說明 ── */
 @media (hover: none) { button:disabled[title] { pointer-events: none; } }
 .theme-tags { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }

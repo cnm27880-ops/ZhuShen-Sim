@@ -2,7 +2,7 @@
 // 種類資料：src/data/wishes.js；數字：CONFIG.wish；日誌：src/data/logs.js（wishAsk_*、wishDone_* …）。
 //
 // state.wishes：進行中的許願 { id, kind, mode, samsariteId, createdDay, deadlineDay, status, params, text }
-//   status "pending" = 還沒回覆（畫面會跳彈窗）；"active" = 已答應、等完成
+//   status "pending" = 還沒回覆（畫面在日誌上方出卡片）；"active" = 已答應、等完成
 // 輪迴者身上：s.mood = { kind: "happy"|"upset", daysLeft } 或 null；s.vacationDays = 剩幾天假
 
 import { CONFIG } from "../data/config.js";
