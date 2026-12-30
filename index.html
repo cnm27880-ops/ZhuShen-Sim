@@ -6,7 +6,7 @@
     <title>主神空間打工日記</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body data-tab="log">
     <!-- 封面（同時是登入畫面）：boot() 決定要不要顯示 -->
     <div id="cover" class="cover" style="display: flex"></div>
     <div id="toast" role="status"></div>
@@ -96,6 +96,8 @@
           </div>
         </div>
         <div id="roster"></div>
+        <!-- 手機：小人卡的左右鈕 -->
+        <div id="deck-nav"><button type="button" data-deck="-1" aria-label="上一張">‹</button><span id="deck-count"></span><button type="button" data-deck="1" aria-label="下一張">›</button></div>
       </footer>
       </div>
 
@@ -109,6 +111,44 @@
         <div id="log"></div>
       </aside>
     </div>
+
+    <!-- 手機：底部分頁列（貼紙風圖示：每個圖示畫兩遍，先白邊、再黑線） -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+      <g id="tab-log">
+        <rect x="6" y="3" width="21" height="26" rx="4" fill="#fff3c4"/>
+        <path d="M3 9h6M3 16h6M3 23h6" fill="none"/>
+        <path d="M13 11h9M13 17h9M13 23h5" fill="none"/>
+      </g>
+      <g id="tab-people">
+        <path d="M8 31c-1-10 2-15 8-15s9 5 8 15z" fill="#e58aa3"/>
+        <circle cx="16" cy="10" r="9" fill="#fff"/>
+      </g>
+      <g id="tab-go">
+        <ellipse cx="16" cy="16" rx="11" ry="14" fill="#8ec5ff"/>
+        <ellipse cx="16" cy="16" rx="6" ry="8.5" fill="#dbeaff"/>
+        <path d="M16 12v8M12 16h8" fill="none"/>
+      </g>
+      <g id="tab-map">
+        <path d="M2 17h28c-3 6-8 7-10 13-3-4-4-2-7-6-4 0-9-2-11-7z" fill="#c9966a"/>
+        <path d="M2 17c0-5 28-5 28 0z" fill="#8fd08a"/>
+        <path d="M17 13V3l9 4-9 4" fill="#ef6a43"/>
+      </g>
+      <g id="tab-menu">
+        <rect x="3" y="3" width="11" height="11" rx="4" fill="#ffd43b"/>
+        <rect x="18" y="3" width="11" height="11" rx="4" fill="#8fd08a"/>
+        <rect x="3" y="18" width="11" height="11" rx="4" fill="#8ec5ff"/>
+        <rect x="18" y="18" width="11" height="11" rx="4" fill="#e58aa3"/>
+      </g>
+      </defs>
+    </svg>
+    <nav id="tabbar" aria-label="分頁">
+      <button type="button" data-tab="log"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-log"/><use class="ink" href="#tab-log"/></svg><span>日誌</span><b class="tab-badge" hidden></b></button>
+      <button type="button" data-tab="people"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-people"/><use class="ink" href="#tab-people"/></svg><span>小人</span></button>
+      <button type="button" class="tab-go" data-action="open-dispatch"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-go"/><use class="ink" href="#tab-go"/></svg><span>派遣</span></button>
+      <button type="button" data-tab="map"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-map"/><use class="ink" href="#tab-map"/></svg><span>地圖</span></button>
+      <button type="button" data-tab="menu"><svg class="tab-icon" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#tab-menu"/><use class="ink" href="#tab-menu"/></svg><span>功能</span><b class="tab-badge" hidden></b></button>
+    </nav>
 
     <!-- 彈出視窗 -->
     <div id="modal-backdrop" style="display: none"><div id="modal"></div></div>

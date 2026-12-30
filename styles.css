@@ -961,16 +961,6 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 #left-col main #stage { flex: 1; }
 #left-col footer { padding: 0; background: transparent; border-top: 0; box-shadow: none; }
 #workspace #log-panel { flex: 1; min-width: 320px; min-height: 0; }
-@media (max-width: 760px) {
-  #workspace { flex-direction: column; padding: 10px; gap: 12px; }
-  #left-col { flex: none; }
-  #left-col main { flex: none; height: 320px; }
-  /* 手機：日誌（小人＋剛發生的事）放最上面，接著操作列和小人卡，地圖在下面 */
-  #left-col { display: contents; }
-  #workspace #log-panel { order: -1; flex: none; height: 70vh; min-height: 420px; min-width: 0; }
-  #left-col footer { order: 0; }
-  #left-col main { order: 1; }
-}
 
 /* ── 名冊卡：狀態改成圖示放名字下方（名字固定在階級徽章正下方，不會被擠）；浮起更高，露出底下的卡才能從底部往右滑 ── */
 #roster { padding-top: 62px; }
@@ -1024,8 +1014,8 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ── 浮空島（手機直向）：舞台加高才放得下七座島；進行中副本改成底部橫向卡片 ── */
 @media (max-width: 760px) {
-  #left-col main, #left-col main #stage { height: 500px; }
-  #left-col main:has(#stage.map-runs), #left-col main #stage.map-runs { height: 620px; }
+  #left-col main #stage { min-height: 500px; }
+  #left-col main #stage.map-runs { min-height: 620px; }
   #stage.map-runs #space-map { right: 0; bottom: 120px; }
   #stage.map-runs #run-list { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 108px; flex-direction: row !important; overflow-x: auto; overflow-y: hidden; pointer-events: auto; }
   #stage.map-runs .run-card { width: 170px; overflow: hidden; }
@@ -1080,3 +1070,87 @@ button.pill:disabled { opacity: .45; cursor: not-allowed; }
 .feed-hl.big { font-weight: 700; color: var(--bad); }
 .feed-hl.gain { font-weight: 600; }
 .feed-quiet { margin-top: 6px; font-size: 13px; }
+
+/* ── 手機：底部分頁（一次只看一頁）＋撲克牌式小人卡 ── */
+#tabbar, #deck-nav { display: none; }
+@media (max-width: 760px) {
+  body { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  #topbar, #banner { flex: none; }
+  #workspace { flex: 1; min-height: 0; overflow: hidden; flex-direction: column; padding: 8px; gap: 8px; }
+  #left-col { display: contents; }
+  #workspace #log-panel, #left-col main, #roster { display: none; }
+  /* footer 每頁都在：強制任務／洲際碰撞出現時，不管停在哪一頁都看得到 */
+  #left-col footer { display: flex; flex-direction: column; flex: none; min-height: 0; }
+  #actions { margin: 0; }
+  #actions .act-main, #actions .act-sub { display: none; }
+
+  body[data-tab="log"] #workspace #log-panel { display: flex; order: -1; flex: 1; height: auto; min-height: 0; min-width: 0; }
+
+  body[data-tab="map"] #left-col main { display: flex; flex: 1; height: auto; min-height: 0; overflow-y: auto; }
+  body[data-tab="map"] #left-col main #stage { height: auto; }
+
+  body[data-tab="menu"] #left-col footer { flex: 1; overflow-y: auto; }
+  body[data-tab="menu"] #actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  body[data-tab="menu"] #actions .act-main, body[data-tab="menu"] #actions .act-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  body[data-tab="menu"] #actions .more-wrap, body[data-tab="menu"] #actions .more-menu { display: contents; }
+  body[data-tab="menu"] #actions #btn-more { display: none; }
+  body[data-tab="menu"] #actions button, body[data-tab="menu"] #actions .scene-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 56px; padding: 6px 4px; font-size: 15px; text-align: center; border: 1px solid var(--line); border-radius: 18px; }
+  body[data-tab="menu"] #actions button.primary { border-color: #000; }
+  body[data-tab="menu"] #actions button.alert { border: 1.5px solid #ea580c; }
+  body[data-tab="menu"] #actions .act-alert button[style*="none"] { display: none; }
+
+  /* 撲克牌：原生左右滑、一張一張停在中間，旁邊露出前後兩張 */
+  body[data-tab="people"] #left-col footer { flex: 1; justify-content: center; gap: 4px; }
+  body[data-tab="people"] #roster { display: flex; --card-w: min(280px, 72vw); flex: 1; min-height: 0; max-height: 540px; gap: 10px; align-items: stretch; margin: 0 -8px; padding: 14px calc(50% + 8px - var(--card-w) / 2) 22px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: auto; scrollbar-width: none; }
+  #roster::-webkit-scrollbar { display: none; }
+  #roster .empty { margin: auto; }
+  #roster .card.deck { --rk: #d4a017; --rk-soft: #fff3c4; position: relative; flex: 0 0 var(--card-w); width: var(--card-w); min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px; overflow: hidden; scroll-snap-align: center; border: 2px solid var(--rk); border-radius: 22px; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.14); transform: translateY(calc(var(--ad, 0) * 12px)) rotate(calc(var(--d, 0) * 5deg)) scale(calc(1 - var(--ad, 0) * .06)); transition: none; }
+  #roster .card.deck.rank-border-B { --rk: #3b82f6; --rk-soft: #dbe9ff; }
+  #roster .card.deck.rank-border-A { --rk: #8b5cf6; --rk-soft: #e6dfff; }
+  #roster .card.deck.rank-border-S { --rk: #ef6a43; --rk-soft: #ffe0d4; }
+  .deck-head { display: flex; align-items: center; gap: 8px; }
+  .deck-head .rank { font-size: 16px; min-width: 30px; padding: 3px 8px; }
+  .deck-name { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deck-power { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+  .deck-power small { font-size: 10px; color: var(--muted); }
+  .deck-power b { font-size: 20px; }
+  .deck-fig { flex: 1; min-height: 56px; display: flex; justify-content: center; padding: 6px 0; border-radius: 16px; background: var(--rk-soft); }
+  .deck-fig .mini-svg { width: auto; height: 100%; max-width: 100%; }
+  #roster .card.deck.away .deck-fig { opacity: .45; }
+  .deck-status { flex: none; font-size: 13px; color: #4b5563; text-align: center; }
+  .deck-sanity { flex: none; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .deck-sanity .bar { flex: 1; height: 7px; margin: 0; }
+  #roster .card.deck .card-tags { flex: none; justify-content: center; max-height: 44px; overflow: hidden; }
+  #roster .card.deck .card-recent { flex: none; margin: 0; border: 0; border-radius: 10px; padding: 6px 8px; background: #f7f6f3; }
+  .deck-actions { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .deck-actions button { min-height: 48px; padding: 4px 6px; font-weight: 700; }
+  .deck-actions .card-open { align-self: stretch; margin: 0; min-height: 48px !important; }
+  #roster .deck-actions .card-open { background: #111; border-color: #111; color: #fff; margin-top: 0; }
+  #roster .deck-actions .follow-btn { margin: 0; font-size: 14px; color: #111; background: #fff; border: 1.5px solid #9a958c; border-radius: 50px; opacity: 1; }
+  #roster .deck-actions .follow-btn.on { background: #fff6d6; border-color: #d4a017; }
+  body[data-tab="people"] #deck-nav { display: flex; flex: none; align-items: center; justify-content: center; gap: 18px; }
+  body[data-tab="people"] #deck-nav.empty-deck { display: none; }
+  #deck-nav button { width: 64px; min-height: 48px; padding: 0; font-size: 24px; line-height: 1; }
+  #deck-count { min-width: 64px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  #tabbar { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 2px solid #2b2420; background: #fffaf0; }
+  #tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 62px; padding: 2px 0; border: 2px solid transparent; border-radius: 18px; background: transparent; font-size: 12px; font-weight: 700; line-height: 1.2; touch-action: manipulation; }
+  #tabbar button[aria-current="page"] { background: #fff; border-color: #2b2420; box-shadow: 0 3px 0 #2b2420; }
+  #tabbar .tab-go { background: #ffd43b; border-color: #2b2420; box-shadow: 0 3px 0 #2b2420; }
+  .tab-icon { width: 34px; height: 34px; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .tab-icon .halo { stroke: #fff; stroke-width: 8; }
+  .tab-icon .ink { stroke: #2b2420; stroke-width: 2.6; }
+  #tabbar button[aria-current="page"] .tab-icon { transform: scale(1.12) rotate(-4deg); }
+  .tab-badge { position: absolute; top: 2px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e03131; color: #fff; font-size: 11px; line-height: 18px; }
+
+  #toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  #codex-orb { right: 6px; bottom: calc(88px + env(safe-area-inset-bottom)); width: 44px; height: 44px; min-height: 44px; }
+}
+
+/* 很窄的手機（380px 以下）：倍速列收窄，暫停鈕才不會被擠出畫面 */
+@media (max-width: 380px) {
+  #topbar { padding-left: 10px; padding-right: 10px; }
+  #topbar .tb-ctl { gap: 6px; }
+  #topbar #speed-controls button { padding: 6px 4px; min-width: 0; }
+  #topbar #btn-pause { padding-inline: 12px; white-space: nowrap; }
+}

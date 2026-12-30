@@ -8,6 +8,7 @@ import { leaderboardHtml } from "./leaderboard.js";
 import { esc } from "./html.js";
 import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js";
 import { decideHtml } from "./decide.js";
+import { initMobile, deckCardHtml, MOBILE_QUERY } from "./mobile.js";
 import { buildFeed, personState, sortPeople, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
@@ -252,6 +253,7 @@ function render() {
   renderLog();
   renderRoster();
   renderModal();
+  mobile.refresh();
   codex.sync(!coverOpen); // 詞條庫懸浮球：封面時藏起來，進遊戲後永遠在最上層
   codex.setFocus(modal?.name === "detail" && modal.id != null && modal.dead == null ? modal.id : null); // 開著小人檔案頁：詞條庫自動把他的詞條置頂，關掉就取消
   watchEmoji(); // 第一次全掃一遍，之後只處理新插入／變動的節點（不再每 tick 走遍 7 個區塊的全部文字）
@@ -873,7 +875,29 @@ function recentOf(s) {
 
 let raisedId = null; // 觸控裝置：目前點開（浮起）的卡片
 
+const mobileView = window.matchMedia(MOBILE_QUERY);
+const mobile = initMobile();
+mobileView.addEventListener("change", () => render()); // 轉向或拉窗寬：兩種小人卡互換
+
+/** 手機的小人卡（撲克牌式） */
+function deckInner(s) {
+  return deckCardHtml({
+    id: s.id,
+    name: s.name,
+    rank: s.rank,
+    power: effectivePower(s),
+    sanity: s.stats.sanity,
+    grudge: s.grudge ?? 0,
+    figure: figureSvg(lookOf(s)),
+    tags: (s.tags ?? []).map(getTag).filter(Boolean).slice(0, 4),
+    status: `${locationLabel(s)}${statusExtras(s)}`,
+    recent: recentOf(s),
+    followed: s.id === state.settings.followId,
+  });
+}
+
 function cardInner(s) {
+  if (mobileView.matches) return deckInner(s);
   return `<div class="card-strip">
       ${rankBadge(s.rank)}
       <div class="strip-name" title="${esc(s.name)}">${[...s.name].slice(0, 5).map((ch) => `<span>${esc(ch)}</span>`).join("")}</div>
@@ -922,6 +946,7 @@ function rosterKey(s) {
     s.location, s.injury, s.restDaysLeft, s.podDaysLeft, s.vacationDays, s.defyDays, m?.kind, m?.daysLeft,
     w ? `${w.kind}:${w.status}` : "", s.life?.length ?? 0, last?.day, last?.text,
     s.id === state.settings.followId ? 1 : 0,
+    mobileView.matches ? JSON.stringify(s.gear ?? {}) : "stack", // 手機卡上畫著小人，換裝備要重畫；切換版面也要重畫
   ].join("|");
 }
 
@@ -930,7 +955,7 @@ function renderRoster() {
   const keepLeft = root.scrollLeft;
   const busy = rosterBusy();
   if (state.samsarites.length === 0) {
-    root.innerHTML = `<div class="empty">你手下一個輪迴者都沒有了。去抽卡吧。</div>`;
+    root.innerHTML = `<div class="empty">你手下一個輪迴者都沒有了。去抽卡吧。${mobileView.matches ? ` <button type="button" data-action="open-gacha">抽卡</button>` : ""}</div>`;
     return;
   }
   root.style.removeProperty("--overlap"); // 一律堆疊（人少也疊）
@@ -943,7 +968,7 @@ function renderRoster() {
       el.dataset.action = "open-detail";
       el.dataset.id = String(s.id);
     }
-    const cls = `card stack rank-border-${s.rank} ${s.location === "dungeon" ? "away" : s.location === "pod" ? "pod" : ""}${raisedId === s.id ? " raised" : ""}`;
+    const cls = `card ${mobileView.matches ? "deck" : "stack"} rank-border-${s.rank} ${s.location === "dungeon" ? "away" : s.location === "pod" ? "pod" : ""}${raisedId === s.id ? " raised" : ""}`;
     if (el.className !== cls) el.className = cls;
     if (!busy || el._html === undefined) {
       const key = rosterKey(s);
@@ -956,7 +981,7 @@ function renderRoster() {
         el._key = key;
       }
     }
-    el.style.zIndex = raisedId === s.id ? "60" : String(i + 1);
+    el.style.zIndex = mobileView.matches ? "" : raisedId === s.id ? "60" : String(i + 1);
     if (root.children[i] !== el) root.insertBefore(el, root.children[i] ?? null);
   });
   // 結構有增減時瀏覽器可能把捲動位置沖掉：還原（用 instant，不吃 CSS 的 smooth）
