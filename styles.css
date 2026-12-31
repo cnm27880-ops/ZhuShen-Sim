@@ -1006,7 +1006,8 @@ body[data-tab="people"].people-card #deck-nav.empty-deck { display: none; }
   #run-page .rp-go { max-width: 420px; margin-inline: auto; }
   #rp-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 520px)); justify-content: center; align-items: start; gap: 12px; }
   #rp-runs > .rp-empty { grid-column: 1 / -1; }
-  #rp-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; gap: 10px; }
+  #run-page h3 { text-align: center; }
+  #rp-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 420px)); justify-content: center; align-items: start; gap: 10px; }
 
   /* 小人清單：多欄 */
   #people-list ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
