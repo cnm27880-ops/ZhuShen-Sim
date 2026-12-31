@@ -2,6 +2,7 @@
 // 取消絕境空投後，遊戲有兩種真結局：
 //   roster（死光）：名冊（不含催熟艙）為 0，而且連最便宜的卡池都抽不起。
 //   debt（破產）：積分頂到破產線（debtLimitOf）連續滿 CONFIG.ending.debtGraceDays 天。
+// 主神紓困（CONFIG.ending.bailouts 次）：保護期後該結束時，先把欠債歸零、補幾名新人，遊戲繼續。
 // 保護期（CONFIG.ending.protectDays 天）內：不判破產，名冊死光給一次性新手救濟。
 // 結局時算出評分與稱號，存進 state.ending.result，給畫面顯示（局外成長之後再做）。
 // 數字全在 CONFIG.ending；新手救濟用 state.ending 的獨立亂數流，不動主亂數。
@@ -11,7 +12,7 @@ import { logText } from "./templates.js";
 import { emit, currentDay, canAfford, debtLimitOf, createSamsarite } from "./core.js"; // 循環引用只在執行時呼叫，沒問題
 
 export function newEndingState(seed = 0) {
-  return { rngState: (seed ^ 0xe9d1) | 0, debtDays: 0, reliefUsed: false, peakPoints: 0, maxGeneration: 0, result: null };
+  return { rngState: (seed ^ 0xe9d1) | 0, debtDays: 0, reliefUsed: false, bailoutsUsed: 0, peakPoints: 0, maxGeneration: 0, result: null };
 }
 
 /** 取（必要時補）結局狀態，舊存檔沒有就補預設 */
@@ -19,6 +20,7 @@ export function endingOf(state) {
   const e = (state.ending ??= newEndingState(state.rngState));
   e.debtDays ??= 0;
   e.reliefUsed ??= false;
+  e.bailoutsUsed ??= 0;
   e.peakPoints ??= 0;
   e.maxGeneration ??= 0;
   e.result ??= null;
@@ -88,7 +90,27 @@ export function finishGame(state, type) {
   emit(state, "gameOver", logText(state, type === "debt" ? "gameOverDebt" : "gameOverRoster", { score: score.total, title: score.title }));
 }
 
-/** 死光判定（checkGameOver 呼叫）：回傳 true 代表遊戲結束。保護期內第一次死光改發新手救濟 */
+/** 免費補 relief.count 名新人（新手救濟與主神紓困共用），回傳人數 */
+function addReliefRookies(state) {
+  const { count, rank } = CONFIG.ending.relief;
+  const e = endingOf(state);
+  for (let i = 0; i < count; i++) state.samsarites.push(createSamsarite(state, rank, e)); // 獨立亂數流，不動主亂數
+  return count;
+}
+
+/** 主神紓困：還有次數就撐過這次結局（欠債歸零、補新人），回傳 true；沒次數回傳 false */
+function tryBailout(state) {
+  const e = endingOf(state);
+  if (e.bailoutsUsed >= CONFIG.ending.bailouts) return false;
+  e.bailoutsUsed += 1;
+  e.debtDays = 0;
+  state.points = Math.max(state.points, 0);
+  const n = addReliefRookies(state);
+  emit(state, "relief", logText(state, "bailout", { n }));
+  return true;
+}
+
+/** 死光判定（checkGameOver 呼叫）：回傳 true 代表遊戲結束。保護期內第一次死光改發新手救濟，之後看主神紓困 */
 export function checkRosterEnding(state) {
   if (state.gameOver) return true;
   if (aliveCount(state) > 0 || canAfford(state, cheapestPoolBase(state))) return false;
@@ -96,15 +118,10 @@ export function checkRosterEnding(state) {
   const cfg = CONFIG.ending;
   if (currentDay(state) < cfg.protectDays && !e.reliefUsed) {
     e.reliefUsed = true;
-    const added = [];
-    for (let i = 0; i < cfg.relief.count; i++) {
-      const s = createSamsarite(state, cfg.relief.rank, e); // 獨立亂數流，不動主亂數
-      state.samsarites.push(s);
-      added.push(s);
-    }
-    emit(state, "relief", logText(state, "relief", { n: added.length }));
+    emit(state, "relief", logText(state, "relief", { n: addReliefRookies(state) }));
     return false;
   }
+  if (currentDay(state) >= cfg.protectDays && tryBailout(state)) return false;
   finishGame(state, "roster");
   return true;
 }
@@ -123,7 +140,7 @@ export function dailyEnding(state) {
   }
   e.debtDays += 1;
   if (e.debtDays >= cfg.debtGraceDays) {
-    finishGame(state, "debt");
+    if (!tryBailout(state)) finishGame(state, "debt");
     return;
   }
   emit(state, "endingWarn", logText(state, "debtWarn", { n: e.debtDays, left: cfg.debtGraceDays - e.debtDays }));

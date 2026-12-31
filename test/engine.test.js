@@ -301,12 +301,14 @@ test("回收爐：依階級返還積分（C 30）、其他人理智下降", () =
 test("沒人又借不到錢 = 遊戲結束（A-3：空投取消、保護期過後）；還借得到就不算；開著舊空投救援則不會結束", () => {
   const state = createNewGame(2);
   state.tick = CONFIG.ticksPerDay * CONFIG.ending.protectDays; // 過了新手保護期（保護期行為見 ending.test）
+  state.ending.bailoutsUsed = CONFIG.ending.bailouts; // 主神紓困也用完（紓困行為見 ending.test）
   state.samsarites = [];
   assert.equal(checkGameOver(state), false, "還抽得起初級池");
   state.points = CONFIG.space.debtLimit[0];
   assert.equal(checkGameOver(state), true);
   const rescued = createNewGame(2);
   rescued.tick = state.tick;
+  rescued.ending.bailoutsUsed = CONFIG.ending.bailouts;
   rescued.samsarites = [];
   rescued.points = CONFIG.space.debtLimit[0];
   CONFIG.airdrop.rescue = true;

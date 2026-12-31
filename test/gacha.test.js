@@ -169,11 +169,13 @@ test("gachaInfo：五池都有資料，並帶解鎖／不能抽的原因", () =>
 test("遊戲結束判定用基礎價：沒人且連初級池基礎價都付不起才結束", () => {
   const state = createNewGame(3);
   state.tick = CONFIG.ticksPerDay * CONFIG.ending.protectDays; // 過了新手保護期（A-3：保護期內死光會先發救濟，見 ending.test）
+  state.ending.bailoutsUsed = CONFIG.ending.bailouts; // 主神紓困也用完
   state.samsarites = [];
   state.points = CONFIG.space.debtLimit[0] + 119;
   assert.equal(checkGameOver(state), true);
   const s2 = createNewGame(3);
   s2.tick = state.tick;
+  s2.ending.bailoutsUsed = CONFIG.ending.bailouts;
   s2.samsarites = [];
   s2.points = CONFIG.space.debtLimit[0] + 120;
   assert.equal(checkGameOver(s2), false);

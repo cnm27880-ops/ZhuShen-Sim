@@ -42,6 +42,8 @@ export const CONFIG = {
     protectDays: 15, // 遊戲天數 < 這個數字：不判負債結局；名冊死光時給一次性新手救濟（只有一次）
     debtGraceDays: 3, // 負債結局：頂到破產線（debtLimitOf）連續滿這麼多天才結束（副本結算可能還來得及補救）
     relief: { count: 3, rank: "C" }, // 新手救濟：保護期內第一次死光（且抽不起最便宜卡池）時，免費補幾名新人
+    // 主神紓困：保護期後原本該結束（死光或破產）時，整個存檔可以撐過幾次：欠債歸零、免費補 relief.count 名 relief.rank 新人（0 = 關閉）
+    bailouts: 1,
     // 主線最終戰（A2 第 3 步）：空間升到 spaceLevel、且遊戲第 openDay 天起，用侵蝕 star ★ 以上打贏 dungeonId = 主線結局。只出結局畫面，不給戰力，遊戲可繼續。
     // openDay：方案目標「約 3000 天」。sim 量過只靠星級做不到（不設門檻時 3★ 中位約第 1700 天；4★ 約第 2100 天、且 7 局只剩 4 局打得贏），所以加開放日（設 0 = 關閉）。
     finale: { spaceLevel: 7, openDay: 3000, dungeonId: "ch5_boss", star: 3 },
