@@ -33,14 +33,14 @@ const ids = (state, n = 4) => state.samsarites.slice(0, n).map((s) => s.id);
 
 test("R = max(空間等級基準, 名冊前 4 強有效戰力總和 × 0.55)", () => {
   const state = setup(6);
-  assert.equal(mandatoryR(state), F.baseR[0], "開局戰力很低，吃基準值");
+  assert.equal(mandatoryR(state), Math.round(F.baseR[0] * CONFIG.dungeon.recommendedPowerMult), "開局戰力很低，吃基準值");
   state.samsarites.forEach((s) => (s.stats.power = 10000));
   const top4 = state.samsarites.map(effectivePower).sort((a, b) => b - a).slice(0, 4).reduce((a, b) => a + b, 0);
   assert.equal(topPowerSum(state), top4);
-  assert.equal(mandatoryR(state), Math.round(top4 * F.powerMult));
+  assert.equal(mandatoryR(state), Math.round(top4 * F.powerMult * CONFIG.dungeon.recommendedPowerMult));
   state.spaceLevel = 3;
   state.samsarites.forEach((s) => (s.stats.power = 1));
-  assert.equal(mandatoryR(state), F.baseR[2]);
+  assert.equal(mandatoryR(state), Math.round(F.baseR[2] * CONFIG.dungeon.recommendedPowerMult));
   const d = buildMandatoryDungeon(state);
   assert.equal(d.rooms.length, F.rooms);
   assert.equal(d.reward, F.reward[2]);

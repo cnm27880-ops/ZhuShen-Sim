@@ -175,6 +175,9 @@ export const CONFIG = {
   // ── 副本 ──
   partyMax: 4, // 一隊最多幾人（計畫未定）
   dungeon: {
+    // 全部副本（常規＋尾王＋主神強制任務）推薦戰力 R 的總倍率，所有玩家都有（露葵 2026-12-31：用大家都有的規則壓低中後期團滅，強的人可以多賺）。1 = 關閉。
+    // 和新手保護（newbie.rMult）相乘。
+    recommendedPowerMult: 0.7,
     // 五章的房數與過關門檻（直接寫死，不用公式，避免 6 房／12 房無條件進位變太難）。索引 0 = 第 1 章
     // 副本資料（src/data/dungeons.js）的 rooms 陣列長度必須等於該章 rooms（測試會檢查）
     chapters: [
@@ -835,7 +838,7 @@ export const CONFIG = {
     // maxInjury 隊員傷勢上限（0 無傷／1 輕傷／3 致命傷）、maxDeathRisk 預估「隊伍有人戰死」機率上限、reserve 至少留幾人在家休息。
     // 注意：玩家的 settings.protect.noInjured 開著時，傷員一律不派（策略只會比它更嚴，不會更鬆）。"off"（sim 基準曲線）不套用這些限制。
     rules: {
-      safe: { minClear: 0.85, maxTeams: 1, maxInjury: 0, maxDeathRisk: 0.05, reserve: 2 },
+      safe: { minClear: 0.85, maxTeams: 1, maxInjury: 0, maxDeathRisk: 0.1, reserve: 1 }, // 2026-12-31：原 0.05／留 2 人出勤太少、250 天約 7 成收支打平不了而破產
       balanced: { minClear: 0.75, maxTeams: 2, maxInjury: 1, maxDeathRisk: 0.2, reserve: 1 },
       aggressive: { minClear: 0.6, maxTeams: 99, maxInjury: 3, maxDeathRisk: 1, reserve: 0 },
     },
