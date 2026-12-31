@@ -10,8 +10,8 @@ import { LOG_CATEGORIES, LOG_BADGE, categoryOf } from "../data/logCategories.js"
 import { decideHtml } from "./decide.js";
 import { runsHtml } from "./runpage.js";
 import { peopleGroups, peopleHtml, summaryHtml } from "./peoplepage.js";
-import { initMobile, deckCardHtml, MOBILE_QUERY } from "./mobile.js";
-import { buildFeed, personState, sortPeople, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES, ROUTINE_TYPES } from "./feed.js";
+import { initMobile, deckCardHtml } from "./mobile.js";
+import { buildFeed, runHighlights, plainLine, bannerLine, dungeonTitle, BIG_TYPES } from "./feed.js";
 import { createCodex } from "./codex.js";
 import { buildScorePayload } from "../engine/scoreboard.js";
 import { planSync } from "../engine/cloudSync.js";
@@ -90,24 +90,12 @@ import { pairSummary, moodOf, partyRelationBonus } from "../engine/relations.js"
 import { parentNames } from "../engine/children.js";
 import { squadUnlocked, captainOf, styleOf, candidateStyle, replacePreview, checkReplace, appointCaptain, replaceCaptain, squadMembers } from "../engine/squad.js";
 import { bestowHeirloom, heirloomHeirs, speedUpPod, speedUpCost, rogueDungeon } from "../engine/lineage.js";
-import { figureSvg, cloudSvg, lookOf } from "./figure.js";
+import { figureSvg, lookOf } from "./figure.js";
 import { SQUAD_STYLES, TAG_STYLE } from "../data/squadStyles.js";
 import { LEVEL_LABELS, STATUS_LABELS } from "../data/relations.js";
 
 const SAVE_KEY = "zhushen-sim-save-v1";
 const $ = (id) => document.getElementById(id);
-
-// 浮空島在主神空間上的位置（百分比）、待在上面時的小人，以及點下去開哪個面板
-// action：有值的島是「建築」，點了執行同名的 actions；沒有的只是生活區。noMinis：小人不會走過去
-const ROOMS = {
-  dorm: { label: "宿舍", x: 2, y: 3, w: 29, h: 44, decor: [["bed", 34, 46, "--c:#9bb7d4"], ["bed", 66, 46, "--c:#e8a8a0"], ["plant", 86, 55]] },
-  altar: { label: "祭壇", fn: "抽卡", action: "open-gacha", x: 35.5, y: 1, w: 29, h: 36, decor: [["pillar", 27, 38], ["pillar", 41, 33], ["pillar", 59, 33], ["pillar", 73, 38], ["crystal", 50, 46]] },
-  canteen: { label: "餐廳", x: 69, y: 3, w: 29, h: 44, decor: [["stove", 52, 38], ["table", 32, 54], ["table", 70, 54]] },
-  training: { label: "訓練場", fn: "強化", action: "open-train", x: 2, y: 50, w: 29, h: 46, decor: [["target", 22, 36], ["bag", 80, 36], ["anvil", 54, 42]] },
-  portal: { label: "傳送門", fn: "派遣", action: "open-dispatch", x: 35.5, y: 37, w: 29, h: 36, decor: [["pad", 50, 58]], portal: true },
-  shop: { label: "商店", fn: "購物", action: "open-shop", x: 69, y: 50, w: 29, h: 46, decor: [["counter-shop", 50, 42], ["potion", 18, 54], ["chest", 82, 54]] },
-  memorial: { label: "紀念碑", fn: "英靈", action: "open-stele", x: 36, y: 73, w: 28, h: 27, noMinis: true, decor: [["obelisk", 50, 36]] },
-};
 
 let reloading = false; // 剛寫入雲端存檔、等重新整理：不准再存檔，免得畫面上的舊局蓋掉它
 let state = loadGame();
@@ -118,13 +106,10 @@ if (!state) {
 let timer = null;
 let modal = null; // 目前開著的彈出視窗：{ name, ...參數 }
 let bannerText = "";
-const minis = new Map(); // 輪迴者 id → { el, room }
 let dismissed = { gameOver: false }; // 結局視窗關掉後不再自動重開
 let resumeAfterReports = null; // #4：副本結算彈窗之前的暫停狀態，關掉最後一場結算時還原
 let dispatchHint = ""; // 派遣畫面的無效點擊提示（放假／休眠艙／鎖定／滿員／未解鎖），下一次有效操作或重新開窗時清掉
 const dispatchPick = { dungeonId: null, slotId: null, party: new Set(), greedy: false, erosion: 0, firstOpen: false }; // slotId：任務榜的槽（尾王／指定任務／強制任務為 null）
-let peekRunId = null; // 玩家點右側卡片、手動想看的那一場副本 id（只給畫面用，不存檔）
-let lastFollowRunId = null; // 上一次鎖定對象所在的副本 id，用來偵測他進／出副本
 
 // ───────── 雲端：封面、登入、同步、排行榜 ─────────
 let coverOpen = true; // 封面開著時遊戲不跑（boot() 決定要不要顯示封面）
@@ -205,9 +190,7 @@ function afterChange() {
     state.settings.followId = null;
     saveGame();
   }
-  const popEvents = [];
   for (const ev of state.events.splice(0)) {
-    popEvents.push(ev);
     if (ev.type === "dayEnd") saveGame();
     if (ev.type === "gameOver") {
       modal = { name: "gameOver" };
@@ -242,7 +225,6 @@ function afterChange() {
     modal = { name: "runResult" };
   }
   render();
-  popEvents.forEach(popOnMinis);
   schedule();
 }
 
@@ -250,7 +232,6 @@ function afterChange() {
 
 function render() {
   renderTopbar();
-  renderStage();
   renderDecide();
   renderLog();
   renderRoster();
@@ -282,7 +263,7 @@ function stripEmoji(root) {
 }
 /** 原本每個 tick 對 7 個區塊各跑一次 TreeWalker 全掃（連剛建好的全新節點也掃）。改成：第一次全掃，之後用 MutationObserver 只處理「新插入或文字變了」的節點；
  *  觀察者的回呼在同一個工作階段的微任務裡執行，早於瀏覽器繪製，所以畫面上不會閃過 emoji */
-const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-people", "log-bubble", "log-decide", "banner", "run-list", "rp-runs", "rp-results", "bag-body", "people-list"];
+const EMOJI_ROOTS = ["topbar", "actions", "roster", "modal", "log", "log-decide", "banner", "rp-runs", "rp-results", "bag-body", "people-list"];
 let emojiObserver = null;
 function watchEmoji() {
   if (emojiObserver) return;
@@ -319,15 +300,7 @@ function renderTopbar() {
   $("tb-detail").textContent = `每日維持費 ${upkeep} 分\n空間等級 Lv.${state.spaceLevel}`;
   $("karma").title = "因果結晶（神級抽卡）／侵蝕結晶（位面侵蝕通關掉落；高階基建、高階突破與超神級抽卡用）";
 
-  if ($("speed-controls").dataset.key !== String(state.settings.speed)) {
-    // 速度按鈕只有速度變了才重建（照 log-filter 的 dataset.key 做法）
-    $("speed-controls").innerHTML = CONFIG.speeds
-      .map((v) => `<button data-action="set-speed" data-value="${v}" class="${v === state.settings.speed ? "active" : ""}">${v}x</button>`)
-      .join("");
-    $("speed-controls").dataset.key = String(state.settings.speed);
-  }
   $("btn-speed").textContent = `${state.settings.speed}x`;
-  document.body.style.setProperty("--speed", state.settings.speed); // 讓小人滑動速度跟著遊戲速度變快
   $("btn-pause").textContent = state.settings.paused ? "繼續" : "暫停";
   const taxPct = Math.round(taxRateOf(state) * 100);
   document.querySelector('[data-action="tax-down"]').disabled = taxRateOf(state) <= CONFIG.tax.min + 1e-9; // #34：到上下限就 disabled，不要點了沒反應
@@ -362,290 +335,12 @@ function renderTopbar() {
   const am = currentAutoMode(state);
   $("btn-auto").textContent = state.settings.autoDispatch ? `自動：${AUTO_MODES[am]?.label ?? "自訂"}` : "自動：關閉";
   $("btn-auto").classList.toggle("active", state.settings.autoDispatch);
-  const stockTotal = Object.values(state.inventory ?? {}).reduce((n, v) => n + v, 0);
-  $("btn-inventory").textContent = `物資${stockTotal ? ` (${stockTotal})` : ""}`;
-}
-
-function miniHtml(s, cloud) {
-  return `<span class="mini-emoji">${cloud}</span>
-    <div class="mini-figure">${figureSvg(lookOf(s))}</div>
-    <div class="mini-shadow"></div><span class="mini-name">${s.name}</span>`;
-}
-
-const ROOM_EMOTE = { dorm: "sleep", canteen: "eat", training: "train", shop: "shop", portal: "wait" };
-/** 小人頭頂的漫畫雲：催熟 > 受傷 > 鎖定 > 快崩潰 > 怨氣 > 心情 > 戀愛 > 怒氣 > 該房間的活動 */
-function emoteOf(s, mood, room) {
-  if (s.location === "pod") return "pod";
-  if (s.injury > 0) return "injury";
-  if (s.locked) return "lock";
-  if (s.stats.sanity < CONFIG.sanity.tiers[1].min) return "sweat";
-  if ((s.grudge ?? 0) >= CONFIG.tension.warnAt) return "anger";
-  if (s.mood?.kind === "upset") return "upset";
-  if (s.mood?.kind === "happy") return "happy";
-  if (mood) return mood; // love／anger
-  return ROOM_EMOTE[room] ?? null;
-}
-/** 房間活動的雲畫小一點，讓真正的情緒比較顯眼 */
-const emoteHtml = (key) => cloudSvg(key, Object.values(ROOM_EMOTE).includes(key));
-
-/** 劇情事件發生時，在牽涉到的小人身上跳出提示（用名字比對事件文字） */
-const POP_LABELS = { death: "死亡", relation: "感情／恩怨", scheme: "陰謀", drama: "狗血", injurySevere: "重傷", lowSanity: "崩潰", clash: "內鬥", sanityCrash: "暴走", birth: "新生命" };
-function popOnMinis(ev) {
-  const label = POP_LABELS[ev.type];
-  if (!label) return;
-  for (const s of state.samsarites) {
-    const m = minis.get(s.id);
-    if (!m || !ev.text?.includes(s.name)) continue;
-    const pop = document.createElement("span");
-    pop.className = `mini-pop pop-${ev.type}`;
-    pop.textContent = label;
-    m.el.appendChild(pop);
-    setTimeout(() => pop.remove(), 4500);
-  }
-}
-
-const SPOT_X = [0.5, 0.18, 0.82]; // 同一座島的站位（橫向比例）；超過三個人就往上排第二列
-const BUILDING_SPOT_X = [0.15, 0.85]; // 可以點的建築只站兩側（超過兩人往上排），中間永遠留給點擊
-
-/** 這座島上還沒人站的第一個站位編號 */
-function freeSlot(roomId, self) {
-  const used = new Set([...minis.values()].filter((m) => m !== self && m.room === roomId).map((m) => m.slot));
-  let n = 0;
-  while (used.has(n)) n++;
-  return n;
-}
-
-function spotFor(roomId, slot) {
-  const r = ROOMS[roomId];
-  const jitter = () => (Math.random() - 0.5) * 0.04;
-  const spots = r.action ? BUILDING_SPOT_X : SPOT_X;
-  const row = Math.floor(slot / spots.length);
-  // 島置中在範圍裡；往上扣 7%，名牌才不會蓋住下方的建築名稱
-  return { x: r.x + r.w * (spots[slot % spots.length] + jitter()), y: r.y + r.h * (0.5 + jitter()) - 7 - row * 4 };
-}
-
-function pickRoom(s) {
-  if (s.location === "pod") return "dorm"; // 催熟艙的嬰兒待在宿舍
-  if (s.injury > 0) return Math.random() < 0.8 ? "dorm" : "canteen"; // 受傷的人多半躺在宿舍
-  const ids = Object.keys(ROOMS).filter((id) => !ROOMS[id].noMinis);
-  return ids[Math.floor(Math.random() * ids.length)];
-}
-
-/** 視角鎖定的人目前所在的那一場副本（沒鎖定或他在家就是 null） */
-function followedRun() {
-  const id = state.settings.followId;
-  return id == null ? null : state.runs.find((r) => r.partyIds.includes(id)) ?? null;
-}
-
-/**
- * 主畫面現在要看哪一場副本（null = 主神空間）。
- * 優先順序：玩家點卡片手動看的那場 > 鎖定對象所在的那場。鎖定對象進／出副本時，手動選擇會被清掉，畫面自動跟上。
- */
-function viewedRun() {
-  const follow = followedRun();
-  const followRunId = follow?.id ?? null;
-  if (followRunId !== lastFollowRunId) {
-    lastFollowRunId = followRunId;
-    peekRunId = null;
-  }
-  const peek = state.runs.find((r) => r.id === peekRunId);
-  if (!peek) peekRunId = null;
-  return peek ?? follow;
-}
-
-function renderStage() {
-  // 預設是主神空間；鎖定的人在副本裡、或玩家點了右側卡片時，改顯示那一場副本的路線圖
-  const run = viewedRun();
-  $("space-map").style.display = run ? "none" : "block";
-  $("dungeon-view").style.display = run ? "flex" : "none";
-  $("actions").classList.toggle("no-scene", Boolean(run)); // 看副本路線圖時沒有建築可點，操作列補回按鈕
-  $("stage").classList.toggle("map-runs", !run && state.runs.length > 0); // 有進行中副本時，浮空島要讓出位置給右側卡片
-  renderSpace();
-  if (run) renderDungeonView(run);
-  renderRunList(run);
-}
-
-/** 副本路線圖：骨架每場只建一次（這樣小隊的 CSS 滑動才不會被重建打斷），之後只更新節點、位置、隊員 */
-function renderDungeonView(run) {
-  const view = $("dungeon-view");
-  const dungeon = dungeonOfRun(run);
-  const n = dungeon.rooms.length;
-  const px = (i) => 10 + (i / (n - 1)) * 80; // 節點橫向位置（%）
-  if (view.dataset.runId !== String(run.id)) {
-    view.dataset.runId = String(run.id);
-    view.className = `theme-${dungeon.id}`;
-    view.innerHTML = `<h3>${dungeon.icon} ${dungeonTitle(dungeon.name)}</h3>
-      <div class="dungeon-intro">${dungeon.intro ?? ""}</div>
-      <div class="route ${n > 6 ? "dense" : ""}">
-        <div class="route-line"></div><div class="route-progress"></div>
-        ${dungeon.rooms
-          .map((r, i) => `<div class="route-node" style="left:${px(i)}%" title="${r.name}">${i + 1}</div><div class="route-node-label" style="left:${px(i)}%;transform:translateX(-50%)">${r.name}</div>`)
-          .join("")}
-        <div class="route-party"></div>
-      </div>
-      <div class="dungeon-status"></div>
-      <div class="dungeon-back"></div>`;
-    view.dataset.party = "";
-  }
-  const party = run.partyIds.map((id) => getSamsarite(state, id)).filter(Boolean);
-
-  view.querySelectorAll(".route-node").forEach((el, i) => {
-    const r = run.results[i];
-    el.className = `route-node ${r === true ? "pass" : r === false ? "fail" : i === run.roomIndex ? "current" : ""}`;
-  });
-  // 小隊位置：第 i 個房間開場時剛好站在第 i 個節點上；走完最後一個節點後停住等結算
-  const frac = Math.min(1, Math.max(0, (state.tick - run.startTick) / (CONFIG.roomTicks * (n - 1))));
-  view.querySelector(".route-progress").style.width = `${10 + frac * 80}%`;
-  view.querySelector(".route-party").style.left = `${10 + frac * 80}%`;
-
-  const partyKey = party.map((s) => `${s.id}:${s.injury}:${JSON.stringify(lookOf(s))}`).join(",");
-  if (view.dataset.party !== partyKey) {
-    view.dataset.party = partyKey;
-    view.querySelector(".route-party").innerHTML = party
-      .map((s) => `<div class="mini${s.injury > 0 ? " injured" : ""}">${miniHtml(s, s.injury > 0 ? cloudSvg("injury") : "")}</div>`)
-      .join("");
-  }
-
-  const done = Math.min(run.roomIndex, n);
-  const roomName = n > 6 && done < n ? `・下一間：${dungeon.rooms[done].name}` : ""; // 房間多時節點下方不放名字，改寫在這裡
-  view.querySelector(".dungeon-status").textContent = `已走完 ${done}/${n} 間${roomName}・存活 ${party.length} 人${party.length ? "" : "（全滅，等時間到結算）"}`;
-  const follow = getSamsarite(state, state.settings.followId);
-  view.querySelector(".dungeon-back").innerHTML =
-    peekRunId != null
-      ? `<button data-action="peek-run" data-run-id="${run.id}">⬅ 返回${followedRun() ? "跟隨視角" : "主神空間"}</button>`
-      : follow
-        ? `<small>👁️ 跟隨中：${follow.name}（到名冊或詳情按 👁 可取消）</small>`
-        : "";
-}
-
-function renderSpace() {
-  const map = $("space-map");
-  if (!map.dataset.built) {
-    map.innerHTML = Object.entries(ROOMS)
-      .map(([id, r]) => {
-        const decor = r.decor.map(([kind, x, y, vars = ""]) => `<i class="f f-${kind}" style="left:${x}%;top:${y}%;${vars}"></i>`).join("");
-        const portal = r.portal ? `<span class="portal-beam"></span><span class="portal-glow"></span><span class="portal-ring outer"></span><span class="portal-ring"></span>${[0, 1, 2, 3, 4, 5].map((i) => `<b class="spark" style="--i:${i}"></b>`).join("")}` : "";
-        // 建築用 <button>：手機點得到，鍵盤 Tab + Enter 也能開
-        const tag = r.action ? "button" : "div";
-        const attrs = r.action ? ` type="button" data-action="${r.action}" aria-label="${r.label}：${r.fn}"` : "";
-        // .room 是點擊範圍（會隨螢幕拉長壓扁）；.isle 固定長寬比，島和家具在任何螢幕都不變形
-        return `<${tag} class="room room-${id}"${attrs} style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><span class="isle">
-          <span class="isle-rock"></span><span class="isle-top"></span>${portal}${decor}
-          ${id === "memorial" ? `<span class="stones"></span>` : ""}
-          <span class="room-label">${r.label}${r.fn ? `<small>${r.fn}</small>` : ""}</span></span></${tag}>`;
-      })
-      .join("");
-    map.dataset.built = "1";
-  }
-  renderMemorialStones(map);
-
-  const alive = new Set(state.samsarites.map((s) => s.id));
-  for (const [id, mini] of minis) {
-    if (!alive.has(id)) {
-      mini.el.remove();
-      minis.delete(id);
-    }
-  }
-
-  for (const s of state.samsarites) {
-    let mini = minis.get(s.id);
-    // 副本中的人不在主神空間；回來時重新從傳送門出現
-    if (s.location === "dungeon") {
-      mini?.el.remove();
-      minis.delete(s.id);
-      continue;
-    }
-    const isNew = !mini;
-    if (isNew) {
-      const el = document.createElement("div");
-      el.className = "mini";
-      el.dataset.action = "open-detail";
-      el.dataset.id = s.id;
-      el.innerHTML = miniHtml(s, "");
-      // 每個小人的呼吸動畫錯開一點，才不會全部同步上下晃
-      el.querySelector(".mini-figure").style.animationDelay = `${-Math.random() * 2.4}s`;
-      map.appendChild(el);
-      mini = { el, room: null };
-      minis.set(s.id, mini);
-    }
-    // 新來的、或每個時段有三成機率：換一個房間（位置一改，CSS transition 就會讓小人滑過去）
-    if (isNew || (!state.settings.paused && Math.random() < 0.3)) {
-      mini.room = isNew ? "portal" : pickRoom(s);
-      mini.slot = freeSlot(mini.room, mini);
-      const spot = spotFor(mini.room, mini.slot);
-      mini.el.style.left = `${spot.x}%`;
-      mini.el.style.top = `${spot.y}%`;
-    }
-    const mood = moodOf(state, s); // 有戀人 love、在家有仇人 anger
-    const emote = emoteOf(s, mood, mini.room);
-    if (mini.emote !== emote) {
-      mini.emote = emote;
-      mini.el.querySelector(".mini-emoji").innerHTML = emoteHtml(emote);
-    }
-    const look = lookOf(s); // 換裝備就換配件
-    const lookKey = JSON.stringify(look);
-    if (mini.lookKey !== lookKey) {
-      mini.lookKey = lookKey;
-      mini.el.querySelector(".mini-figure").innerHTML = figureSvg(look);
-    }
-    mini.el.dataset.act = s.injury > 0 || s.location === "pod" ? "" : mini.room; // 活動姿勢：宿舍睡、訓練場練（見 styles.css）
-    mini.el.classList.toggle("injured", s.injury > 0);
-    mini.el.classList.toggle("followed", s.id === state.settings.followId);
-  }
-}
-
-/** 紀念碑島上的墓碑：最近陣亡的幾個人，金色＝名字刻在英靈碑上。只讀現有的 graveyard／memorialStele，不改存檔 */
-function renderMemorialStones(map) {
-  const box = map.querySelector(".stones");
-  const graves = state.graveyard;
-  const honored = state.memorialStele ?? [];
-  const last = graves.at(-1);
-  const key = `${graves.length}:${last?.name}:${last?.day}:${honored.length}`;
-  if (box.dataset.key === key) return;
-  box.dataset.key = key;
-  box.innerHTML = graves
-    .slice(-CONFIG.scene.memorialStones)
-    .map((g) => {
-      const gold = honored.some((e) => e.name === g.name && e.day === g.day);
-      return `<span class="stone${gold ? " honored" : ""}" title="${esc(g.name)}・第 ${g.day} 天">${esc([...g.name][0] ?? "")}</span>`;
-    })
-    .join("");
-}
-
-/** 進行中副本卡片：每場一張（副本名、環境、5 個房間進度、隊員、目前通過率） */
-function renderRunList(viewing = null) {
-  const box = $("run-list");
-  box.style.display = state.runs.length ? "flex" : "none";
-  const html = state.runs
-    .map((run) => {
-      const dungeon = dungeonOfRun(run);
-      const party = run.partyIds.map((id) => getSamsarite(state, id)).filter(Boolean);
-      const nodes = dungeon.rooms
-        .map((_, i) => {
-          const r = run.results[i];
-          const cls = r === true ? "pass" : r === false ? "fail" : i === run.roomIndex ? "current" : "";
-          return `<span class="run-node ${cls}">${r === true ? "✓" : r === false ? "✕" : i + 1}</span>`;
-        })
-        .join("");
-      const names = party.map((s) => `${s.injury > 0 ? "🩹" : "🔦"}${s.name}`).join("、") || "全滅";
-      return `<div class="run-card theme-${dungeon.id} ${viewing?.id === run.id ? "viewing" : ""}" data-action="peek-run" data-run-id="${run.id}" title="點一下在主畫面查看這一場">
-        <div class="run-title">${dungeon.icon} <b>${dungeonTitle(dungeon.name)}</b></div>
-        <div class="run-nodes">${nodes}</div>
-        <div class="run-party">${names}</div>
-      </div>`;
-    })
-    .join("");
-  if (box._html !== html) {
-    box.innerHTML = html;
-    box._html = html;
-  }
 }
 
 // 詞條庫懸浮球：永遠在最上層，視窗可一直開著對照
 const codex = createCodex({ getState: () => state, describeTag: (t) => describeTag(t) });
 
 let logFilter = "all"; // 主神日誌目前篩選的分類（只存在畫面，不進存檔）
-let peekId = null; // 日誌上方點開看近況的小人
 const feedOpen = new Set(); // 展開中的區塊（一趟的過程、收起來的小事）
 let feedOpenVersion = 0;
 
@@ -704,9 +399,8 @@ function renderDecide() {
 
 let runResultsKey = null;
 
-/** 手機「派遣」分頁：進行中的副本，下面接最近回來的三趟 */
+/** 「派遣」分頁：進行中的副本，下面接最近回來的三趟 */
 function renderRunPage() {
-  if (!mobileView.matches) return;
   setHtml($("rp-runs"), runsHtml(state));
   const last = state.log.at(-1);
   const key = `${state.log.length}|${last ? entryKey(last) : 0}`;
@@ -717,9 +411,8 @@ function renderRunPage() {
   $("rp-results-title").hidden = done.length === 0;
 }
 
-/** 手機：日誌上方的人數一行，和「小人」分頁的分組清單 */
+/** 日誌上方的人數一行，和「小人」分頁的分組清單 */
 function renderPeopleList() {
-  if (!mobileView.matches) return;
   setHtml($("people-summary"), summaryHtml(state));
   if (mobile.pressing()) return; // 手指按著時不換掉清單
   const list = $("people-list");
@@ -728,12 +421,12 @@ function renderPeopleList() {
   list.scrollTop = top;
 }
 
-/** 手機「道具」分頁看著的是哪一頁、選了誰。沿用商店／物資視窗的畫法，所以長得像一個沒跳出來的視窗 */
+/** 「道具」分頁看著的是哪一頁、選了誰。沿用商店／物資視窗的畫法，所以長得像一個沒跳出來的視窗 */
 let bag = { name: "shop", tab: "shop", cat: "medicine", targetId: null, victimId: null };
 
 /** 道具分頁開著嗎：開著時比照原本的商店視窗，遊戲暫停 */
 function bagShowing() {
-  return document.body.dataset.tab === "bag" && window.matchMedia(MOBILE_QUERY).matches;
+  return document.body.dataset.tab === "bag";
 }
 
 function renderBagPage() {
@@ -751,7 +444,6 @@ const logView = { key: null, filter: null }; // 上次畫的內容簽章：沒�
 
 /** 日誌「現場」版面：最新的在最上面。同一個區塊沿用原本的元素，只換有變的內容 */
 function renderLog() {
-  renderPeople();
   const log = $("log");
   const bar = LOG_CATEGORIES.map(([id, label]) => `<button data-action="log-filter" data-id="${id}" class="${logFilter === id ? "active" : ""}">${label}</button>`).join("");
   if ($("log-filter").dataset.key !== logFilter) {
@@ -805,32 +497,6 @@ const setHtml = (el, html) => {
     el._html = html;
   }
 };
-
-/** 日誌最上面的小人列；點一下看他最近發生什麼事 */
-function renderPeople() {
-  const people = sortPeople(state.samsarites);
-  setHtml(
-    $("log-people"),
-    people
-      .map((s) => {
-        const risky = s.injury >= 2 || s.stats.sanity < 30;
-        return `<button class="person${risky ? " risky" : ""}${s.id === peekId ? " sel" : ""}" data-action="feed-person" data-id="${s.id}" aria-pressed="${s.id === peekId}">${figureSvg(lookOf(s))}<span class="person-name">${esc(s.name)}</span><span class="person-state">${personState(s, INJURIES)}</span></button>`;
-      })
-      .join(""),
-  );
-
-  const who = state.samsarites.find((s) => s.id === peekId);
-  const bubble = $("log-bubble");
-  bubble.hidden = !who;
-  if (!who) return setHtml(bubble, "");
-  const recent = state.log.filter((e) => !ROUTINE_TYPES.has(e.type) && (e.who?.some((w) => w.id === who.id) || e.text.includes(who.name))).slice(-3).reverse();
-  setHtml(
-    bubble,
-    `<div class="bubble-head"><b>${esc(who.name)}</b> ${who.rank} 級・戰力 ${effectivePower(who)}・理智 ${who.stats.sanity}
-      <button class="feed-toggle" data-action="open-detail" data-id="${who.id}">看詳細檔案</button></div>
-    ${recent.length ? recent.map(feedLine).join("") : `<div class="muted">最近沒有他的紀錄。</div>`}`,
-  );
-}
 
 function injuryLabel(s) {
   if (s.injury === 0) return "無傷";
@@ -930,10 +596,7 @@ function recentOf(s) {
   return e ? `<b>第 ${e.day} 天</b>　${e.text}` : "<small>還沒發生什麼事</small>";
 }
 
-let raisedId = null; // 觸控裝置：目前點開（浮起）的卡片
-
-const mobileView = window.matchMedia(MOBILE_QUERY);
-// 手機的小人卡開著時，牌的順序固定成打開那一刻的清單順序，左右滑到一半不會因為有人出勤而跳位
+// 小人卡開著時，牌的順序固定成打開那一刻的清單順序，左右滑到一半不會因為有人出勤而跳位
 let deckOrder = null;
 const listOrder = () => peopleGroups(state.samsarites).flatMap((g) => g.list);
 function deckList() {
@@ -955,13 +618,9 @@ const mobile = initMobile({
     schedule();
   },
 });
-mobileView.addEventListener("change", () => {
-  render(); // 轉向或拉窗寬：兩種小人卡互換
-  schedule(); // 從道具分頁轉成寬版：道具頁收起來了，時間接著走
-});
 
-/** 手機的小人卡（撲克牌式） */
-function deckInner(s) {
+/** 小人卡（撲克牌式） */
+function cardInner(s) {
   return deckCardHtml({
     id: s.id,
     name: s.name,
@@ -977,24 +636,6 @@ function deckInner(s) {
   });
 }
 
-function cardInner(s) {
-  if (mobileView.matches) return deckInner(s);
-  return `<div class="card-strip">
-      ${rankBadge(s.rank)}
-      <div class="strip-name" title="${esc(s.name)}">${[...s.name].slice(0, 5).map((ch) => `<span>${esc(ch)}</span>`).join("")}</div>
-      <div class="strip-power" title="戰力">${effectivePower(s)}</div>
-    </div>
-    <div class="card-rest">
-      <div class="card-top"><span class="grow">${s.name}</span><span class="follow-btn ${s.id === state.settings.followId ? "on" : ""}" data-action="toggle-follow" data-id="${s.id}" title="${s.id === state.settings.followId ? "取消鎖定視角" : "鎖定視角（他下副本時畫面跟著切）"}">視角</span></div>
-      <div class="card-meta"><span>戰力 <b>${effectivePower(s)}</b></span><span>理智 <b>${s.stats.sanity}</b></span></div>
-      <div class="bar ${s.stats.sanity < 40 ? "low" : ""}" title="理智"><i style="width:${s.stats.sanity}%"></i></div>
-      ${(s.grudge ?? 0) > 0 ? `<div class="bar grudge" title="怨氣 ${CONFIG.tension.warnAt <= s.grudge ? "（已過警戒線）" : ""}"><i style="width:${s.grudge}%"></i></div>` : ""}
-      <div class="card-tags">${(s.tags ?? []).map(getTag).filter(Boolean).slice(0, 4).map((t) => `<span class="tag-dot-${t.rarity}-chip">${esc(t.name)}</span>`).join("")}</div>
-      <div class="card-status">${locationLabel(s)}${statusExtras(s)}</div>
-      <div class="card-recent" title="最近發生的事">${recentOf(s)}</div>
-      <button class="pill card-open" data-action="open-detail" data-id="${s.id}">查看檔案</button>
-    </div>`;
-}
 
 /** 堆疊卡片：卡片元素保留、只更新內容，滑過去的浮起動畫才不會被每個時間步的重繪打斷 */
 // 名冊正在被手指／滾輪拖動時，不重寫卡片內容（innerHTML 被換掉，觸控滑動會被打斷或跳回開頭）；停下 0.25 秒後補畫一次
@@ -1027,7 +668,7 @@ function rosterKey(s) {
     s.location, s.injury, s.restDaysLeft, s.podDaysLeft, s.vacationDays, s.defyDays, m?.kind, m?.daysLeft,
     w ? `${w.kind}:${w.status}` : "", s.life?.length ?? 0, last?.day, last?.text,
     s.id === state.settings.followId ? 1 : 0,
-    mobileView.matches ? JSON.stringify(s.gear ?? {}) : "stack", // 手機卡上畫著小人，換裝備要重畫；切換版面也要重畫
+    JSON.stringify(s.gear ?? {}), // 卡上畫著小人，換裝備要重畫
   ].join("|");
 }
 
@@ -1036,20 +677,19 @@ function renderRoster() {
   const keepLeft = root.scrollLeft;
   const busy = rosterBusy();
   if (state.samsarites.length === 0) {
-    root.innerHTML = `<div class="empty">你手下一個輪迴者都沒有了。去抽卡吧。${mobileView.matches ? ` <button type="button" data-action="open-gacha">抽卡</button>` : ""}</div>`;
+    root.innerHTML = `<div class="empty">你手下一個輪迴者都沒有了。去抽卡吧。 <button type="button" data-action="open-gacha">抽卡</button></div>`;
     return;
   }
-  root.style.removeProperty("--overlap"); // 一律堆疊（人少也疊）
   const ids = new Set(state.samsarites.map((s) => String(s.id)));
   for (const c of [...root.children]) if (!ids.has(c.dataset.id)) c.remove();
-  (mobileView.matches ? deckList() : state.samsarites).forEach((s, i) => {
+  deckList().forEach((s, i) => {
     let el = root.querySelector(`.card[data-id="${s.id}"]`);
     if (!el) {
       el = document.createElement("div");
       el.dataset.action = "open-detail";
       el.dataset.id = String(s.id);
     }
-    const cls = `card ${mobileView.matches ? "deck" : "stack"} rank-border-${s.rank} ${s.location === "dungeon" ? "away" : s.location === "pod" ? "pod" : ""}${raisedId === s.id ? " raised" : ""}`;
+    const cls = `card deck rank-border-${s.rank} ${s.location === "dungeon" ? "away" : s.location === "pod" ? "pod" : ""}`;
     if (el.className !== cls) el.className = cls;
     if (!busy || el._html === undefined) {
       const key = rosterKey(s);
@@ -1062,28 +702,11 @@ function renderRoster() {
         el._key = key;
       }
     }
-    el.style.zIndex = mobileView.matches ? "" : raisedId === s.id ? "60" : String(i + 1);
     if (root.children[i] !== el) root.insertBefore(el, root.children[i] ?? null);
   });
   // 結構有增減時瀏覽器可能把捲動位置沖掉：還原（用 instant，不吃 CSS 的 smooth）
   if (Math.abs(root.scrollLeft - keepLeft) > 1) root.scrollTo({ left: keepLeft, behavior: "instant" });
 }
-
-// 觸控裝置（沒有 hover）：點一下浮起、再點一下收回；浮起後用「查看檔案」按鈕進檔案頁
-document.getElementById("roster").addEventListener(
-  "click",
-  (e) => {
-    if (!window.matchMedia("(hover: none)").matches) return;
-    const card = e.target.closest(".card.stack");
-    if (!card || e.target.closest(".card-open, .follow-btn")) return;
-    e.stopPropagation();
-    e.preventDefault();
-    const id = Number(card.dataset.id);
-    raisedId = raisedId === id ? null : id;
-    renderRoster();
-  },
-  true
-);
 
 // ───────── 彈出視窗 ─────────
 
@@ -1126,7 +749,7 @@ let shownModal = null; // 上一次畫的是哪個彈窗
 
 function renderModal() {
   syncAutoPause();
-  document.body.classList.toggle("modal-open", Boolean(modal)); // 開著放大視窗時，角落的副本迷你小窗（#run-list）自動隱藏，關窗恢復（雙視窗互斥，4-E-7）
+  document.body.classList.toggle("modal-open", Boolean(modal)); // 開著彈窗時，角落的懸浮球收起來
   $("modal-backdrop").style.display = modal ? "flex" : "none";
   if (!modal) {
     shownModal = null;
@@ -2192,7 +1815,7 @@ function runResult() {
   const nextSteps = r.success ? "" : (() => {
     const tips = [];
     if (r.survivors.some((s) => s.injury > 0)) tips.push("受傷的人先休養，帶傷出征更容易戰死。");
-    tips.push("到祭壇抽新人，湊滿人數戰力更高。");
+    tips.push("去抽卡招新人，湊滿人數戰力更高。");
     tips.push("到訓練場強化隊員，或挑推薦戰力較低的副本。");
     return `<div class="next-steps"><b>接下來可以</b><ul>${tips.map((t) => `<li>${t}</li>`).join("")}</ul></div>`;
   })();
@@ -2305,10 +1928,10 @@ function godEvent() {
 const GUIDE_PAGES = {
   newbie: [
     ["1. 🌌 你是誰？怎麼贏？", "你是「主神空間」的新任主管！目標是**招募輪迴者、派去幻想世界闖關賺積分**，培養神級強者擊敗各章尾王升級空間，順便吃瓜看他們談戀愛或內鬥。"],
-    ["2. ⚔️ 第一步：派人打工", "按**【派遣】**（手機在下方「派遣」分頁，電腦版也可以點空島上的傳送門），挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
+    ["2. ⚔️ 第一步：派人打工", "到下方**【派遣】**分頁按「派遣小隊」，挑一個推薦戰力與隊伍相當的世界，勾選健康隊員送進去，他們就會自動戰鬥並帶回積分與戰利品。"],
     ["3. 💰 第二步：收稅與逛街", "獎金會按稅率分給**「主神公庫」與「隊員私房錢」**。隊員每晚會自己花私房錢買藥換裝；公庫則用來**抽卡招募新人、付維持費，或買神裝賞賜愛將**。"],
     ["4. 🧬 第三步：開鎖推尾王", "隊員換上好裝、解開**「基因鎖」**戰力暴漲後，即可挑戰章節**【尾王關卡】**！首通尾王就能升級主神空間，解鎖新章節、更高階的商品與小隊隊長。"],
-    ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）或上方的暫停鈕可隨時暫停／繼續**，上方也能調倍速。想掛機就按**【自動】**（手機在「功能」的「管理」裡）打開自動小幫手、開啟自動派遣，你只需在主神事件或定期強制大考時出手決策！"],
+    ["5. ⏯️ 第四步：控場與掛機", "按鍵盤 **`Space`（空白鍵）或上方的暫停鈕可隨時暫停／繼續**，上方也能調倍速。想掛機就按**【自動】**（在「功能」分頁的「管理」裡）打開自動小幫手、開啟自動派遣，你只需在主神事件或定期強制大考時出手決策！"],
   ],
   advanced: [
     ["🛡️ 保護心血愛將不暴斃", "點小人打開人物檔案，按**「🔒 鎖定（不自動派遣）」**就不會亂跑送頭；公庫賞賜裝備自帶靈魂綁定（加理智且不被亂換），黑市有時會賣**替死道具**（例如護身玉符）可以保命。"],
@@ -2586,9 +2209,6 @@ const actions = {
       location.reload();
     });
   },
-  "toggle-more"() {
-    $("more-menu").hidden = !$("more-menu").hidden;
-  },
   "toggle-pause"() {
     state.settings.paused = !state.settings.paused;
     bannerText = "";
@@ -2600,17 +2220,10 @@ const actions = {
   "log-filter"(el) {
     logFilter = el.dataset.id;
   },
-  "feed-person"(el) {
-    const id = Number(el.dataset.id);
-    peekId = peekId === id ? null : id;
-  },
   "feed-toggle"(el) {
     const { key } = el.dataset;
     if (!feedOpen.delete(key)) feedOpen.add(key);
     feedOpenVersion++;
-  },
-  "set-speed"(el) {
-    state.settings.speed = Number(el.dataset.value);
   },
   "cycle-speed"() {
     state.settings.speed = CONFIG.speeds[(CONFIG.speeds.indexOf(state.settings.speed) + 1) % CONFIG.speeds.length];
@@ -2990,12 +2603,7 @@ const actions = {
     // 同時只能鎖定一個人；再按一次同一個人 = 取消
     const id = Number(el.dataset.id);
     state.settings.followId = state.settings.followId === id ? null : id;
-    peekRunId = null;
     saveGame();
-  },
-  "peek-run"(el) {
-    const id = Number(el.dataset.runId);
-    peekRunId = peekRunId === id ? null : id;
   },
   "open-batch-recycle"() {
     modal = { name: "batchRecycle", picked: [], confirm: false };
@@ -3052,8 +2660,6 @@ const actions = {
     } catch {
       /* 忽略 */
     }
-    for (const mini of minis.values()) mini.el.remove();
-    minis.clear();
     state = createNewGame();
     modal = null;
     bannerText = "";
@@ -3061,7 +2667,6 @@ const actions = {
     dispatchPick.dungeonId = dispatchPick.slotId = null;
     dispatchPick.greedy = false;
     dispatchPick.erosion = 0;
-    peekRunId = null;
     dispatchHint = "";
     dismissed = { gameOver: false };
     resumeAfterReports = null;
@@ -3087,7 +2692,6 @@ document.addEventListener("click", (event) => {
   if (event.target.id === "modal-backdrop" && modal?.name !== "gameOver" && !modal?.forced) return closeModal();
   const el = event.target.closest("[data-action]");
   if (!el || el.disabled) return;
-  if (el.dataset.action !== "toggle-more") $("more-menu").hidden = true; // 點了選單內任何功能（或選單外的按鈕）就收起「更多」
   // 道具分頁上的按鈕：借用視窗那套動作，做完把狀態收回 bag，不真的開視窗
   const inBag = !modal && Boolean(el.closest("#bag-page"));
   if (inBag) modal = bag;
@@ -3097,9 +2701,6 @@ document.addEventListener("click", (event) => {
     modal = null;
   }
   afterChange();
-});
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".more-wrap")) $("more-menu").hidden = true;
 });
 
 document.addEventListener("change", (event) => {

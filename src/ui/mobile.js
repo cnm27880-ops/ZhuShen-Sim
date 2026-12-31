@@ -1,7 +1,5 @@
-// 手機版（寬度 760px 以下）：底部分頁列、小人清單（長按開撲克牌式的卡）、通知鈴鐺、分類收合的功能頁。只管畫面，不碰遊戲規則。
+// 版面操作（手機、電腦同一套）：底部分頁列、小人清單（長按或滑鼠按住開撲克牌式的卡）、通知鈴鐺、分類收合的功能頁。只管畫面，不碰遊戲規則。
 import { esc } from "./html.js";
-
-export const MOBILE_QUERY = "(max-width: 760px)";
 
 /** 一張牌離畫面中心幾張牌（-1～1），拿來算扇形的傾斜角度 */
 export function fanOffset(cardCenter, viewCenter, step) {
@@ -18,7 +16,7 @@ export function nearestIndex(centers, viewCenter) {
   return best;
 }
 
-/** 手機的小人卡正面。v 是 main.js 整理好的資料；figure、status、recent 是已經組好的 HTML */
+/** 小人卡正面。v 是 main.js 整理好的資料；figure、status、recent 是已經組好的 HTML */
 export function deckCardHtml(v) {
   const corner = `<span class="rank rank-${v.rank}">${v.rank}</span>`;
   return `<div class="deck-head">${corner}<span class="deck-name">${esc(v.name)}</span><span class="deck-power"><small>戰力</small><b>${v.power}</b></span></div>
@@ -176,25 +174,6 @@ export function bellState(cards, alerts) {
   return { total, urgent: alerts > 0 || cards.some((c) => c.god || c.left <= 1) };
 }
 
-/** 把電腦版版面上的東西搬進手機的容器；原位留記號，拉寬回電腦版時原封不動放回去 */
-function createMover() {
-  const moved = [];
-  return {
-    move(node, target) {
-      const mark = document.createComment("mobile");
-      node.before(mark);
-      moved.push([node, mark]);
-      target.appendChild(node);
-    },
-    restore() {
-      while (moved.length) {
-        const [node, mark] = moved.pop();
-        mark.replaceWith(node);
-      }
-    },
-  };
-}
-
 /**
  * 接上分頁列、小人清單與牌列、鈴鐺、功能分類。回傳的 refresh(副本數) 在每次重畫後呼叫。
  * onCardOpen／onCardClose：打開、收起小人卡時通知 main.js（它要把牌照清單順序排好）
@@ -206,8 +185,6 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
   const bell = $("btn-bell");
   const groups = $("menu-groups");
   const deck = createDeck($("roster"), $("deck-nav"));
-  const mover = createMover();
-  const view = window.matchMedia(MOBILE_QUERY);
 
   const closeCard = () => {
     if (!document.body.classList.contains("people-card")) return;
@@ -222,7 +199,7 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
   $("people-back").addEventListener("click", closeCard);
   // 小人頁長按不要跳出瀏覽器自己的選單
   $("people-list").closest("footer").addEventListener("contextmenu", (e) => {
-    if (view.matches && document.body.dataset.tab === "people") e.preventDefault();
+    if (document.body.dataset.tab === "people") e.preventDefault();
   });
 
   const setBell = (open) => {
@@ -264,7 +241,7 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
   };
   const setDetail = (open) => {
     detail.hidden = !open;
-    if (view.matches) stats.setAttribute("aria-expanded", String(open));
+    stats.setAttribute("aria-expanded", String(open));
   };
   const closePops = () => {
     setTax(false);
@@ -275,12 +252,11 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
     setTax(!taxBox.classList.contains("open"));
   });
   stats.addEventListener("click", () => {
-    if (!view.matches) return;
     setTax(false);
     setDetail(detail.hidden);
   });
   stats.addEventListener("keydown", (e) => {
-    if (view.matches && e.key === "Enter") stats.click();
+    if (e.key === "Enter") stats.click();
   });
   document.addEventListener("pointerdown", (e) => {
     if (!taxBox.contains(e.target)) setTax(false);
@@ -290,29 +266,8 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
     if (e.key === "Escape") closePops();
   });
 
-  function arrange() {
-    closePops();
-    // 手機上公庫／天數那一塊可以點，電腦版照舊只是文字
-    if (view.matches) Object.entries({ role: "button", tabindex: "0", "aria-expanded": "false" }).forEach(([k, v]) => stats.setAttribute(k, v));
-    else ["role", "tabindex", "aria-expanded"].forEach((k) => stats.removeAttribute(k));
-    closeCard();
-    mover.restore();
-    setBell(false);
-    if (!view.matches) return;
-    const actions = $("actions");
-    for (const box of groups.querySelectorAll("[data-take]")) {
-      for (const name of box.dataset.take.split(" ")) {
-        const source = actions.querySelector(`.act-main [data-action="${name}"], .act-sub [data-action="${name}"]`);
-        const own = box.querySelector(`[data-action="${name}"]`);
-        if (source) mover.move(source, box);
-        else if (own) box.appendChild(own); // 手機才有的按鈕（訓練場、設定）照清單順序排
-      }
-    }
-    mover.move(actions.querySelector(".act-alert"), $("bell-body"));
-    mover.move($("log-decide"), $("bell-body"));
-  }
-  view.addEventListener("change", arrange);
-  arrange();
+  // 公庫／天數那一塊可以點開看細節
+  Object.entries({ role: "button", tabindex: "0", "aria-expanded": "false" }).forEach(([k, v]) => stats.setAttribute(k, v));
 
   const setTab = (tab) => {
     document.body.dataset.tab = tab;
