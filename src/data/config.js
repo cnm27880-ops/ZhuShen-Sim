@@ -671,6 +671,20 @@ export const CONFIG = {
     grind: { passBonus: 0.05, high: [150, 210, 280, 390, 600], extraRestDays: 1 }, // 消耗戰：平均生命；這場新受傷的多休 1 天
     peril: { rewardPct: 0.2, injuredDeathBonus: 0.05 }, // 凶險（各章尾王）：獎勵 +20%；帶傷再被打中死亡率 +5%
   },
+  // 位面烙印：同一個世界活著回來 gainAfter 次就得到一個（一好一壞）。以下數字全是暫定值，需試玩驗證。
+  marks: {
+    gainAfter: 5,
+    max: 2,
+    washCost: [1500, 8000, 24000, 60000, 160000], // 洗掉的價錢，依烙印那個世界的章節（第 1～5 章）
+    effects: {
+      yin: { genre: "靈異", genrePass: 0.03, failSanity: 1 },
+      trap: { stat: { luck: 0.2, speed: -0.1 } },
+      chase: { stat: { speed: 0.2, hp: -0.1 } },
+      heart: { stat: { defense: 0.2 }, loveGainMult: 0.75 },
+      grind: { stat: { hp: 0.2 }, extraRestDays: 1 },
+      peril: { powerPct: 0.08, postRunSanity: -1 },
+    },
+  },
   relations: {
     // 關係等級門檻（好感／仇恨 0~100）
     likeAt: 50, // 喜歡（好感 50~79）

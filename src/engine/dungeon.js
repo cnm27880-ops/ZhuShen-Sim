@@ -6,6 +6,7 @@
 
 import { traitPassBonus, traitPowerMult, traitFailSanity, traitEnemyClashMult, traitRewardMult, traitInjuredDeathBonus, traitExtraRestDays, traitVictim } from "./planeTraits.js";
 import { addLifeOnce } from "./life.js"; // 一生大事記（功能 5）
+import { markFailSanity, markExtraRestDays, markPostRunSanity, recordReturn, markLabel } from "./marks.js"; // 位面烙印
 import { pressureRecord } from "./pressure.js"; // 壓力系統：考核通關場數（A-2）
 import { CONFIG, INJURIES } from "../data/config.js";
 import { DUNGEONS, getDungeon } from "../data/dungeons.js";
@@ -342,14 +343,14 @@ function stepRoom(state, run) {
   if (clash) {
     emit(state, "clash", `${progress} ${clashText(state, clash)}`);
     afterClash(state, clash);
-    loseSanityOf(clash.victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0) + traitFailSanity(dungeon)));
+    loseSanityOf(clash.victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0) + traitFailSanity(dungeon) + markFailSanity(clash.victim)));
     hurt(state, run, clash.victim, dungeon, clash.attacker);
   } else if (passed) {
     emit(state, "roomPass", `${progress} ${room.pass}`);
   } else {
     const victim = traitVictim(party, dungeon, () => rand(state)) ?? pick(state, party); // 追逐戰：比較容易打中最慢的人
     emit(state, "roomFail", `${progress} ${room.fail.replace("{name}", victim.name)}`);
-    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0) + traitFailSanity(dungeon))); // 單房失敗：受害者理智 -5（4-C-2）；斷電黑夜再 -3
+    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0) + traitFailSanity(dungeon) + markFailSanity(victim))); // 單房失敗：受害者理智 -5（4-C-2）；斷電黑夜再 -3
     hurt(state, run, victim, dungeon);
   }
   run.results.push(passed);
@@ -382,7 +383,7 @@ function stepHiddenRoom(state, run, dungeon) {
   } else {
     const victim = traitVictim(party, dungeon, () => rand(state)) ?? pick(state, party); // 追逐戰：比較容易打中最慢的人
     emit(state, "roomFail", `${progress} ${logText(state, "hiddenFail", { A: victim })}`);
-    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (getMutation(run.mutationId)?.failSanity ?? 0) + traitFailSanity(dungeon)));
+    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (getMutation(run.mutationId)?.failSanity ?? 0) + traitFailSanity(dungeon) + markFailSanity(victim)));
     hurt(state, run, victim, dungeon);
   }
   run.hidden.passed = passed;
@@ -614,10 +615,11 @@ function finishRun(state, run) {
   for (const s of survivors) {
     if (s.runBuff?.postRunInjury) setInjury(s, Math.min(INJURIES.length - 1, s.injury + s.runBuff.postRunInjury)); // 燃血類耗材：戰後傷勢 +1
     if (run.partyPostRunSanity) s.stats.sanity = Math.max(0, s.stats.sanity + run.partyPostRunSanity); // 全隊爆發耗材：戰後全員理智代價
+    if (markPostRunSanity(s)) s.stats.sanity = Math.max(0, s.stats.sanity + markPostRunSanity(s)); // 位面烙印的代價
   }
-  // 消耗戰：這場新受傷（或傷勢加重）的人多休幾天
+  // 消耗戰特性與「硬撐體質」烙印：這場新受傷（或傷勢加重）的人多休幾天
   const extraRest = traitExtraRestDays(dungeon);
-  if (extraRest) for (const s of survivors) if (s.injury > (run.enteredInjury[s.id] ?? 0)) s.restDaysLeft += extraRest;
+  for (const s of survivors) if (s.injury > (run.enteredInjury[s.id] ?? 0)) s.restDaysLeft += extraRest + markExtraRestDays(s);
   for (const s of survivors) {
     s.location = "space";
     s.runBuff = null; // 單場 buff 用完即止（4-D-2）
@@ -651,6 +653,7 @@ function finishRun(state, run) {
     levelUp,
     karma: 0, // 這場掉了幾顆因果結晶
     events: run.events ?? [], // 副本特殊事件 [{ id, name, targetName, text, line, applied, kind }]
+    marks: [], // 這場得到位面烙印的人 [{ name, label }]
     insights: [], // 這場頓悟的人：[{ name, power, subStat, subGain, n }]
     results: run.results,
     deaths: run.deaths,
@@ -687,6 +690,11 @@ function finishRun(state, run) {
   if (success) {
     if (!run.mandatory) report.karma = rollKarmaDrop(state, dungeon, dungeonNumber(dungeon), firstClear); // 因果結晶（獨立亂數流；強制任務不掉）
     report.insights = rollInsights(state, survivors); // 存活隊員各自擲頓悟（獨立亂數流）
+  }
+  for (const s of survivors) {
+    if (!state.samsarites.includes(s)) continue;
+    const mark = recordReturn(state, s, dungeon); // 位面烙印：活著回來就計次（成敗都算）
+    if (mark) report.marks.push({ name: s.name, label: markLabel(mark) });
   }
   afterRunBoard(state, run); // 任務榜：出發的那一槽移除並立即補新槽（4-D-4）
   wishesAfterRun(state, run.dungeonId, success, partyIds, survivors.map((s) => s.id)); // 想去這個副本的許願結算

@@ -119,6 +119,14 @@ export const LOGS = {
     "🧬 {A} 的基因鎖突破到第 {tier} 階【{name}】（-{cost} 分）。本體戰力乘區 ×{mult}，強化次數上限 {cap} 次。",
     "🧬 {A} 掙開了基因枷鎖：第 {tier} 階【{name}】（-{cost} 分）。戰力乘區 ×{mult}，強化上限提高到 {cap} 次。主神：「別得意，還有下一階。」",
   ],
+  markGain: [
+    "🌀 {name} 帶走了那個世界的痕跡：「{mark}」。",
+    "🌀 {name} 回來之後不太一樣了：身上多了「{mark}」的烙印。",
+  ],
+  markWash: [
+    "🫧 {name} 把「{mark}」的烙印洗掉了（-{cost} 分）。",
+    "🫧 花了 {cost} 分，{name} 身上的「{mark}」洗乾淨了。",
+  ],
   insight: [
     "💡 {A} 在生死之間有所頓悟：戰力 +{power}、{sub} +{subGain}。（第 {n}/{max} 次）",
     "💡 {A} 打完這場突然開竅了：戰力 +{power}、{sub} +{subGain}。（第 {n}/{max} 次）",

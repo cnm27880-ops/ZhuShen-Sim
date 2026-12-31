@@ -6,6 +6,7 @@ import { TAGS, getTag } from "../data/tags.js";
 import { ACH_SETS } from "../data/achievementSets.js";
 import { getShopItem, itemStat } from "../data/shopItems.js";
 import { rand, randInt, weighted } from "./rng.js";
+import { markStatPct, markPowerPct, markGenreBonus, markLoveMult } from "./marks.js";
 
 function tagsOf(s) {
   return (s.tags ?? []).map(getTag).filter(Boolean);
@@ -67,7 +68,9 @@ export function worldPassBonus(party, dungeon) {
 
 /** 副屬性總值（Phase 4-C-1）：hp／defense／speed／luck = stats（初始＋強化＋頓悟）＋裝備白值；不吃基因鎖乘區 */
 export function subStat(s, key) {
-  return (s.stats?.[key] ?? 0) + shopBonus(s, key);
+  const base = (s.stats?.[key] ?? 0) + shopBonus(s, key);
+  const pct = markStatPct(s, key); // 位面烙印的百分比加減
+  return pct ? Math.round(base * (1 + pct)) : base;
 }
 
 /** 傷勢對個人有效戰力的百分比（重傷／致命傷為負）；總 hp 夠高時懲罰減半 */
@@ -120,7 +123,7 @@ export function sanityClashMult(s) {
 }
 /** 標籤對「自己對別人的好感獲取」的倍率（走火入魔 ×0.5）；沒有就 1 */
 export function loveGainMultOf(s) {
-  return tagsOf(s).reduce((m, t) => m * (t.loveGainMult ?? 1), 1);
+  return tagsOf(s).reduce((m, t) => m * (t.loveGainMult ?? 1), 1) * markLoveMult(s);
 }
 
 /** 本體值：初始基礎 + 強化累計 + 頓悟累計（這三項都已直接累加在 stats.power）+ 子嗣繼承值 */
@@ -138,7 +141,7 @@ export function genePowerMult(s) {
  * 基礎戰力 stats.power 不會被這個函式改動。
  */
 export function effectivePower(s) {
-  const pct = tagsOf(s).reduce((sum, t) => sum + (t.powerPct ?? 0), 0) + moodPowerPct(s) + injuryPowerPct(s) + sanityPowerPct(s) + (s.steleBonus ?? 0) + (s.relicBonus ?? 0) + (s.achBonus ?? 0) + shopBonus(s, "powerPct") + (s.captainBonus ?? 0) + (s.tempPowerPct ?? 0) + (s.facilityBonus ?? 0); // 血統 powerPct（4-D-2）；隊長 +8%、養殖流臨時戰力（4-E）
+  const pct = tagsOf(s).reduce((sum, t) => sum + (t.powerPct ?? 0), 0) + moodPowerPct(s) + injuryPowerPct(s) + sanityPowerPct(s) + (s.steleBonus ?? 0) + (s.relicBonus ?? 0) + (s.achBonus ?? 0) + shopBonus(s, "powerPct") + (s.captainBonus ?? 0) + (s.tempPowerPct ?? 0) + (s.facilityBonus ?? 0) + markPowerPct(s); // 血統 powerPct（4-D-2）；隊長 +8%、養殖流臨時戰力（4-E）
   return Math.max(1, Math.round((bodyPower(s) * genePowerMult(s) + shopBonus(s, "power")) * (1 + pct)));
 }
 
@@ -157,6 +160,7 @@ export function moodPassBonus(party) {
 export function tagPassBonus(party, dungeon, env = null) {
   let sum = 0;
   for (const s of party) {
+    sum += markGenreBonus(s, dungeon.genre); // 位面烙印（跟標籤共用上限）
     for (const t of tagsOf(s)) {
       sum += t.passBonus ?? 0;
       sum += t.genreBonus?.[dungeon.genre] ?? 0;

@@ -3,6 +3,8 @@
 
 import { CONFIG } from "../data/config.js";
 import { PLANE_TRAITS } from "../data/planeTraits.js";
+import { MARKS } from "../data/marks.js";
+import { markPending } from "../engine/marks.js";
 import { TRAIT_STAT, traitThresholds, traitState, slowestOf, traitMemberFit } from "../engine/planeTraits.js";
 
 const STAT_LABEL = { luck: "運氣", speed: "速度", hp: "生命", sanity: "理智", affinity: "好感" };
@@ -65,6 +67,11 @@ export function planeBox(state, party, dungeon) {
 
 /** 隊員列的小標記：「適合・運氣 42」「不利・和小明是仇人」或只列數值 */
 export function planeFitChip(state, s, party, dungeon) {
+  const pending = markPending(s, dungeon) ? `<span class="plane-fit mark">回來就烙印：${MARKS[dungeon.planeTrait].name}</span>` : "";
+  return fitChip(state, s, party, dungeon) + pending;
+}
+
+function fitChip(state, s, party, dungeon) {
   const fit = traitMemberFit(state, s, party, dungeon);
   if (!fit) return "";
   let detail;

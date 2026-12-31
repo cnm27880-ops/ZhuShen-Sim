@@ -24,7 +24,7 @@ export function deckCardHtml(v) {
     <div class="deck-status">${v.status}</div>
     <div class="deck-sanity"><span>理智</span><div class="bar ${v.sanity < 40 ? "low" : ""}"><i style="width:${v.sanity}%"></i></div><b>${v.sanity}</b></div>
     ${v.grudge > 0 ? `<div class="deck-sanity"><span>怨氣</span><div class="bar grudge"><i style="width:${v.grudge}%"></i></div><b>${v.grudge}</b></div>` : ""}
-    <div class="card-tags">${v.tags.map((t) => `<span class="tag-dot-${t.rarity}-chip">${esc(t.name)}</span>`).join("")}</div>
+    <div class="card-tags">${(v.marks ?? []).map((n) => `<span class="mark-chip">${esc(n)}</span>`).join("")}${v.tags.map((t) => `<span class="tag-dot-${t.rarity}-chip">${esc(t.name)}</span>`).join("")}</div>
     <div class="card-recent">${v.recent}</div>
     <div class="deck-actions">
       <button type="button" class="card-open" data-action="open-detail" data-id="${v.id}">查看檔案</button>

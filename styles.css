@@ -1267,3 +1267,14 @@ body[data-tab="people"].people-card #deck-nav button:disabled { opacity: 0.4; bo
   #menu-groups .mg-body button { min-height: 76px; }
   .mg-direct .mg-art { max-width: 320px; height: 260px; }
 }
+
+/* 位面烙印 */
+.mark-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 8px 0; }
+.mark-row { padding: 10px 12px; border-radius: 14px; border: 2px solid var(--mark); background: #fff; line-height: 1.7; }
+.mark-name { font-weight: 700; color: var(--mark); }
+.mark-wash { margin-top: 6px; min-height: 40px; }
+.mark-row small { margin-left: 8px; }
+.mark-soon { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.option .plane-fit.mark { border-color: #7a68c9; color: #5b49ad; font-weight: 600; }
+.feed-big.type-mark { background: #f3f0ff; border-color: #7a68c9; }
+#roster .card-tags .mark-chip { background: #fff; color: #2b2420; border-color: #2b2420; }
