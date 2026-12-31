@@ -1,5 +1,6 @@
 // 版面操作（手機、電腦同一套）：底部分頁列、小人清單（長按或滑鼠按住開撲克牌式的卡）、通知鈴鐺、分類收合的功能頁。只管畫面，不碰遊戲規則。
 import { esc } from "./html.js";
+import { ISLAND } from "./runpage.js";
 
 /** 一張牌離畫面中心幾張牌（-1～1），拿來算扇形的傾斜角度 */
 export function fanOffset(cardCenter, viewCenter, step) {
@@ -20,11 +21,11 @@ export function nearestIndex(centers, viewCenter) {
 export function deckCardHtml(v) {
   const corner = `<span class="rank rank-${v.rank}">${v.rank}</span>`;
   return `<div class="deck-head">${corner}<span class="deck-name">${esc(v.name)}</span><span class="deck-power"><small>戰力</small><b>${v.power}</b></span></div>
-    <div class="deck-fig">${v.figure}</div>
+    <div class="deck-fig">${ISLAND}${v.figure}</div>
     <div class="deck-status">${v.status}</div>
     <div class="deck-sanity"><span>理智</span><div class="bar ${v.sanity < 40 ? "low" : ""}"><i style="width:${v.sanity}%"></i></div><b>${v.sanity}</b></div>
     ${v.grudge > 0 ? `<div class="deck-sanity"><span>怨氣</span><div class="bar grudge"><i style="width:${v.grudge}%"></i></div><b>${v.grudge}</b></div>` : ""}
-    <div class="card-tags">${(v.marks ?? []).map((n) => `<span class="mark-chip">${esc(n)}</span>`).join("")}${v.tags.map((t) => `<span class="tag-dot-${t.rarity}-chip">${esc(t.name)}</span>`).join("")}</div>
+    <div class="card-tags">${(v.marks ?? []).map((m) => `<span class="mark-chip" style="--mark:${m.color}">${esc(m.name)}</span>`).join("")}${v.tags.map((t) => `<span class="tag-dot-${t.rarity}-chip">${esc(t.name)}</span>`).join("")}</div>
     <div class="card-recent">${v.recent}</div>
     <div class="deck-actions">
       <button type="button" class="card-open" data-action="open-detail" data-id="${v.id}">查看檔案</button>

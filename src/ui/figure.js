@@ -1,7 +1,6 @@
 // 貼紙風豆形小人：粗黑線＋白邊、約 2 頭身、有手腳、無臉；情緒用頭上的漫畫雲＋圖標。
 // 只回傳 SVG 字串、只讀現有資料（不改存檔）。配件分三層：背飾 → 身體 → 頭飾 → 手持物。
 import { getShopItem } from "../data/shopItems.js";
-import { MARKS } from "../data/marks.js";
 
 const OL = "#2b2420";
 const PALETTE = ["#c0392b", "#3d6fb6", "#4f6b3a", "#e58aa3", "#d9a21b", "#8a5ad0"];
@@ -28,10 +27,7 @@ export function lookOf(s) {
   let head = BASE_HEADS[n % BASE_HEADS.length];
   if (accessory) head = /鏡|儀|盔|面罩/.test(accessory.name) ? "goggles" : "hairpin";
 
-  const marks = (s.marks ?? []).map((m) => m.trait).filter((t) => MARK_GLYPH[t]);
-
   return {
-    ...(marks.length ? { marks } : {}), // 位面烙印：胸口的圓徽章
     head: head && [head, accessory ? rank : color],
     hand: hand && [hand, rank],
     back: back && [back, rank],
@@ -85,24 +81,6 @@ const HAND = {
   bow: (h, c) => stroke(h, "M13,-30 Q26,-15 13,0", c, 2) + stroke(h, "M13,-30 L13,0", "#f4f4f4", 0.6),
 };
 
-// 位面烙印徽章：圓形貼紙＋白色小圖，座標以徽章中心為原點
-const MARK_GLYPH = {
-  yin: `<path d="M-2.3,2.4 V-.4 C-2.3,-3.6 2.3,-3.6 2.3,-.4 V2.4 L1.1,1.3 L0,2.4 L-1.1,1.3Z" fill="#fff"/>`,
-  trap: `<rect x="-2.2" y="-2.2" width="4.4" height="4.4" fill="none" stroke="#fff" stroke-width="1.3"/><circle r=".9" fill="#fff"/>`,
-  chase: `<path d="M.8,-3.3 L-2.2,.5 H-.2 L-.8,3.3 L2.2,-.5 H.2Z" fill="#fff"/>`,
-  heart: `<path d="M0,2.7 C-4.4,-.4 -2,-3.8 0,-1.4 C2,-3.8 4.4,-.4 0,2.7Z" fill="#fff"/>`,
-  grind: `<path d="M-2.6,0 H2.6 M0,-2.6 V2.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
-  peril: `<path d="M0,-3.4 L.9,-1 L3.4,-.9 L1.5,.7 L2.1,3.1 L0,1.7 L-2.1,3.1 L-1.5,.7 L-3.4,-.9 L-.9,-1Z" fill="#fff"/>`,
-};
-
-function badges(marks = []) {
-  const xs = marks.length > 1 ? [-4.8, 4.8] : [0];
-  return marks
-    .slice(0, 2)
-    .map((t, i) => `<g class="mark-badge" transform="translate(${xs[i]} -15.5)"><circle r="4.6" fill="${MARKS[t].color}" stroke="${OL}" stroke-width="1.3"/>${MARK_GLYPH[t]}</g>`)
-    .join("");
-}
-
 function body(h) {
   const arm = (d) => stroke(h, d, "#fff", 2.2, "fa");
   return (
@@ -116,7 +94,7 @@ function body(h) {
 
 export function figureSvg(look) {
   const layer = (table, part, halo) => (part ? table[part[0]](halo, part[1]) : "");
-  const all = (halo) => layer(BACK, look.back, halo) + body(halo) + layer(HEAD, look.head, halo) + (halo ? "" : badges(look.marks)) + layer(HAND, look.hand, halo);
+  const all = (halo) => layer(BACK, look.back, halo) + body(halo) + layer(HEAD, look.head, halo) + layer(HAND, look.hand, halo);
   return `<svg class="mini-svg" viewBox="-28 -61 56 64" aria-hidden="true">${all(true)}${all(false)}</svg>`;
 }
 

@@ -637,7 +637,7 @@ function cardInner(s) {
     grudge: s.grudge ?? 0,
     figure: figureSvg(lookOf(s)),
     tags: (s.tags ?? []).map(getTag).filter(Boolean).slice(0, 4),
-    marks: marksOf(s).map((m) => MARKS[m.trait].name),
+    marks: marksOf(s).map((m) => MARKS[m.trait]),
     status: `${locationLabel(s)}${statusExtras(s)}`,
     recent: recentOf(s),
     followed: s.id === state.settings.followId,
@@ -677,7 +677,7 @@ function rosterKey(s) {
     w ? `${w.kind}:${w.status}` : "", s.life?.length ?? 0, last?.day, last?.text,
     s.id === state.settings.followId ? 1 : 0,
     JSON.stringify(s.gear ?? {}), // 卡上畫著小人，換裝備要重畫
-    marksOf(s).map((m) => m.trait).join(","), // 烙印徽章與名稱
+    marksOf(s).map((m) => m.trait).join(","), // 烙印名稱標籤
   ].join("|");
 }
 

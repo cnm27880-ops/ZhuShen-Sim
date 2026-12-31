@@ -128,10 +128,10 @@ test("舊存檔沒有烙印欄位照常讀、照常玩；有烙印的存檔讀�
   assert.equal(bioOf(state, s).marks.length, 1);
 });
 
-test("小人胸口畫得出徽章；沒有烙印的人外觀資料不變", () => {
+test("烙印不畫在小人身上（只用卡片和檔案頁的文字顯示）", () => {
   const { s } = one();
-  assert.equal("marks" in lookOf(s), false);
+  const before = figureSvg(lookOf(s));
   s.marks = [mark("yin"), mark("trap")];
-  assert.deepEqual(lookOf(s).marks, ["yin", "trap"]);
-  assert.equal((figureSvg(lookOf(s)).match(/mark-badge/g) ?? []).length, 2);
+  assert.equal(figureSvg(lookOf(s)), before);
 });
+

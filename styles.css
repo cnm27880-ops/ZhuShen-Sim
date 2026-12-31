@@ -1277,4 +1277,47 @@ body[data-tab="people"].people-card #deck-nav button:disabled { opacity: 0.4; bo
 .mark-soon { margin-top: 6px; color: var(--muted); font-size: 13px; }
 .option .plane-fit.mark { border-color: #7a68c9; color: #5b49ad; font-weight: 600; }
 .feed-big.type-mark { background: #f3f0ff; border-color: #7a68c9; }
-#roster .card-tags .mark-chip { background: #fff; color: #2b2420; border-color: #2b2420; }
+#roster .card-tags .mark-chip { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #2b2420; }
+#roster .card-tags .mark-chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); }
+
+/* 小人卡（撲克牌）貼紙風：跟派遣頁同一套（白色模切邊、深咖啡細框、往下浮起的影子、浮空島） */
+.deck-head .rank { border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--st-ink); }
+.deck-name { font-weight: 900; letter-spacing: 1px; }
+.deck-power { align-items: center; min-width: 52px; padding: 3px 10px 2px; border: 1.5px solid var(--st-ink); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.22); }
+.deck-power small { font-weight: 800; color: var(--st-ink); }
+.deck-power b { font-weight: 900; }
+.deck-fig { position: relative; overflow: hidden; min-height: 96px; padding: 8px 0 34px; border: 1.5px solid var(--st-ink); border-radius: 20px; background:
+  radial-gradient(30px 11px at 12% 34%, rgba(255,255,255,.65) 97%, transparent), radial-gradient(18px 16px at 15% 30%, rgba(255,255,255,.65) 97%, transparent),
+  radial-gradient(26px 10px at 88% 22%, rgba(255,255,255,.65) 97%, transparent), radial-gradient(15px 13px at 85% 19%, rgba(255,255,255,.65) 97%, transparent), #8aa8ec; }
+.deck-fig .rp-island { position: absolute; left: 50%; bottom: 2px; width: min(90%, 220px); transform: translateX(-50%); filter: drop-shadow(0 6px 4px rgba(20, 16, 50, 0.25)); }
+.deck-fig .mini-svg { position: relative; filter: drop-shadow(1px 0 0 var(--st-ink)) drop-shadow(-1px 0 0 var(--st-ink)) drop-shadow(0 1px 0 var(--st-ink)) drop-shadow(0 -1px 0 var(--st-ink)); }
+.deck-status { align-self: center; max-width: 100%; padding: 1px 16px; font-weight: 800; color: var(--st-ink); border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.22); }
+.deck-sanity { font-weight: 800; }
+#roster .card.deck .deck-sanity .bar { height: 11px; border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; }
+#roster .card.deck .deck-sanity .bar > i { background: #6fb3dc; }
+#roster .card.deck .deck-sanity .bar.low > i { background: #e03131; }
+#roster .card.deck .deck-sanity .bar.grudge > i { background: #c9803a; }
+#roster .card.deck .card-tags { max-height: 50px; padding: 1px 2px; gap: 5px 6px; }
+#roster .card.deck .card-tags span { font-weight: 800; border: 1.5px solid var(--st-ink); box-shadow: 0 2px 0 rgba(43, 36, 32, 0.2); }
+#roster .card.deck .card-recent { margin-bottom: 4px; border: 1.5px solid var(--st-ink); border-radius: 14px; background: #fffaf0; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+.deck-actions { gap: 12px; padding: 2px 3px 7px; }
+body[data-tab="people"].people-card #roster .deck-actions button { font-size: 15px; font-weight: 900; letter-spacing: 1px; color: var(--st-ink); border: 4px solid #fff; border-radius: 999px; box-shadow: var(--st-lift-sm); }
+body[data-tab="people"].people-card #roster .deck-actions .follow-btn { background: #fff; }
+body[data-tab="people"].people-card #roster .deck-actions .follow-btn.on { background: #ffe08a; }
+body[data-tab="people"].people-card #roster .deck-actions button:active { transform: translateY(3px); box-shadow: 0 0 0 1.5px var(--st-ink); }
+body[data-tab="people"].people-card #people-back,
+body[data-tab="people"].people-card #deck-nav button { font-weight: 900; border: 4px solid #fff; border-radius: 999px; box-shadow: var(--st-lift-sm); }
+body[data-tab="people"].people-card #deck-nav button { width: 56px; height: 56px; background: #ffd43b; font-size: 28px; }
+body[data-tab="people"].people-card #deck-nav button:disabled { opacity: 0.45; background: #fff; box-shadow: var(--st-lift-sm); }
+body[data-tab="people"].people-card #deck-count { padding: 4px 14px; border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; font-weight: 900; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.22); }
+/* 矮螢幕：卡片收緊，兩顆按鈕要整顆看得到 */
+@media (max-height: 740px) {
+  body[data-tab="people"].people-card #roster .card.deck { gap: 4px; padding: 10px; }
+  #roster .card.deck .deck-fig { min-height: 56px; padding: 2px 0 14px; }
+  .deck-fig .rp-island { bottom: -3px; }
+  .deck-fig .rp-island { width: min(70%, 150px); }
+  .deck-status { padding: 0 14px; }
+  #roster .card.deck .card-recent { flex-shrink: 0; -webkit-line-clamp: 1; padding: 0 8px; line-height: 26px; margin-bottom: 2px; }
+  .deck-actions { gap: 10px; padding: 1px 3px 5px; }
+  body[data-tab="people"].people-card #roster .deck-actions button { min-height: 44px !important; }
+}
