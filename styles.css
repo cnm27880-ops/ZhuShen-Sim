@@ -1083,7 +1083,7 @@ body[data-tab="menu"] #menu-groups { gap: 16px; }
 #menu-groups .mg-manage { --g: #bfd4f7; }
 #menu-groups .mg-records { --g: #ffdfae; }
 #menu-groups .mg-system { --g: #cdebc6; }
-#menu-groups .mg-head { justify-content: flex-start; gap: 14px; min-height: 100px; padding: 6px 14px; color: var(--st-ink); border-radius: 24px; background: var(--g) radial-gradient(ellipse 34px 11px at 82% 26%, rgba(255, 255, 255, 0.85) 98%, transparent) ; }
+#menu-groups .mg-head { justify-content: flex-start; gap: 14px; min-height: 100px; padding: 6px 14px; color: var(--st-ink); border-radius: 24px; background: var(--g); }
 #menu-groups .mg-head[aria-expanded="true"] { border-radius: 24px 24px 0 0; background-color: var(--g); }
 .mg-title { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
 #menu-groups .mg-head .mg-title b { font-size: 22px; font-weight: 900; letter-spacing: 3px; text-shadow: var(--st-die); }
