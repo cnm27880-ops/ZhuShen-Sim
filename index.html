@@ -79,28 +79,28 @@
         <div id="actions">
           <!-- 「功能」分頁：抽卡一顆大鈕＋四個分類，點分類才展開 -->
           <div id="menu-groups">
-            <div class="mg-direct"><button class="primary" data-action="open-gacha">抽卡</button></div>
-            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>隊伍</b><small>小隊・訓練場・關係・批量回收</small></button><div class="mg-body" hidden>
-              <button id="btn-squad" data-action="open-squad">小隊</button>
-              <button type="button" data-action="open-train">訓練場</button>
-              <button data-action="open-relations">關係</button>
-              <button data-action="open-batch-recycle">批量回收</button>
+            <div class="mg-direct"><button type="button" data-action="open-gacha"><svg class="mg-art" viewBox="0 0 120 96" aria-hidden="true"><use class="halo" href="#bld-gacha"/><use class="ink" href="#bld-gacha"/></svg><span class="mg-gacha-text"><b>抽卡</b><small>花積分招新的輪迴者</small></span></button></div>
+            <section class="mg mg-squad"><button type="button" class="mg-head" aria-expanded="false"><svg class="mg-art" viewBox="0 0 120 96" aria-hidden="true"><use class="halo" href="#bld-squad"/><use class="ink" href="#bld-squad"/></svg><span class="mg-title"><b>隊伍</b><small>小隊・訓練場・關係・批量回收</small></span></button><div class="mg-body" hidden>
+              <button id="btn-squad" type="button" data-action="open-squad"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-squad"/><use class="ink" href="#ic-squad"/></svg><span class="mg-label">小隊</span></button>
+              <button type="button" data-action="open-train"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-train"/><use class="ink" href="#ic-train"/></svg><span class="mg-label">訓練場</span></button>
+              <button type="button" data-action="open-relations"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-relations"/><use class="ink" href="#ic-relations"/></svg><span class="mg-label">關係</span></button>
+              <button type="button" data-action="open-batch-recycle"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-recycle"/><use class="ink" href="#ic-recycle"/></svg><span class="mg-label">批量回收</span></button>
             </div></section>
-            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>管理</b><small>基建・自動・強徵・考核</small></button><div class="mg-body" hidden>
-              <button id="btn-facility" data-action="open-facility">基建</button>
-              <button id="btn-auto" data-action="open-auto" title="自動小幫手">自動</button>
-              <button id="btn-levy" data-action="open-levy">強徵</button>
-              <button id="btn-kpi" data-action="open-kpi">考核</button>
+            <section class="mg mg-manage"><button type="button" class="mg-head" aria-expanded="false"><svg class="mg-art" viewBox="0 0 120 96" aria-hidden="true"><use class="halo" href="#bld-manage"/><use class="ink" href="#bld-manage"/></svg><span class="mg-title"><b>管理</b><small>基建・自動・強徵・考核</small></span></button><div class="mg-body" hidden>
+              <button id="btn-facility" type="button" data-action="open-facility"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-facility"/><use class="ink" href="#ic-facility"/></svg><span class="mg-label">基建</span></button>
+              <button id="btn-auto" type="button" data-action="open-auto" title="自動小幫手"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-auto"/><use class="ink" href="#ic-auto"/></svg><span class="mg-label">自動</span></button>
+              <button id="btn-levy" type="button" data-action="open-levy"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-levy"/><use class="ink" href="#ic-levy"/></svg><span class="mg-label">強徵</span></button>
+              <button id="btn-kpi" type="button" data-action="open-kpi"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-kpi"/><use class="ink" href="#ic-kpi"/></svg><span class="mg-label">考核</span></button>
             </div></section>
-            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>紀錄</b><small>收集・八卦日報・英靈碑・排行榜</small></button><div class="mg-body" hidden>
-              <button id="btn-collection" data-action="open-collection" title="收集冊與成就">收集</button>
-              <button id="btn-gossip" data-action="open-gossip">八卦日報</button>
-              <button id="btn-stele" data-action="open-stele">英靈碑</button>
-              <button data-action="open-leaderboard">排行榜</button>
+            <section class="mg mg-records"><button type="button" class="mg-head" aria-expanded="false"><svg class="mg-art" viewBox="0 0 120 96" aria-hidden="true"><use class="halo" href="#bld-records"/><use class="ink" href="#bld-records"/></svg><span class="mg-title"><b>紀錄</b><small>收集・八卦日報・英靈碑・排行榜</small></span></button><div class="mg-body" hidden>
+              <button id="btn-collection" type="button" data-action="open-collection" title="收集冊與成就"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-collection"/><use class="ink" href="#ic-collection"/></svg><span class="mg-label">收集</span></button>
+              <button id="btn-gossip" type="button" data-action="open-gossip"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-gossip"/><use class="ink" href="#ic-gossip"/></svg><span class="mg-label">八卦日報</span></button>
+              <button id="btn-stele" type="button" data-action="open-stele"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-stele"/><use class="ink" href="#ic-stele"/></svg><span class="mg-label">英靈碑</span></button>
+              <button type="button" data-action="open-leaderboard"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-rank"/><use class="ink" href="#ic-rank"/></svg><span class="mg-label">排行榜</span></button>
             </div></section>
-            <section class="mg"><button type="button" class="mg-head" aria-expanded="false"><b>系統</b><small>手冊・設定</small></button><div class="mg-body" hidden>
-              <button id="btn-guide" data-action="open-guide">手冊</button>
-              <button type="button" data-action="open-settings">設定</button>
+            <section class="mg mg-system"><button type="button" class="mg-head" aria-expanded="false"><svg class="mg-art" viewBox="0 0 120 96" aria-hidden="true"><use class="halo" href="#bld-system"/><use class="ink" href="#bld-system"/></svg><span class="mg-title"><b>系統</b><small>手冊・設定</small></span></button><div class="mg-body" hidden>
+              <button id="btn-guide" type="button" data-action="open-guide"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-guide"/><use class="ink" href="#ic-guide"/></svg><span class="mg-label">手冊</span></button>
+              <button type="button" data-action="open-settings"><svg class="mg-ic" viewBox="-4 -4 40 40" aria-hidden="true"><use class="halo" href="#ic-settings"/><use class="ink" href="#ic-settings"/></svg><span class="mg-label">設定</span></button>
             </div></section>
           </div>
         </div>
@@ -152,6 +152,78 @@
         <rect x="3" y="18" width="11" height="11" rx="4" fill="#8ec5ff"/>
         <rect x="18" y="18" width="11" height="11" rx="4" fill="#e58aa3"/>
       </g>
+      <!-- 功能頁的小浮島（120×96）和每顆按鈕的貼紙小圖（32×32） -->
+      <g id="isle">
+        <path d="M16 76c8 14 21 9 31 15c10 6 21-3 32-1c11 1 21-6 25-14z" fill="#c98b5a"/>
+        <path d="M9 72c2-7 29-8 51-8s49 1 51 8c1 6-9 7-13 5c-3 7-13 6-15 0c-10 2-23 2-31 1c-2 7-13 7-15 0c-13 0-29 0-28-6z" fill="#8fd08a"/>
+      </g>
+      <g id="bld-squad">
+        <use href="#isle"/>
+        <path d="M60 34V14" fill="none"/>
+        <path d="M60 14h21l-6 6.500 6 6.500H60z" fill="#ffd43b"/>
+        <path d="M33 68L60 32l27 36z" fill="#e58aa3"/>
+        <path d="M51 68l9-21 9 21z" fill="#fff"/>
+        <path d="M17 69c-1-8 1-12 7-12s8 4 7 12z" fill="#fff"/>
+        <path d="M91 69c-1-8 1-12 7-12s8 4 7 12z" fill="#fff"/>
+      </g>
+      <g id="bld-manage">
+        <use href="#isle"/>
+        <path d="M40 30V14" fill="none"/>
+        <circle cx="40" cy="12" r="4" fill="#e58aa3"/>
+        <rect x="26" y="34" width="38" height="34" rx="4" fill="#8ec5ff"/>
+        <rect x="22" y="27" width="46" height="10" rx="4" fill="#fff"/>
+        <path d="M33 43h8v8h-8zM49 43h8v8h-8z" fill="#fff"/>
+        <path d="M40 68V57h10v11" fill="#ffd43b"/>
+        <circle cx="88" cy="52" r="15" fill="#ffd43b"/>
+        <circle cx="88" cy="52" r="5" fill="#fff"/>
+        <path d="M88 32v5M88 67v5M68 52h5M103 52h5M74 38l4 4M98 62l4 4M102 38l-4 4M78 62l-4 4" fill="none"/>
+      </g>
+      <g id="bld-records">
+        <use href="#isle"/>
+        <path d="M38 68V34c0-12 8-19 19-19s19 7 19 19v34z" fill="#ece7df"/>
+        <path d="M47 34h20M47 43h20M47 52h13" fill="none"/>
+        <rect x="80" y="52" width="24" height="8" rx="2" fill="#8ec5ff"/>
+        <rect x="82" y="60" width="22" height="8" rx="2" fill="#f2a65a"/>
+        <circle cx="23" cy="60" r="5" fill="#fff"/>
+        <circle cx="23" cy="60" r="1.500" fill="#ffd43b"/>
+        <path d="M23 65v5" fill="none"/>
+      </g>
+      <g id="bld-system">
+        <use href="#isle"/>
+        <path d="M48 68l5-38h16l5 38z" fill="#fff"/>
+        <path d="M51.500 42h19l1 9h-21z" fill="#e58aa3"/>
+        <path d="M52 30V20h18v10z" fill="#ffd43b"/>
+        <path d="M49 20l12-10 12 10z" fill="#e58aa3"/>
+        <path d="M42 22l-10-3M42 29l-10 4M80 22l10-3M80 29l10 4" fill="none"/>
+        <path d="M93 68V50" fill="none"/>
+        <path d="M82 46h20l5 5-5 5H82z" fill="#8ec5ff"/>
+      </g>
+      <g id="bld-gacha">
+        <use href="#isle"/>
+        <circle cx="60" cy="33" r="27" fill="#dbeaff"/>
+        <circle cx="48" cy="40" r="8" fill="#e58aa3"/>
+        <circle cx="64" cy="43" r="8" fill="#ffd43b"/>
+        <circle cx="74" cy="31" r="8" fill="#8fd08a"/>
+        <circle cx="57" cy="27" r="8" fill="#8ec5ff"/>
+        <path d="M43 18q6-7 14-7" fill="none"/>
+        <rect x="36" y="54" width="48" height="17" rx="6" fill="#f2a65a"/>
+        <circle cx="60" cy="62" r="4.500" fill="#fff"/>
+        <path d="M20 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM101 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd43b"/>
+      </g>
+      <g id="ic-squad"><path d="M8 30V3" fill="none"/><path d="M8 4h19l-6 7 6 7H8z" fill="#e58aa3"/></g>
+      <g id="ic-train"><path d="M9 16h14" fill="none"/><rect x="3" y="8" width="7" height="16" rx="3" fill="#8ec5ff"/><rect x="22" y="8" width="7" height="16" rx="3" fill="#8ec5ff"/></g>
+      <g id="ic-relations"><path d="M16 28C6 21 2 16 3 10c1-7 10-8 13-2c3-6 12-5 13 2c1 6-3 11-13 18z" fill="#e58aa3"/></g>
+      <g id="ic-recycle"><path d="M7 10h18l-2 19H9z" fill="#8fd08a"/><path d="M4 10h24M12 9V4h8v5M13 16v7M19 16v7" fill="none"/></g>
+      <g id="ic-facility"><path d="M5 14v15h22V14" fill="#fff"/><path d="M2 15L16 3l14 12z" fill="#f2a65a"/><rect x="12" y="19" width="8" height="10" rx="2" fill="#8ec5ff"/></g>
+      <g id="ic-auto"><path d="M16 9V4" fill="none"/><circle cx="16" cy="3.500" r="2.500" fill="#ffd43b"/><rect x="4" y="9" width="24" height="20" rx="8" fill="#8ec5ff"/><path d="M11 17v3M21 17v3M13 24h6" fill="none"/></g>
+      <g id="ic-levy"><path d="M12 8L9 3h14l-3 5" fill="#f2a65a"/><path d="M12 8h8c6 4 9 10 9 14c0 6-5 8-13 8S3 28 3 22c0-4 3-10 9-14z" fill="#ffd43b"/><path d="M16 15v9M12 19.500h8" fill="none"/></g>
+      <g id="ic-kpi"><rect x="5" y="5" width="22" height="25" rx="4" fill="#fff"/><rect x="11" y="2" width="10" height="7" rx="2" fill="#f2a65a"/><path d="M10 18l4 4 8-9" fill="none"/></g>
+      <g id="ic-collection"><path d="M16 3l4 8.500 9 1.200-6.500 6.300 1.600 9L16 23.600 7.900 28l1.600-9L3 12.700l9-1.200z" fill="#ffd43b"/></g>
+      <g id="ic-gossip"><rect x="3" y="6" width="26" height="22" rx="3" fill="#fff"/><rect x="8" y="11" width="8" height="7" fill="#8ec5ff"/><path d="M20 12h4M20 17h4M8 23h16" fill="none"/></g>
+      <g id="ic-stele"><path d="M8 27V12c0-6 3-9 8-9s8 3 8 9v15z" fill="#ece7df"/><path d="M16 9v10M12 13h8" fill="none"/><rect x="3" y="26" width="26" height="4" rx="2" fill="#8fd08a"/></g>
+      <g id="ic-rank"><path d="M9 4h14v9c0 5-3 8-7 8s-7-3-7-8z" fill="#ffd43b"/><path d="M9 7H4c0 5 2 7 6 8M23 7h5c0 5-2 7-6 8M16 21v5" fill="none"/><rect x="9" y="26" width="14" height="4" rx="2" fill="#f2a65a"/></g>
+      <g id="ic-guide"><path d="M16 8C12 4 7 4 3 6v20c4-2 9-2 13 2c4-4 9-4 13-2V6c-4-2-9-2-13 2z" fill="#fff3c4"/><path d="M16 8v20" fill="none"/></g>
+      <g id="ic-settings"><path d="M3 9h26M3 23h26" fill="none"/><circle cx="21" cy="9" r="5" fill="#8fd08a"/><circle cx="11" cy="23" r="5" fill="#e58aa3"/></g>
       </defs>
     </svg>
     <!-- 通知鈴鐺打開的面板：強制任務、洲際碰撞、要你決定的卡片 -->
