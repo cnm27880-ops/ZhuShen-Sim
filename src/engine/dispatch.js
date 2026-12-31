@@ -11,7 +11,7 @@ import { activeMission } from "./godEvents.js";
 import { MANDATORY_ID, pendingMandatory } from "./mandatory.js";
 import { effectivePower } from "./tags.js";
 import { traitState, traitRewardMult } from "./planeTraits.js";
-import { clearChance, deathRisk, partyPower, startRun, stepDueRooms, settleRuns, unlockedDungeons, isUnlocked, hasIntel } from "./dungeon.js";
+import { clearChance, deathRisk, partyPower, startRun, stepDueRooms, settleRuns, unlockedDungeons, isUnlocked, hasIntel, nextRunView } from "./dungeon.js";
 import { boardTargets } from "./board.js";
 import { intelFull } from "./market.js";
 import { erosionUnlocked, applyErosion, erosionRewardMult, spaceGate } from "./erosion.js";
@@ -89,7 +89,7 @@ export function autoTargets(state) {
     .filter((t) => !t.slot.running && isUnlocked(state, t.dungeon))
     .map((t) => ({ dungeon: t.dungeon, slotId: t.slot.id, mutation: t.mutation, reward: t.dungeon.reward * (1 + (t.mutation?.rewardPct ?? 0)) * traitRewardMult(t.dungeon) }));
   for (const d of unlockedDungeons(state)) if (d.boss) out.push({ dungeon: d, slotId: null, mutation: null, reward: d.reward * traitRewardMult(d) });
-  return out;
+  return out.map((t) => ({ ...t, dungeon: nextRunView(state, t.dungeon) })); // 新手保護期：用減半後的 R 挑目標
 }
 
 /** 隊伍合不合這個副本的位面特性：吃到好處 +1、踩到壞處 -1 */
@@ -162,7 +162,7 @@ export function planAutoDispatch(state) {
   const usable = target && missionDungeon && target.location === "space" && !target.locked && !(target.vacationDays > 0) && !(target.defyDays > 0) && !(target.podLockDays > 0) && !(state.settings.protect.noInjured && target.injury > 0);
   if (usable) {
     if (!candidates.includes(target)) candidates = [...candidates.slice(0, CONFIG.auto.maxCandidates - 1), target]; // 戰力太低被截掉也要算進來
-    const plan = bestPlan(state, candidates, [{ dungeon: missionDungeon, slotId: null, mutation: null, reward: missionDungeon.reward }], target);
+    const plan = bestPlan(state, candidates, [{ dungeon: nextRunView(state, missionDungeon), slotId: null, mutation: null, reward: missionDungeon.reward }], target);
     if (plan) return plan;
   }
   const normal = bestPlan(state, candidates, autoTargets(state));
@@ -211,7 +211,7 @@ function erosionPlanFor(state, candidates, worlds, maxStar, minStar) {
     for (const world of worlds) {
       const power = partyPower(party, world);
       for (let k = maxStar; k >= minStar; k--) {
-        const dungeon = applyErosion(world, k);
+        const dungeon = nextRunView(state, applyErosion(world, k));
         if (gate > 0 && power < dungeon.recommendedPower * gate) continue;
         const chance = clearChance(state, party, dungeon);
         if (chance < rules.minClear) continue;
