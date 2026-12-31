@@ -217,6 +217,17 @@ footer { background: rgba(255, 255, 255, 0.9); border-top: 1px solid var(--line)
 .option input { accent-color: var(--accent); width: 16px; height: 16px; }
 .summary { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #f4f6fa; line-height: 1.8; }
 .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+/* 位面特性（派遣畫面） */
+.plane-line { display: block; margin-top: 2px; }
+.option .plane-line b { color: #000; }
+.plane-box { margin-top: 12px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 13px; line-height: 1.8; }
+.plane-title { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 900; }
+.plane-title small { color: var(--muted); }
+.plane-tag { display: inline-block; margin-right: 8px; font-weight: 700; }
+.plane-now { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.option .plane-fit { display: inline-block; margin-left: 4px; padding: 0 8px; border: 1px solid var(--line); border-radius: 50px; font-size: 11px; line-height: 1.7; color: var(--muted); white-space: nowrap; }
+.option .plane-fit.good { border-color: var(--good); color: var(--good); font-weight: 600; }
+.option .plane-fit.bad { border-color: var(--bad); color: var(--bad); font-weight: 600; }
 table.stats { border-collapse: collapse; width: 100%; }
 table.stats td { padding: 6px 8px; border-bottom: 1px solid #eef0f4; }
 table.stats td:first-child { color: var(--muted); width: 34%; }
@@ -1144,10 +1155,12 @@ body[data-tab="bag"] #bag-page { color: var(--st-ink); }
 #modal .dp-cols .option { margin-bottom: 2px; border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: var(--st-lift-sm); }
 #modal .dp-cols .option.selected { background: #fff3c4; box-shadow: 0 0 0 3px var(--st-ink), 0 4px 0 3px rgba(43, 36, 32, 0.22); }
 #modal .dp-cols .option-list { gap: 10px; }
-#modal .dp-cols .summary, #modal .dp-cols .first-box { border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: var(--st-lift-sm); }
+#modal .dp-cols .summary, #modal .dp-cols .first-box, #modal .dp-cols .plane-box { border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: var(--st-lift-sm); }
 #modal .dp-cols .dispatch-actions { border-top: 2px solid var(--st-ink); }
 #modal .dp-cols .dispatch-actions .primary { min-height: 52px; padding: 6px 30px; font-size: 18px; font-weight: 900; color: var(--st-ink); border: 3px solid #fff; background: #ffd43b; box-shadow: var(--st-lift-sm); }
 #modal .dp-cols .dispatch-actions .primary:disabled { background: #e5e7eb; }
+/* 手機：左右兩欄的外框拿掉，「出發」那一列才能一直貼在視窗底部（清單變長也不會被推到畫面外） */
+@media (max-width: 760px) { .dp-cols, .dp-right { display: contents; } }
 
 /* 小人卡（長按打開的撲克牌）：同一套貼紙邊，稀有度顏色留在內圈 */
 body[data-tab="people"].people-card #roster .card.deck { color: var(--st-ink); border: 4px solid #fff; border-radius: 28px; box-shadow: inset 0 0 0 3px var(--rk), var(--st-lift); }

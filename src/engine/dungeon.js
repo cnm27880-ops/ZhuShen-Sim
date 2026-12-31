@@ -4,6 +4,7 @@
 //   P = 小隊總戰力、R = 推薦戰力；情報條每個副本獨立（-3% 起，每結算一場 +1.5%，上限 +9%）
 //   房數與過關門檻依章節（CONFIG.dungeon.chapters）；賭徒型標籤每房間再隨機浮動
 
+import { traitPassBonus, traitPowerMult, traitFailSanity, traitEnemyClashMult, traitRewardMult, traitInjuredDeathBonus, traitExtraRestDays, traitVictim } from "./planeTraits.js";
 import { addLifeOnce } from "./life.js"; // 一生大事記（功能 5）
 import { pressureRecord } from "./pressure.js"; // 壓力系統：考核通關場數（A-2）
 import { CONFIG, INJURIES } from "../data/config.js";
@@ -114,13 +115,14 @@ export function rewardTierMult(state, dungeon) {
   return CONFIG.dungeon.rewardTiers.find((t) => nth <= t.upTo).mult;
 }
 export function rewardMultiplier(state, dungeon, party = [], env = null) {
-  return rewardTierMult(state, dungeon) * (1 + tagRewardPct(party) + collectionEffects(state).rewardPct) * (1 + luckRewardPct(party)) * (env?.rewardMult ?? 1);
+  return rewardTierMult(state, dungeon) * (1 + tagRewardPct(party) + collectionEffects(state).rewardPct) * (1 + luckRewardPct(party)) * (env?.rewardMult ?? 1) * traitRewardMult(dungeon);
 }
 
 /** 小隊總戰力：生死搭檔（4-E-3）兩人都在隊上時，雙方有效戰力各 +CONFIG.drama.pairPowerPct */
-export function partyPower(party) {
+/** dungeon 有給時，算進位面特性的戰力加成（陰氣重） */
+export function partyPower(party, dungeon = null) {
   const ids = new Set(party.map((s) => s.id));
-  return party.reduce((sum, s) => sum + effectivePower(s) * (s.bondPartnerId && ids.has(s.bondPartnerId) ? 1 + CONFIG.drama.pairPowerPct : 1), 0);
+  return party.reduce((sum, s) => sum + effectivePower(s) * traitPowerMult(s, dungeon) * (s.bondPartnerId && ids.has(s.bondPartnerId) ? 1 + CONFIG.drama.pairPowerPct : 1), 0);
 }
 
 /** 飽和公式的戰力基礎率：scale × P ÷ (P + R × k) */
@@ -138,9 +140,10 @@ export function roomPassRate(state, party, dungeon, env = null, swing = 0, intel
   const rel = relationBonus(state, party);
   const mood = moodPassBonus(party);
   const raw =
-    powerRate(partyPower(party) * squadBossPowerMult(state, !!dungeon.boss), dungeon.recommendedPower) + // 菁英流打尾王戰力 ×1.15（4-E-2）
+    powerRate(partyPower(party, dungeon) * squadBossPowerMult(state, !!dungeon.boss), dungeon.recommendedPower) + // 菁英流打尾王戰力 ×1.15（4-E-2）
     (dungeon.mentalImmune ? Math.min(0, rel) : rel) +
     tagBonus(state, party, dungeon, env) +
+    traitPassBonus(state, party, dungeon) + // 位面特性
     (dungeon.mentalImmune ? Math.min(0, mood) : mood) +
     intel +
     swing -
@@ -197,11 +200,11 @@ export function deathRisk(state, party, dungeon, env = null) {
   for (let f = 2; f <= n; f++) {
     let distinct = 1; // f 次打中都是不同人的機率
     for (let i = 0; i < f; i++) distinct *= Math.max(0, 1 - i / m);
-    chainRisk += comb(n, f) * q ** f * (1 - q) ** (n - f) * (1 - distinct) * CONFIG.auto.deathRehit;
+    chainRisk += comb(n, f) * q ** f * (1 - q) ** (n - f) * (1 - distinct) * Math.min(1, CONFIG.auto.deathRehit + traitInjuredDeathBonus(dungeon));
   }
   let safe = 1 - chainRisk;
   for (const s of party) {
-    if (s.injury > 0) safe *= 1 - (1 - (1 - q / m) ** n) * INJURIES[s.injury].deathBonus;
+    if (s.injury > 0) safe *= 1 - (1 - (1 - q / m) ** n) * Math.min(1, INJURIES[s.injury].deathBonus + traitInjuredDeathBonus(dungeon));
   }
   return 1 - safe;
 }
@@ -301,7 +304,7 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
       logText(state, "runStart", {
         names: party.map((s) => s.name).join("、"),
         dungeon: dungeon.name,
-        power: partyPower(party),
+        power: Math.round(partyPower(party, shown)),
         rec: shown.recommendedPower,
       })
     );
@@ -333,20 +336,20 @@ function stepRoom(state, run) {
   const party = partyOf(state, run);
   const env = getEnvTag(run.envId) ?? null;
   const progress = `[${dungeon.name}・${Math.round(((run.roomIndex + 1) / roomCount(dungeon)) * 100)}%・${room.name}]`;
-  const clash = pickClash(state, party, run.roomIndex, (mut?.clashMult ?? 1) * squadClashMult(state)); // 仇人／背刺者：先打自己人，這個房間算失敗
+  const clash = pickClash(state, party, run.roomIndex, (mut?.clashMult ?? 1) * squadClashMult(state), traitEnemyClashMult(dungeon)); // 仇人／背刺者：先打自己人，這個房間算失敗
   const passed = clash ? false : rand(state) < roomPassRate(state, party, dungeon, env, tagSwing(state, party), run.intel);
 
   if (clash) {
     emit(state, "clash", `${progress} ${clashText(state, clash)}`);
     afterClash(state, clash);
-    loseSanityOf(clash.victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0)));
+    loseSanityOf(clash.victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0) + traitFailSanity(dungeon)));
     hurt(state, run, clash.victim, dungeon, clash.attacker);
   } else if (passed) {
     emit(state, "roomPass", `${progress} ${room.pass}`);
   } else {
-    const victim = pick(state, party);
+    const victim = traitVictim(party, dungeon, () => rand(state)) ?? pick(state, party); // 追逐戰：比較容易打中最慢的人
     emit(state, "roomFail", `${progress} ${room.fail.replace("{name}", victim.name)}`);
-    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0))); // 單房失敗：受害者理智 -5（4-C-2）；斷電黑夜再 -3
+    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (mut?.failSanity ?? 0) + traitFailSanity(dungeon))); // 單房失敗：受害者理智 -5（4-C-2）；斷電黑夜再 -3
     hurt(state, run, victim, dungeon);
   }
   run.results.push(passed);
@@ -377,9 +380,9 @@ function stepHiddenRoom(state, run, dungeon) {
   if (passed) {
     emit(state, "roomPass", `${progress} ${logText(state, "hiddenPass")}`);
   } else {
-    const victim = pick(state, party);
+    const victim = traitVictim(party, dungeon, () => rand(state)) ?? pick(state, party); // 追逐戰：比較容易打中最慢的人
     emit(state, "roomFail", `${progress} ${logText(state, "hiddenFail", { A: victim })}`);
-    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (getMutation(run.mutationId)?.failSanity ?? 0)));
+    loseSanityOf(victim, failSanityLoss(state, party, CONFIG.sanity.roomFailLoss + (getMutation(run.mutationId)?.failSanity ?? 0) + traitFailSanity(dungeon)));
     hurt(state, run, victim, dungeon);
   }
   run.hidden.passed = passed;
@@ -424,6 +427,7 @@ export function hurt(state, run, victim, dungeon, attacker = null) {
     deathBonus += CONFIG.relations.sabotageDeathBonus;
     emit(state, "scheme", logText(state, "sabotageHit", { A: victim }));
   }
+  if (victim.injury > 0) deathBonus += traitInjuredDeathBonus(dungeon); // 凶險：帶傷再被打中更容易死
   if (rand(state) < dodgeOf(victim)) {
     emit(state, "dodge", logText(state, "dodge", { A: victim }));
     return;
@@ -611,6 +615,9 @@ function finishRun(state, run) {
     if (s.runBuff?.postRunInjury) setInjury(s, Math.min(INJURIES.length - 1, s.injury + s.runBuff.postRunInjury)); // 燃血類耗材：戰後傷勢 +1
     if (run.partyPostRunSanity) s.stats.sanity = Math.max(0, s.stats.sanity + run.partyPostRunSanity); // 全隊爆發耗材：戰後全員理智代價
   }
+  // 消耗戰：這場新受傷（或傷勢加重）的人多休幾天
+  const extraRest = traitExtraRestDays(dungeon);
+  if (extraRest) for (const s of survivors) if (s.injury > (run.enteredInjury[s.id] ?? 0)) s.restDaysLeft += extraRest;
   for (const s of survivors) {
     s.location = "space";
     s.runBuff = null; // 單場 buff 用完即止（4-D-2）

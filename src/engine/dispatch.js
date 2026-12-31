@@ -10,6 +10,7 @@ import { checkAlerts } from "./alerts.js";
 import { activeMission } from "./godEvents.js";
 import { MANDATORY_ID, pendingMandatory } from "./mandatory.js";
 import { effectivePower } from "./tags.js";
+import { traitState, traitRewardMult } from "./planeTraits.js";
 import { clearChance, deathRisk, partyPower, startRun, stepDueRooms, settleRuns, unlockedDungeons, isUnlocked, hasIntel } from "./dungeon.js";
 import { boardTargets } from "./board.js";
 import { intelFull } from "./market.js";
@@ -86,17 +87,24 @@ function hasEnemyPair(state, party) {
 export function autoTargets(state) {
   const out = boardTargets(state)
     .filter((t) => !t.slot.running && isUnlocked(state, t.dungeon))
-    .map((t) => ({ dungeon: t.dungeon, slotId: t.slot.id, mutation: t.mutation, reward: t.dungeon.reward * (1 + (t.mutation?.rewardPct ?? 0)) }));
-  for (const d of unlockedDungeons(state)) if (d.boss) out.push({ dungeon: d, slotId: null, mutation: null, reward: d.reward });
+    .map((t) => ({ dungeon: t.dungeon, slotId: t.slot.id, mutation: t.mutation, reward: t.dungeon.reward * (1 + (t.mutation?.rewardPct ?? 0)) * traitRewardMult(t.dungeon) }));
+  for (const d of unlockedDungeons(state)) if (d.boss) out.push({ dungeon: d, slotId: null, mutation: null, reward: d.reward * traitRewardMult(d) });
   return out;
 }
 
+/** 隊伍合不合這個副本的位面特性：吃到好處 +1、踩到壞處 -1 */
+function traitScore(state, party, dungeon) {
+  const { good, bad } = traitState(state, party, dungeon);
+  return (good ? 1 : 0) - (bad ? 1 : 0);
+}
+
 // 比較兩個方案：獎勵高的副本優先；同副本時「夠穩」（達到目標通關率）的優先；
-// 都夠穩就挑總戰力低的（不浪費戰力），都不夠穩就挑通關率高的（不讓人白白送死）。
+// 都夠穩先挑合位面特性的，再挑總戰力低的（不浪費戰力），都不夠穩就挑通關率高的（不讓人白白送死）。
 function isBetterPlan(a, b) {
   if (a.reward !== b.reward) return a.reward > b.reward;
   if (a.comfy !== b.comfy) return a.comfy;
-  return a.comfy ? a.power < b.power : a.chance > b.chance;
+  if (!a.comfy) return a.chance > b.chance;
+  return a.fit !== b.fit ? a.fit > b.fit : a.power < b.power;
 }
 
 /**
@@ -121,9 +129,9 @@ function bestPlan(state, candidates, targets, mustInclude = null) {
   for (const party of subsets(candidates, CONFIG.partyMax)) {
     if (mustInclude && !party.includes(mustInclude)) continue;
     if (state.settings.protect.noEnemies && hasEnemyPair(state, party)) continue;
-    const power = partyPower(party);
     for (const target of targets) {
       const { dungeon } = target;
+      const power = partyPower(party, dungeon);
       const chance = clearChance(state, party, dungeon);
       if (chance < rules.minClear) continue;
       if (gate > 0 && power < dungeon.recommendedPower * gate) { // 戰力不夠就不挑這個槽（不開放鎖定單一關卡，但會看戰力下菜）
@@ -132,7 +140,7 @@ function bestPlan(state, candidates, targets, mustInclude = null) {
       }
       if (!partyAllowed(state, party, dungeon, rules, homeCount)) continue; // 傷勢上限／留守人數／死亡風險（問題 2、4）
       const comfy = chance >= CONFIG.auto.targetClearChance;
-      const plan = { dungeon, party, chance, power, comfy, reward: target.reward, slotId: target.slotId, mutation: target.mutation };
+      const plan = { dungeon, party, chance, power, comfy, fit: traitScore(state, party, dungeon), reward: target.reward, slotId: target.slotId, mutation: target.mutation };
       if (!best || isBetterPlan(plan, best)) best = plan;
     }
   }
@@ -186,7 +194,7 @@ function bestErosionPlan(state, candidates) {
     if (plan) return { ...plan, gate: true };
   }
   const worlds = DUNGEONS.filter(open)
-    .sort((a, b) => b.reward - a.reward)
+    .sort((a, b) => b.reward * traitRewardMult(b) - a.reward * traitRewardMult(a))
     .slice(0, CONFIG.erosion.autoWorlds);
   return erosionPlanFor(state, candidates, worlds, CONFIG.erosion.maxStar, 1);
 }
@@ -200,15 +208,15 @@ function erosionPlanFor(state, candidates, worlds, maxStar, minStar) {
   let best = null;
   for (const party of subsets(candidates, CONFIG.partyMax)) {
     if (state.settings.protect.noEnemies && hasEnemyPair(state, party)) continue;
-    const power = partyPower(party);
     for (const world of worlds) {
+      const power = partyPower(party, world);
       for (let k = maxStar; k >= minStar; k--) {
         const dungeon = applyErosion(world, k);
         if (gate > 0 && power < dungeon.recommendedPower * gate) continue;
         const chance = clearChance(state, party, dungeon);
         if (chance < rules.minClear) continue;
         if (!partyAllowed(state, party, dungeon, rules, homeCount)) continue;
-        const plan = { dungeon: world, party, chance, power, comfy: chance >= CONFIG.auto.targetClearChance, reward: world.reward * erosionRewardMult(k), slotId: null, mutation: null, erosion: k };
+        const plan = { dungeon: world, party, chance, power, comfy: chance >= CONFIG.auto.targetClearChance, fit: traitScore(state, party, dungeon), reward: world.reward * traitRewardMult(world) * erosionRewardMult(k), slotId: null, mutation: null, erosion: k };
         if (!best || isBetterPlan(plan, best)) best = plan;
         break; // 這個隊伍 × 世界已找到最高可行星級
       }

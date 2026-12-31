@@ -111,7 +111,7 @@ test("觸發時機：第 3 間房（index 2）結算完才發生，一場只觸�
 
 test("效果：理智（夾上限、不低於 1）、輕傷（只有無傷變輕傷）、公庫積分、好感／仇恨、心情", () => {
   // 理智 -10，理智 5 → 不低於 1
-  let state = setup(2);
+  let state = setup(2, 12);
   state.samsarites[0].stats.sanity = 5;
   state.samsarites[0].tags = ["horror_fool"];
   let run = runWith(state, "ch1_03", "ev_ch1_03_a");
