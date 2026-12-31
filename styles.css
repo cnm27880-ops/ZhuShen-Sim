@@ -1003,8 +1003,8 @@ body[data-tab="people"].people-card #deck-nav.empty-deck { display: none; }
   #tabbar { grid-template-columns: repeat(5, minmax(0, 140px)); justify-content: center; gap: 12px; }
 
   /* 派遣：出發鈕不撐滿整排，副本卡兩欄、結算卡多欄 */
-  #run-page .rp-go { width: 100%; max-width: 420px; align-self: center; flex: none; }
-  #rp-runs { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); align-content: start; align-items: start; gap: 12px; }
+  #run-page .rp-go { max-width: 420px; margin-inline: auto; }
+  #rp-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 520px)); justify-content: center; align-items: start; gap: 12px; }
   #rp-runs > .rp-empty { grid-column: 1 / -1; }
   #rp-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; gap: 10px; }
 
