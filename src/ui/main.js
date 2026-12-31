@@ -498,6 +498,104 @@ const setHtml = (el, html) => {
   }
 };
 
+function injuryLabel(s) {
+  if (s.injury === 0) return "無傷";
+  return `<span class="inj-${s.injury}">${INJURIES[s.injury].name}（還要休 ${s.restDaysLeft} 天）</span>`;
+}
+
+/** 心情、休假、許願中的小標示 */
+function moodLabel(s) {
+  const m = CONFIG.wish.moods[s.mood?.kind];
+  return m ? `${m.icon} ${m.label}（${s.mood.daysLeft} 天）` : "";
+}
+
+function statusExtras(s) {
+  const parts = [];
+  if (s.vacationDays > 0) parts.push(`🏖️ 休假中（${s.vacationDays} 天）`);
+  if (s.defyDays > 0) parts.push(`😠 抗命中（${s.defyDays} 天）`);
+  const mood = moodLabel(s);
+  if (mood) parts.push(mood);
+  const wish = wishesOf(state, s.id)[0];
+  if (wish) parts.push(`🙏 ${getWish(wish.kind).name}${wish.status === "pending" ? "（等你回覆）" : "（進行中）"}`);
+  return parts.length ? `<br /><small>${parts.join("・")}</small>` : "";
+}
+
+/** 名冊卡片的位置／傷勢文字：副本中、催熟艙、或在家的傷勢 */
+function locationLabel(s) {
+  if (s.location === "dungeon") return "🚪 副本中";
+  if (s.location === "pod") return `🍼 催熟艙（${s.podDaysLeft} 天）`;
+  return injuryLabel(s);
+}
+
+/** 需要警告的人：重傷以上，或理智低於 30（帶出去戰力大減、極易戰死） */
+const isRisky = (s) => s.injury >= 2 || (s.stats.sanity ?? 100) < 30;
+
+/** 風險警告文案（list 裡有人危險才顯示） */
+function riskWarning(list) {
+  const risky = list.filter(isRisky);
+  if (risky.length === 0) return "";
+  const names = risky.map((s) => `${s.name}（${[s.injury >= 2 ? INJURIES[s.injury].name : "", s.stats.sanity < 30 ? `理智 ${s.stats.sanity}` : ""].filter(Boolean).join("＋")}）`).join("、");
+  return `<div class="risk-warning">⚠️ <b>${names}</b> 出征很容易戰死，建議先休養。</div>`;
+}
+
+/** 隊員迷你狀態摘要（折疊區）：姓名、戰力、傷勢、理智；危險的人標紅 */
+function statusPanel(list, title = "👥 目前在空間的隊員狀態") {
+  if (list.length === 0) return "";
+  const rows = list
+    .map((s) => `<div class="status-row ${isRisky(s) ? "risky" : ""}">${rankBadge(s.rank)}<span class="grow">${s.name}${isRisky(s) ? " ⚠️" : ""}</span><span>⚔️ ${effectivePower(s)}</span><span>${injuryLabel(s)}</span><span>🧠 ${s.stats.sanity}</span></div>`)
+    .join("");
+  return `<details class="status-panel" ${list.some(isRisky) ? "open" : ""}><summary>${title}</summary>${rows}</details>${riskWarning(list)}`;
+}
+
+function rankBadge(rank) {
+  return `<span class="rank rank-${rank}">${rank}</span>`;
+}
+
+/** 詞條的具體效果（由資料表欄位自動產生）：戰力／通過率／積分／傷勢減免／閃避／好感，以及任命為隊長會激活的流派（4-E-8） */
+function describeTag(t) {
+  const pct = (v) => `${v >= 0 ? "+" : ""}${Math.round(v * 1000) / 10}%`;
+  const parts = [];
+  if (t.powerPct) parts.push(`個人戰力 ${pct(t.powerPct)}`);
+  if (t.passBonus) parts.push(`全隊單房通過率 ${pct(t.passBonus)}（每位成員各算一次，合計上限 ±${CONFIG.tags.tagBonusCap * 100}%）`);
+  for (const [g, v] of Object.entries(t.genreBonus ?? {})) parts.push(`${g}類副本通過率 ${pct(v)}`);
+  for (const [e, v] of Object.entries(t.envBonus ?? {})) parts.push(`遇到「${getEnvTag(e)?.name ?? e}」環境時通過率 ${pct(v)}`);
+  if (t.rewardPct) parts.push(`通關積分 ${pct(t.rewardPct)}`);
+  if (t.injuryShield) parts.push(t.injuryShield > 0 ? `受傷時 ${Math.round(t.injuryShield * 100)}% 機率少受一級` : `受傷時 ${Math.round(-t.injuryShield * 100)}% 機率多受一級`);
+  if (t.dodge) parts.push(`被點名受傷時 ${Math.round(t.dodge * 100)}% 直接閃過`);
+  if (t.swing) parts.push(`每個房間通過率隨機浮動 ±${Math.round(t.swing * 100)}%`);
+  if (t.loveGainMult) parts.push(`自己對別人的好感獲取 ×${t.loveGainMult}`);
+  const styles = Object.entries(TAG_STYLE[t.id] ?? {}).map(([k, v]) => `【${SQUAD_STYLES[k].name}】（+${v} 分）`);
+  const lead = styles.length ? `若任命為隊長將傾向激活：${styles.join("、")}` : "中性詞條：任命為隊長不影響流派（沒有其他可對應詞條時預設【共生羈絆流】）";
+  return { effects: parts.length ? parts.join("；") : "沒有直接數值加成（以事件／關係表現為主）", lead };
+}
+const tagTitle = (t) => {
+  const d = describeTag(t);
+  return `${t.desc}\n效果：${d.effects}\n${d.lead}`;
+};
+
+/** 詞條小標籤。clickable = true（視窗內）可點擊展開完整說明（行動端沒有滑鼠懸浮也看得到） */
+function tagChips(s, clickable = false) {
+  return (s.tags ?? [])
+    .map(getTag)
+    .filter(Boolean)
+    .map((t) => `<span class="tag-chip tag-${t.rarity} ${clickable && modal?.tagId === t.id ? "picked" : ""}" ${clickable ? `data-action="show-tag" data-id="${t.id}"` : ""} title="${tagTitle(t).replace(/"/g, "&quot;")}">${t.name}</span>`)
+    .join("");
+}
+
+/** 點開的詞條說明面板（modal.tagId） */
+function tagPanel() {
+  const t = modal?.tagId ? getTag(modal.tagId) : null;
+  if (!t) return `<small class="muted">點一下詞條可以看完整效果與流派提示（滑鼠懸浮也行）。</small>`;
+  const d = describeTag(t);
+  return `<div class="tag-panel"><b>${t.name}</b>（${t.rarity}）${t.desc}<br />效果：${d.effects}<br />${d.lead}</div>`;
+}
+
+/** 名冊卡片的「最近在幹嘛」：取一生大事記最後一條 */
+function recentOf(s) {
+  const e = s.life?.[s.life.length - 1];
+  return e ? `<b>第 ${e.day} 天</b>　${e.text}` : "<small>還沒發生什麼事</small>";
+}
+
 // 小人卡開著時，牌的順序固定成打開那一刻的清單順序，左右滑到一半不會因為有人出勤而跳位
 let deckOrder = null;
 const listOrder = () => peopleGroups(state.samsarites).flatMap((g) => g.list);
