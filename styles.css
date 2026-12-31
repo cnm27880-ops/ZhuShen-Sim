@@ -1155,6 +1155,7 @@ body[data-tab="people"].people-card #roster .deck-actions .card-open { color: va
 #roster .deck-actions .follow-btn { border: 1.5px solid var(--st-ink); box-shadow: 0 3px 0 rgba(43, 36, 32, 0.3); }
 body[data-tab="people"].people-card #people-back,
 body[data-tab="people"].people-card #deck-nav button { color: var(--st-ink); border: 1.5px solid var(--st-ink); background: #fff; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.3); }
+body[data-tab="people"].people-card #deck-nav button:disabled { opacity: 0.4; box-shadow: none; }
 @media (min-width: 761px) and (min-height: 700px) {
   body[data-tab="people"].people-card #roster { --card-w: 320px; max-height: 620px; }
 }
