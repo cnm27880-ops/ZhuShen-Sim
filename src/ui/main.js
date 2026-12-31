@@ -690,13 +690,17 @@ function renderRoster() {
     return;
   }
   const ids = new Set(state.samsarites.map((s) => String(s.id)));
-  for (const c of [...root.children]) if (!ids.has(c.dataset.id)) c.remove();
+  for (const c of [...root.children]) if (!ids.has(c.dataset.id)) c.remove(); // root 的小孩是停靠點 .deck-slot，牌在裡面
   deckList().forEach((s, i) => {
     let el = root.querySelector(`.card[data-id="${s.id}"]`);
     if (!el) {
       el = document.createElement("div");
       el.dataset.action = "open-detail";
       el.dataset.id = String(s.id);
+      const slot = document.createElement("div");
+      slot.className = "deck-slot";
+      slot.dataset.id = el.dataset.id;
+      slot.append(el);
     }
     const cls = `card deck rank-border-${s.rank} ${s.location === "dungeon" ? "away" : s.location === "pod" ? "pod" : ""}`;
     if (el.className !== cls) el.className = cls;
@@ -711,7 +715,8 @@ function renderRoster() {
         el._key = key;
       }
     }
-    if (root.children[i] !== el) root.insertBefore(el, root.children[i] ?? null);
+    const slot = el.parentElement;
+    if (root.children[i] !== slot) root.insertBefore(slot, root.children[i] ?? null);
   });
   // 結構有增減時瀏覽器可能把捲動位置沖掉：還原（用 instant，不吃 CSS 的 smooth）
   if (Math.abs(root.scrollLeft - keepLeft) > 1) root.scrollTo({ left: keepLeft, behavior: "instant" });
@@ -1314,7 +1319,7 @@ function bioCard(b, s) {
   }
   return `<div class="bio ${b.alive ? "" : "bio-dead"}">
     <div class="bio-head bio-rank-${b.rank}">
-      <div class="bio-avatar">${b.name.slice(0, 1)}</div>
+      <div class="bio-avatar">${figureSvg(lookOf(s ?? { id: b.id, rank: b.rank }))}</div>
       <div class="bio-title"><div class="bio-name">${rankBadge(b.rank)} ${b.name}${b.alive ? "" : "　<small>（已逝）</small>"}<span class="bio-name-tags">${b.tags.map((t) => `<span class="tag-chip tag-${t.rarity}" ${s ? `data-action="codex-open" data-tag="${t.id}" title="點一下到詞條庫看說明"` : `title="${tagTitle(getTag(t.id) ?? t).replace(/"/g, "&quot;")}"`}>${t.rarity}｜${t.name}</span>`).join("")}</span></div>
         <div class="bio-sub">第 ${b.generation} 代・基因鎖 ${b.geneLock} 階・出征 ${b.runs} 場</div></div>
     </div>

@@ -9,10 +9,12 @@ import { DUNGEONS } from "../src/data/dungeons.js";
 
 const view = { id: 7, name: "阿<角>", rank: "A", power: 128, sanity: 30, grudge: 0, figure: "<svg></svg>", tags: [{ name: "怪力", rarity: "SR" }], status: "健康", recent: "", followed: false };
 
-test("扇形角度：中間 0，左右最多到 -1／1", () => {
+test("扇形位置：中間 0，左右用「第幾張」算，太遠的封頂在 -6／6", () => {
   assert.equal(fanOffset(200, 200, 280), 0);
   assert.equal(fanOffset(480, 200, 280), 1);
-  assert.equal(fanOffset(-800, 200, 280), -1);
+  assert.equal(fanOffset(-360, 200, 280), -2);
+  assert.equal(fanOffset(-9000, 200, 280), -6);
+  assert.equal(fanOffset(9000, 200, 280), 6);
   assert.equal(fanOffset(100, 200, 0), 0);
 });
 
