@@ -102,6 +102,7 @@ export function bioOf(state, s, extra = {}) {
     children,
     life: (s.life ?? []).map((e) => ({ ...e })),
     statuses: statusesOf(state, s),
+    ...(s.marks?.length ? { marks: s.marks.map((m) => ({ ...m })) } : {}),
     ...extra,
   };
   bio.achievements = ACHIEVEMENTS.filter((a) => a.test({ s: { ...s, runs: bio.runs }, bio })).map(({ id, icon, name, desc }) => ({ id, icon, name, desc }));

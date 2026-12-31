@@ -1267,3 +1267,211 @@ body[data-tab="people"].people-card #deck-nav button:disabled { opacity: 0.4; bo
   #menu-groups .mg-body button { min-height: 76px; }
   .mg-direct .mg-art { max-width: 320px; height: 260px; }
 }
+
+/* 位面烙印 */
+.mark-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 8px 0; }
+.mark-row { padding: 10px 12px; border-radius: 14px; border: 2px solid var(--mark); background: #fff; line-height: 1.7; }
+.mark-name { font-weight: 700; color: var(--mark); }
+.mark-wash { margin-top: 6px; min-height: 40px; }
+.mark-row small { margin-left: 8px; }
+.mark-soon { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.option .plane-fit.mark { border-color: #7a68c9; color: #5b49ad; font-weight: 600; }
+.feed-big.type-mark { background: #f3f0ff; border-color: #7a68c9; }
+#roster .card-tags .mark-chip { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #2b2420; }
+#roster .card-tags .mark-chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); }
+
+/* 小人卡（撲克牌）貼紙風：跟派遣頁同一套（白色模切邊、深咖啡細框、往下浮起的影子、浮空島） */
+.deck-head .rank { border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--st-ink); }
+.deck-name { font-weight: 900; letter-spacing: 1px; }
+.deck-power { align-items: center; min-width: 52px; padding: 3px 10px 2px; border: 1.5px solid var(--st-ink); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.22); }
+.deck-power small { font-weight: 800; color: var(--st-ink); }
+.deck-power b { font-weight: 900; }
+.deck-fig { position: relative; overflow: hidden; min-height: 96px; padding: 8px 0 34px; border: 1.5px solid var(--st-ink); border-radius: 20px; background:
+  radial-gradient(30px 11px at 12% 34%, rgba(255,255,255,.65) 97%, transparent), radial-gradient(18px 16px at 15% 30%, rgba(255,255,255,.65) 97%, transparent),
+  radial-gradient(26px 10px at 88% 22%, rgba(255,255,255,.65) 97%, transparent), radial-gradient(15px 13px at 85% 19%, rgba(255,255,255,.65) 97%, transparent), #8aa8ec; }
+.deck-fig .rp-island { position: absolute; left: 50%; bottom: 2px; width: min(90%, 220px); transform: translateX(-50%); filter: drop-shadow(0 6px 4px rgba(20, 16, 50, 0.25)); }
+.deck-fig .mini-svg { position: relative; filter: drop-shadow(1px 0 0 var(--st-ink)) drop-shadow(-1px 0 0 var(--st-ink)) drop-shadow(0 1px 0 var(--st-ink)) drop-shadow(0 -1px 0 var(--st-ink)); }
+.deck-status { align-self: center; max-width: 100%; padding: 1px 16px; font-weight: 800; color: var(--st-ink); border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.22); }
+.deck-sanity { font-weight: 800; }
+#roster .card.deck .deck-sanity .bar { height: 11px; border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; }
+#roster .card.deck .deck-sanity .bar > i { background: #6fb3dc; }
+#roster .card.deck .deck-sanity .bar.low > i { background: #e03131; }
+#roster .card.deck .deck-sanity .bar.grudge > i { background: #c9803a; }
+#roster .card.deck .card-tags { max-height: 50px; padding: 1px 2px; gap: 5px 6px; }
+#roster .card.deck .card-tags span { font-weight: 800; border: 1.5px solid var(--st-ink); box-shadow: 0 2px 0 rgba(43, 36, 32, 0.2); }
+#roster .card.deck .card-recent { margin-bottom: 4px; border: 1.5px solid var(--st-ink); border-radius: 14px; background: #fffaf0; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+.deck-actions { gap: 12px; padding: 2px 3px 7px; }
+body[data-tab="people"].people-card #roster .deck-actions button { font-size: 15px; font-weight: 900; letter-spacing: 1px; color: var(--st-ink); border: 4px solid #fff; border-radius: 999px; box-shadow: var(--st-lift-sm); }
+body[data-tab="people"].people-card #roster .deck-actions .follow-btn { background: #fff; }
+body[data-tab="people"].people-card #roster .deck-actions .follow-btn.on { background: #ffe08a; }
+body[data-tab="people"].people-card #roster .deck-actions button:active { transform: translateY(3px); box-shadow: 0 0 0 1.5px var(--st-ink); }
+body[data-tab="people"].people-card #people-back,
+body[data-tab="people"].people-card #deck-nav button { font-weight: 900; border: 4px solid #fff; border-radius: 999px; box-shadow: var(--st-lift-sm); }
+body[data-tab="people"].people-card #deck-nav button { width: 56px; height: 56px; background: #ffd43b; font-size: 28px; }
+body[data-tab="people"].people-card #deck-nav button:disabled { opacity: 0.45; background: #fff; box-shadow: var(--st-lift-sm); }
+body[data-tab="people"].people-card #deck-count { padding: 4px 14px; border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; font-weight: 900; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.22); }
+/* 矮螢幕：卡片收緊，兩顆按鈕要整顆看得到 */
+@media (max-height: 740px) {
+  body[data-tab="people"].people-card #roster .card.deck { gap: 4px; padding: 10px; }
+  #roster .card.deck .deck-fig { min-height: 56px; padding: 2px 0 14px; }
+  .deck-fig .rp-island { bottom: -3px; }
+  .deck-fig .rp-island { width: min(70%, 150px); }
+  .deck-status { padding: 0 14px; }
+  #roster .card.deck .card-recent { flex-shrink: 0; -webkit-line-clamp: 1; padding: 0 8px; line-height: 26px; margin-bottom: 2px; }
+  .deck-actions { gap: 10px; padding: 1px 3px 5px; }
+  body[data-tab="people"].people-card #roster .deck-actions button { min-height: 44px !important; }
+}
+
+/* ══ 貼紙風：彈出視窗與浮出來的東西（跟各分頁同一套：白色模切邊＋深咖啡細框＋往下浮起的影子） ══ */
+#modal { border: 4px solid #fff; border-radius: 28px; background: #eef5fd radial-gradient(#d6e6f7 1.6px, transparent 1.8px) 0 0 / 18px 18px; box-shadow: var(--st-lift); color: var(--st-ink); }
+#modal:has(.bio) { border: 4px solid #fff; box-shadow: var(--st-lift); }
+#modal h3, #modal h4 { color: var(--st-ink); font-weight: 900; }
+#modal h3 { text-shadow: var(--st-die); }
+#modal small, #modal .muted { color: #5a514a; }
+
+/* 視窗裡的按鈕：白底膠囊＋咖啡框；主要動作是黃色；危險動作是紅字紅框 */
+#modal button:not(.first-toggle) { border: 1.5px solid var(--st-ink); color: var(--st-ink); background: #fff; font-weight: 800; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.28); }
+#modal button:not(.first-toggle):active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43, 36, 32, 0.28); }
+#modal button:not(.first-toggle):hover:not(:disabled) { box-shadow: 0 3px 0 rgba(43, 36, 32, 0.28); }
+#modal button.primary:not(:disabled), #modal button.active:not(:disabled), #modal .tabs button.active { border-color: var(--st-ink); background: #ffd43b; color: var(--st-ink); }
+#modal button.danger:not(:disabled), #modal button.pill.danger:not(:disabled), #modal button.hot:not(:disabled) { border-color: #c92a2a; color: #c92a2a; box-shadow: 0 3px 0 rgba(201, 42, 42, 0.28); }
+#modal button:not(.first-toggle):disabled { border-color: #bdb5ac; background: #eeeae4; color: #6b625b; box-shadow: none; }
+#modal input[type="checkbox"], #modal input[type="radio"] { accent-color: #ffd43b; }
+#modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), #modal select { border: 1.5px solid var(--st-ink); border-radius: 12px; background: #fff; color: var(--st-ink); }
+.modal-actions { padding-bottom: 4px; }
+
+/* 一列一列的選項＝一張張小貼紙 */
+#modal .option-list { gap: 11px; padding: 2px 3px 6px; }
+#modal .option { border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: var(--st-lift-sm); }
+#modal .option.selected { background: #fff3c4; }
+#modal .tension-card { border-left: 8px solid #f97316; }
+#modal .tension-card.lv2 { border-left-color: #dc2626; }
+#modal .tension-card.lv3 { border-left-color: #7f1d1d; background: #fff1f2; }
+
+/* 大一點的資訊框 */
+#modal :is(.summary, .plane-box, .guide-card, .captain-card, .bio-sec, .bio-more, .status-panel, .next-steps, .first-box, .tag-panel, .ach-card, .ach-row, .mark-row, .risk-warning, .shop-now, .slot, .gacha-result, .snub-warning) { border: 1.5px solid var(--st-ink); border-radius: 18px; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+#modal :is(.summary, .plane-box, .guide-card, .captain-card, .status-panel, .tag-panel, .ach-card, .ach-row, .slot) { background-color: #fff; }
+#modal .summary.bio-revive { border-style: dashed; background: #faf5ff; }
+#modal .mark-row { border-width: 2.5px; border-color: var(--mark); }
+#modal :is(.risk-warning, .snub-warning) { border-color: #c92a2a; }
+#modal .ach-card.done, #modal .ach-row.done, #modal .first-box, #modal .next-steps { background: #fff3c4; }
+#modal .gacha-result { border: 3px solid var(--rank-color); }
+
+/* 小列與小格 */
+#modal :is(.rel-row, .chronicle-row, .grave-row, .wish-row, .book-cell, .relic) { border: 1.5px solid var(--st-ink); border-radius: 14px; background: #fff; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.2); }
+#modal :is(.rel-list, .chronicle, .grave-list) { gap: 8px; padding: 1px 2px 4px; }
+#modal .grave-list { display: flex; flex-direction: column; }
+#modal .grave-row { padding: 6px 10px; }
+#modal .chronicle-row { border-left-width: 7px; border-left-color: #c9c1b7; }
+#modal .chronicle-row:is(.k-boss, .k-captain) { border-left-color: #fab005; }
+#modal .chronicle-row:is(.k-coup, .k-defect, .k-snub) { border-left-color: #fa5252; }
+#modal .chronicle-row:is(.k-stele, .k-heirloom, .k-slain) { border-left-color: #868e96; }
+#modal .chronicle-row.k-birth { border-left-color: #51cf66; }
+#modal .chronicle-row.k-drama { border-left-color: #f06595; }
+#modal .wish-row { background: #fff6d6; }
+#modal .wish-row.urgent { background: #ffe4dc; }
+#modal .book-cell.locked, #bag-body .relic:not(.have), #modal .relic:not(.have) { border: 1.5px dashed #9a9189; border-radius: 14px; background: #f4f1ec; color: #7a716a; box-shadow: none; opacity: 1; }
+#modal .relic.have, #bag-body .relic.have { background: #fff3c4; }
+#bag-body .relic { border: 1.5px solid var(--st-ink); border-radius: 14px; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.2); }
+#bag-body .relic:not(.have) { border: 1.5px dashed #9a9189; box-shadow: none; }
+#bag-body .slot { border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: var(--st-lift-sm); }
+#bag-body .slot.locked-slot { background: #fff3c4; }
+
+/* 空狀態 */
+#modal :is(.empty, .lb-empty, .lb-note:not(:empty)) { padding: 14px; text-align: center; border: 1.5px dashed var(--st-ink); border-radius: 18px; background: #fff; color: #5a514a; }
+
+/* 標籤、階級、血條 */
+#modal .rank { border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--st-ink); }
+#modal :is(.tag-chip, .bio-chip, .bio-ach, .style-chip, .mut-chip, .first-chip, .cx-tone) { border-width: 1.5px; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.18); font-weight: 700; }
+#modal :is(.bio-chip, .bio-ach, .style-chip, .mut-chip) { border-style: solid; border-color: var(--st-ink); }
+#modal :is(.fac-bar, .ach-prog, .bio-prog .bar, .option .bar) { height: 10px; border: 1.5px solid var(--st-ink); border-radius: 999px; background: #fff; overflow: hidden; }
+#modal :is(.fac-fill, .ach-prog i) { display: block; height: 100%; background: #6fb3dc; }
+#modal table.stats, #modal .style-table { border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1.5px solid var(--st-ink); border-radius: 16px; background: #fff; }
+#modal .lb-list { gap: 0; border: 1.5px solid var(--st-ink); border-radius: 18px; background: #fff; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+#modal #gossip-canvas { border: 4px solid #fff; border-radius: 14px; box-shadow: var(--st-lift); }
+
+/* 小人檔案頁 */
+#modal .bio-head { border-bottom: 1.5px solid var(--st-ink); }
+#modal .bio-avatar { display: flex; align-items: flex-end; justify-content: center; width: 82px; height: 90px; padding: 0 0 8px; border: 1.5px solid var(--st-ink); border-radius: 22px; background: #bcd4f5 radial-gradient(ellipse 70% 20% at 50% 100%, #8fd08a 98%, transparent); box-shadow: 0 0 0 4px #fff, 0 5px 0 4px rgba(43, 36, 32, 0.2); }
+#modal .bio-avatar .mini-svg { width: 62px; height: 71px; filter: drop-shadow(1px 0 0 var(--st-ink)) drop-shadow(-1px 0 0 var(--st-ink)) drop-shadow(0 1px 0 var(--st-ink)) drop-shadow(0 -1px 0 var(--st-ink)); }
+#modal .bio-name { font-weight: 900; }
+#modal .bio-grid > div { border: 1.5px solid var(--st-ink); box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+#modal .bio-story { border: 1.5px solid var(--st-ink); border-radius: 18px; padding: 12px 16px; background: #fff; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+#modal .bio-sec.sec-mint { background: #dff5e8; }
+#modal .bio-sec.sec-cream { background: #fff6d6; }
+#modal .bio-gear-slot { border: 1.5px solid var(--st-ink); }
+#modal .bio h4 { border-bottom-color: rgba(43, 36, 32, 0.3); }
+
+/* 詞條庫（浮球與視窗） */
+#codex-orb { border: 4px solid #fff; color: var(--st-ink); box-shadow: var(--st-lift-sm); }
+#codex-orb:hover { box-shadow: var(--st-lift-sm); }
+#codex-win { border: 4px solid #fff; border-radius: 28px; background: #eef5fd; box-shadow: var(--st-lift); color: var(--st-ink); }
+#codex-win .cx-bar { background: #ffd43b; border-bottom: 1.5px solid var(--st-ink); }
+#codex-win .cx-bar .cx-hint { color: var(--st-ink); }
+#codex-win .cx-top { border-bottom: 1.5px solid var(--st-ink); background: #fff; }
+#codex-win :is(.cx-x, .cx-chip) { border: 1.5px solid var(--st-ink); color: var(--st-ink); font-weight: 800; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.25); }
+#codex-win .cx-chip.on { background: #ffd43b; color: var(--st-ink); }
+#codex-win .cx-chip.add { border-style: dashed; }
+#codex-win .cx-q { border: 1.5px solid var(--st-ink); }
+#codex-win .cx-item { border: 1.5px solid var(--st-ink); border-radius: 18px; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+#codex-win :is(.cx-item.hl, .cx-item.pinned, .cx-pin) { background: #fff3c4; }
+#codex-win :is(.tag-chip, .cx-tone) { border-width: 1.5px; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.18); }
+#codex-win .cx-empty { margin: 4px; border: 1.5px dashed var(--st-ink); border-radius: 18px; background: #fff; }
+
+/* 通知面板、頂欄小彈窗、提示訊息、橫幅 */
+.bell-panel { border: 4px solid #fff; border-bottom: 0; background: #eef5fd; box-shadow: 0 0 0 1.5px var(--st-ink); color: var(--st-ink); }
+.bell-head b { font-weight: 900; text-shadow: var(--st-die); }
+.bell-head button, #bell-body #log-decide button, #banner button { border: 1.5px solid var(--st-ink); color: var(--st-ink); font-weight: 800; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.28); }
+#log-decide button.primary:not(:disabled) { background: #ffd43b; border-color: var(--st-ink); color: var(--st-ink); }
+#bell-body #log-decide button.hot { border-color: #c92a2a; color: #c92a2a; }
+.decide-card { border: 3px solid #fff; border-radius: 20px; box-shadow: 0 0 0 2px #e8a317, 0 4px 0 2px rgba(43, 36, 32, 0.2); }
+.decide-card.god { box-shadow: 0 0 0 2px #fa5252, 0 4px 0 2px rgba(43, 36, 32, 0.2); }
+.decide-card.tension { box-shadow: 0 0 0 2px #fd7e14, 0 4px 0 2px rgba(43, 36, 32, 0.2); }
+.bell-empty { margin-inline: 8px; padding: 14px; border: 1.5px dashed var(--st-ink); border-radius: 18px; background: #fff; }
+#bell-body .act-alert button:not([style*="none"]) { border: 3px solid #fff; box-shadow: 0 0 0 2px #c92a2a, 0 4px 0 2px rgba(201, 42, 42, 0.25); }
+.tax-pop, #tb-detail:not([hidden]) { border: 1.5px solid var(--st-ink); box-shadow: 0 0 0 4px #fff, 0 0 0 5.5px var(--st-ink), 0 10px 16px -4px rgba(43, 36, 32, 0.45); color: var(--st-ink); }
+.tax-pop button { border: 1.5px solid var(--st-ink); box-shadow: 0 2px 0 rgba(43, 36, 32, 0.28); }
+#toast { border: 4px solid #fff; background: #fff3c4; color: var(--st-ink); font-weight: 800; box-shadow: var(--st-lift); }
+#banner { background: #fff3c4; border-bottom: 1.5px solid var(--st-ink); color: var(--st-ink); }
+
+/* 頂欄與日誌裡零星的小按鈕 */
+#topbar { border-bottom: 1.5px solid var(--st-ink); color: var(--st-ink); }
+#topbar #tax-open, #topbar #btn-speed, #topbar #btn-pause { border: 1.5px solid var(--st-ink); color: var(--st-ink); font-weight: 800; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.28); }
+#topbar #btn-pause.primary { background: #ffd43b; }
+#log .feed-toggle, #log button.feed-toggle, #log .feed-minor button.feed-toggle { border: 1.5px solid var(--st-ink); color: var(--st-ink); font-weight: 700; background: #fff; box-shadow: 0 2px 0 rgba(43, 36, 32, 0.25); }
+#bag-body button:not(.primary):not(:disabled):not(.first-toggle) { border: 1.5px solid var(--st-ink); box-shadow: 0 2px 0 rgba(43, 36, 32, 0.25); }
+#bag-body button.active:not(:disabled) { background: #ffd43b; color: var(--st-ink); }
+
+/* 另一個分頁開著時的提示 */
+#other-tab > div { border: 4px solid #fff; border-radius: 28px; box-shadow: var(--st-lift); color: var(--st-ink); }
+
+/* 封面（登入頁） */
+.cover { color: var(--st-ink); }
+.cover .login-card, .cover .cover-panel, .cover .cover-discord { border: 4px solid #fff; border-radius: 28px; box-shadow: var(--st-lift); }
+.cover .cover-discord { background: #e3e7ff; }
+.cover .feature { border: 1.5px solid var(--st-ink); box-shadow: 0 3px 0 rgba(43, 36, 32, 0.2); }
+.cover .f-icon { border: 1.5px solid var(--st-ink); }
+.cover :is(.g-btn, .btn-guest, .discord-btn) { border: 1.5px solid var(--st-ink); box-shadow: 0 4px 0 rgba(43, 36, 32, 0.3); }
+.cover .btn-guest { background: #ffd43b; color: var(--st-ink); font-weight: 900; }
+.cover .g-btn:disabled { border-color: #bdb5ac; box-shadow: none; }
+
+/* ══ 小人卡半弧扇形：牌繞著下方排開，中間那張最清楚，兩側淡一點 ══ */
+body[data-tab="people"].people-card #roster { --card-w: min(262px, 70vw); --step: 92px; --spread: 40px; --tilt: 4.5deg; --drop: 4px; --reach: 3; gap: 0; padding: 14px calc(50% + 8px - var(--step) / 2) 40px; }
+body[data-tab="people"].people-card #roster.few { --spread: 52px; }
+#roster .deck-slot { flex: 0 0 var(--step); position: relative; min-height: 0; scroll-snap-align: center; }
+body[data-tab="people"].people-card #roster .deck-slot > .card.deck { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--card-w); margin: 0 0 0 calc(var(--card-w) / -2); scroll-snap-align: none; transform-origin: 50% 100%; transform: translate(calc(var(--d, 0) * (var(--spread) - var(--step))), calc(var(--d, 0) * var(--d, 0) * var(--drop))) rotate(calc(var(--a, 0) * var(--tilt))); opacity: clamp(0, calc(var(--reach) - var(--ad, 0)), 1); }
+/* 兩側的「稍微透明」：蓋一層淡淡的底色。真的調透明度的話，後面那張的字會透出來疊在一起 */
+#roster .card.deck::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: #e6f1fb; opacity: calc(min(var(--ad, 0), 1) * 0.42 + clamp(0, var(--ad, 0) - 1, 1) * 0.16); pointer-events: none; }
+#roster .card.deck:not([data-current]) .deck-actions { pointer-events: none; } /* 點到旁邊的牌只會把它轉到中間，不會誤按 */
+#roster .card.deck .deck-actions button { white-space: nowrap; padding-inline: 4px; }
+/* 矮螢幕：下面的扇形留白縮小，把高度讓給卡片 */
+@media (max-width: 760px) and (max-height: 700px) {
+  body[data-tab="people"].people-card #roster { padding-top: 8px; padding-bottom: 24px; --drop: 2px; --tilt: 4deg; }
+}
+@media (min-width: 761px) {
+  body[data-tab="people"].people-card #roster { --card-w: 300px; --step: 120px; --spread: 86px; --tilt: 4deg; --drop: 1.5px; --reach: 4.5; padding-bottom: 62px; }
+  body[data-tab="people"].people-card #roster.few { --spread: 190px; --tilt: 6deg; --drop: 6px; }
+}
+@media (min-width: 761px) and (max-height: 700px) {
+  body[data-tab="people"].people-card #roster, body[data-tab="people"].people-card #roster.few { padding-top: 4px; padding-bottom: 26px; --tilt: 2.5deg; --drop: 0.5px; }
+}

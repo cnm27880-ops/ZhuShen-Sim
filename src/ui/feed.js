@@ -2,7 +2,7 @@
 // 純函式，不碰 DOM（畫面在 main.js），所以可以用 Node 測試。只讀 state.log，不改存檔。
 
 /** 這幾種單獨放大卡（就算在副本裡發生，也另外跳出來，才不會被淹沒） */
-export const BIG_TYPES = new Set(["death", "birth", "gameOver", "finale", "injurySevere", "sanityCrash"]);
+export const BIG_TYPES = new Set(["death", "birth", "gameOver", "finale", "injurySevere", "sanityCrash", "mark"]);
 
 /** 小事：「全部」分頁裡連在一起時收成一行 */
 export const MINOR_TYPES = new Set([

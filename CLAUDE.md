@@ -49,7 +49,7 @@
 - `shop.js`、`market.js`（黑市）、`shopping.js`（自主逛街）、`wallet.js`、`levy.js`（強徵私房錢）、`inventory.js`、`gearFx.js`、`gearTransfer.js`
 - `personality.js`、`traitEvents.js`、`squad.js`、`drama.js`、`lineage.js`、`tension.js`
 - `pressure.js`（抽成與考核）、`ending.js`（結局）、`automation.js`、`autoFee.js`（三個自動功能維護費）、`facilities.js`、`erosion.js`、`rivals.js`、`gossip.js`
-- `board.js`（任務榜）、`relics.js`、`life.js`、`alerts.js`、`autoMode.js`、`scoreboard.js`、`cloudSync.js`
+- `board.js`（任務榜）、`relics.js`、`marks.js`（位面烙印）、`life.js`、`alerts.js`、`autoMode.js`、`scoreboard.js`、`cloudSync.js`
 - `dungeonEvents.js`、`collectionFx.js`、`collectionBook.js`、`globalAchievements.js`
 
 **畫面（`src/ui/`）**

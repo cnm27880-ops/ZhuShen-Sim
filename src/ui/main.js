@@ -57,6 +57,8 @@ import { buildGossip } from "../engine/gossip.js";
 import { applyAutoMode, currentAutoMode } from "../engine/autoMode.js";
 import { autoFeeOf, autoFeeUnpaid } from "../engine/autoFee.js";
 import { bioOf, graveBio } from "../engine/life.js";
+import { marksOf, markLabel, pendingWorlds, checkWash, washMark, washCostOf } from "../engine/marks.js";
+import { MARKS, markRules } from "../data/marks.js";
 import { traitProfile } from "../engine/personality.js";
 import { transferGear } from "../engine/gearTransfer.js";
 import { stockableItems, stockList, stockCount, stockTargets, buyStock, useStock, useStockMany, checkBuyStock, needKinds } from "../engine/inventory.js";
@@ -362,7 +364,7 @@ const feedFigures = (who) => (who?.length ? `<div class="feed-figs">${who.slice(
 const feedMeta = (e) => `<span class="log-day">D${e.day}</span><span class="log-cat cat-${categoryOf(e.type)}">${LOG_BADGE[categoryOf(e.type)]}</span>`;
 const feedLine = (e) => `<div class="feed-line type-${e.type}"><span class="log-day">D${e.day}</span>${e.text}</div>`;
 
-const BIG_TITLE = { death: (n) => `${n}死亡`, injurySevere: (n) => `${n}重傷了`, sanityCrash: (n) => `${n}理智崩潰`, birth: () => "新生命誕生", gameOver: () => "遊戲結束", finale: () => "主線結局" };
+const BIG_TITLE = { death: (n) => `${n}死亡`, injurySevere: (n) => `${n}重傷了`, sanityCrash: (n) => `${n}理智崩潰`, birth: () => "新生命誕生", mark: (n) => `${n}得到位面烙印`, gameOver: () => "遊戲結束", finale: () => "主線結局" };
 
 function feedBlockHtml(b) {
   if (b.kind === "line") return feedLine(b.entry);
@@ -635,6 +637,7 @@ function cardInner(s) {
     grudge: s.grudge ?? 0,
     figure: figureSvg(lookOf(s)),
     tags: (s.tags ?? []).map(getTag).filter(Boolean).slice(0, 4),
+    marks: marksOf(s).map((m) => MARKS[m.trait]),
     status: `${locationLabel(s)}${statusExtras(s)}`,
     recent: recentOf(s),
     followed: s.id === state.settings.followId,
@@ -674,6 +677,7 @@ function rosterKey(s) {
     w ? `${w.kind}:${w.status}` : "", s.life?.length ?? 0, last?.day, last?.text,
     s.id === state.settings.followId ? 1 : 0,
     JSON.stringify(s.gear ?? {}), // 卡上畫著小人，換裝備要重畫
+    marksOf(s).map((m) => m.trait).join(","), // 烙印名稱標籤
   ].join("|");
 }
 
@@ -686,13 +690,17 @@ function renderRoster() {
     return;
   }
   const ids = new Set(state.samsarites.map((s) => String(s.id)));
-  for (const c of [...root.children]) if (!ids.has(c.dataset.id)) c.remove();
+  for (const c of [...root.children]) if (!ids.has(c.dataset.id)) c.remove(); // root 的小孩是停靠點 .deck-slot，牌在裡面
   deckList().forEach((s, i) => {
     let el = root.querySelector(`.card[data-id="${s.id}"]`);
     if (!el) {
       el = document.createElement("div");
       el.dataset.action = "open-detail";
       el.dataset.id = String(s.id);
+      const slot = document.createElement("div");
+      slot.className = "deck-slot";
+      slot.dataset.id = el.dataset.id;
+      slot.append(el);
     }
     const cls = `card deck rank-border-${s.rank} ${s.location === "dungeon" ? "away" : s.location === "pod" ? "pod" : ""}`;
     if (el.className !== cls) el.className = cls;
@@ -707,7 +715,8 @@ function renderRoster() {
         el._key = key;
       }
     }
-    if (root.children[i] !== el) root.insertBefore(el, root.children[i] ?? null);
+    const slot = el.parentElement;
+    if (root.children[i] !== slot) root.insertBefore(slot, root.children[i] ?? null);
   });
   // 結構有增減時瀏覽器可能把捲動位置沖掉：還原（用 instant，不吃 CSS 的 smooth）
   if (Math.abs(root.scrollLeft - keepLeft) > 1) root.scrollTo({ left: keepLeft, behavior: "instant" });
@@ -760,7 +769,7 @@ function renderModal() {
     shownModal = null;
     return;
   }
-  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal) };
+  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, confirmWash, collection: () => collectionPanelHtml(state, modal) };
   const sideTop = $("modal").querySelector(".dp-right")?.scrollTop ?? 0; // 派遣視窗電腦版右欄自己捲，重畫後停在原處
   $("modal").innerHTML = modalTools() + builders[modal.name]();
   // 換了一個彈窗就捲回最上面（同一個彈窗重畫、切分頁則保留位置）
@@ -1310,7 +1319,7 @@ function bioCard(b, s) {
   }
   return `<div class="bio ${b.alive ? "" : "bio-dead"}">
     <div class="bio-head bio-rank-${b.rank}">
-      <div class="bio-avatar">${b.name.slice(0, 1)}</div>
+      <div class="bio-avatar">${figureSvg(lookOf(s ?? { id: b.id, rank: b.rank }))}</div>
       <div class="bio-title"><div class="bio-name">${rankBadge(b.rank)} ${b.name}${b.alive ? "" : "　<small>（已逝）</small>"}<span class="bio-name-tags">${b.tags.map((t) => `<span class="tag-chip tag-${t.rarity}" ${s ? `data-action="codex-open" data-tag="${t.id}" title="點一下到詞條庫看說明"` : `title="${tagTitle(getTag(t.id) ?? t).replace(/"/g, "&quot;")}"`}>${t.rarity}｜${t.name}</span>`).join("")}</span></div>
         <div class="bio-sub">第 ${b.generation} 代・基因鎖 ${b.geneLock} 階・出征 ${b.runs} 場</div></div>
     </div>
@@ -1320,6 +1329,8 @@ function bioCard(b, s) {
       <div class="sec-mint"><small>私房錢</small><b>${b.wallet}</b></div><div class="sec-lav"><small>階級</small><b>${b.rank}</b></div>
     </div>
     <p class="bio-story">${bioStory(b)}</p>
+    ${modal.washNote ? `<div class="summary">${modal.washNote}</div>` : ""}
+    ${markSection(b, s)}
     ${growth}
     <section class="bio-sec sec-cream"><h4>🎒 裝備</h4><div>${gearRows}</div>${transfer}${gearActions}</section>
     ${modal.note ? `<div class="summary">${modal.note}</div>` : ""}
@@ -1333,6 +1344,32 @@ function bioCard(b, s) {
     ${revive}
     ${s ? "" : `<div class="modal-actions"><button data-action="open-settings">↩ 回設定</button></div>`}
   </div>`;
+}
+
+/** 檔案頁的位面烙印區：沒有烙印、也沒有快到手的就整區不畫 */
+function markSection(b, s) {
+  const marks = s ? marksOf(s) : (b.marks ?? []).filter((m) => MARKS[m.trait]);
+  const soon = s ? pendingWorlds(s).slice(0, 3) : [];
+  if (!marks.length && !soon.length) return "";
+  const rows = marks
+    .map((m) => {
+      const rules = markRules(m.trait);
+      const check = s ? checkWash(state, s.id, m.trait) : null;
+      const wash = check
+        ? `<button class="pill mark-wash" data-action="ask-wash" data-id="${s.id}" data-trait="${m.trait}" ${check.ok ? "" : "disabled"}>洗掉（-${washCostOf(m)} 分）</button>${check.ok ? "" : `<small class="muted">${check.reason}</small>`}`
+        : "";
+      return `<div class="mark-row" style="--mark:${MARKS[m.trait].color}">
+        <div class="mark-name">${markLabel(m)}</div>
+        <div><span class="plane-tag good">好</span>${rules.good}</div>
+        <div><span class="plane-tag bad">壞</span>${rules.bad}</div>
+        ${wash}
+      </div>`;
+    })
+    .join("");
+  const hints = soon
+    .map((x) => `<div class="mark-soon">「${x.name}」再活著回來一次，就會烙上「${MARKS[x.trait].name}」。</div>`)
+    .join("");
+  return `<section class="bio-sec"><h4>位面烙印</h4><div class="mark-list">${rows}</div>${hints}</section>`;
 }
 
 /** 詳細數值表（收在檔案頁最下面的折疊區；強化／突破／鎖定／回收已搬到檔案頁各區） */
@@ -1434,6 +1471,20 @@ function batchRecycle() {
     <div class="option-list" style="max-height:46vh;overflow-y:auto">${list || `<div class="empty">主神空間裡沒有人。</div>`}</div>
     <div class="summary" style="margin-top:8px">已選 <b>${chosen.length}</b> 人・返還 <b>${refund}</b> 分・剩下 ${left} 人每人理智 <b>-${loss}</b>${left <= 1 && chosen.length ? `<br /><span class="bad">⚠️ 幾乎推光了，小心空投與破產連鎖。</span>` : ""}</div>
     <div class="modal-actions"><button class="danger" data-action="br-ask" ${chosen.length ? "" : "disabled"}>下一步：確認</button></div>`;
+}
+
+function confirmWash() {
+  const s = getSamsarite(state, modal.id);
+  const mark = marksOf(s).find((m) => m.trait === modal.trait);
+  if (!mark) return `<h3>查無此烙印</h3>`;
+  const rules = markRules(mark.trait);
+  return `<h3>洗掉位面烙印</h3>
+    <p>要花公庫 <b>${washCostOf(mark)}</b> 分，洗掉 <b>${s.name}</b> 身上的「${markLabel(mark)}」嗎？</p>
+    <p>好處（${rules.good}）和壞處（${rules.bad}）會一起消失，這個世界的次數重新計算。</p>
+    <div class="modal-actions">
+      <button data-action="open-detail" data-id="${s.id}">算了</button>
+      <button class="danger" data-action="confirm-wash" data-id="${s.id}" data-trait="${mark.trait}">花分洗掉</button>
+    </div>`;
 }
 
 function confirmRecycle() {
@@ -1836,6 +1887,7 @@ function runResult() {
       ${r.erosion ? `🌌 位面侵蝕 <b>${r.erosion}★</b>${r.erosionCrystals ? `：侵蝕結晶 <b class="good">+${r.erosionCrystals}</b> 顆（持有 ${state.erosionCrystals ?? 0} 顆）` : "（失敗，沒有結晶）"}<br />` : ""}
       ${r.rival ? `⚔️ 洲際碰撞：${r.rival.icon} ${r.rival.name} <b class="${r.rival.win ? "good" : "bad"}">${r.rival.win ? "戰勝" : "落敗"}</b>${r.rival.revolt ? "（肉豬策反）" : ""}${r.rival.notes.length ? `<br />　${r.rival.notes.join("、")}` : ""}<br />` : ""}
       ${r.karma ? `🔮 因果結晶 <b class="good">+${r.karma}</b> 顆（持有 ${state.karmaCrystals ?? 0} 顆）<br />` : ""}
+      ${r.marks?.length ? `位面烙印：<b>${r.marks.map((m) => `${m.name}「${m.label}」`).join("、")}</b><br />` : ""}
       ${r.insights?.length ? `💡 頓悟：<b class="good">${r.insights.map((i) => `${i.name}（戰力 +${i.power}）`).join("、")}</b><br />` : ""}
       生還：${survivors}<br />
       ${r.deaths.length ? `<br />死亡：<span class="bad">${r.deaths.join("、")}</span>` : ""}
@@ -2653,6 +2705,14 @@ const actions = {
   },
   "ask-recycle"(el) {
     modal = { name: "confirmRecycle", id: Number(el.dataset.id) };
+  },
+  "ask-wash"(el) {
+    modal = { name: "confirmWash", id: Number(el.dataset.id), trait: el.dataset.trait };
+  },
+  "confirm-wash"(el) {
+    const r = washMark(state, Number(el.dataset.id), el.dataset.trait);
+    modal = { name: "detail", id: Number(el.dataset.id), view: "bio", washNote: r.ok ? `烙印洗掉了（-${r.cost} 分）。` : `<span class="bad">${r.reason}</span>` };
+    saveGame();
   },
   "confirm-recycle"(el) {
     recycle(state, Number(el.dataset.id));

@@ -24,7 +24,7 @@ const MARK = { pass: "✓", fail: "✕", now: "●", todo: "" };
 const SOIL = "M26,18 C36,42 66,40 90,54 C108,66 128,50 150,63 C170,73 190,54 216,57 C246,60 282,40 294,18 Z";
 const GRASS = "M12,16 C14,4 90,2 160,2 C230,2 306,4 308,16 C308,23 299,26 290,25 C286,34 272,34 268,26 C240,29 220,30 200,29 C196,38 182,38 178,29 C140,30 112,30 94,28 C89,37 75,36 72,27 C48,26 14,27 12,16 Z";
 const ROCKS = "M40,54 l11,-5 9,7 -8,8 -10,-3 Z M264,52 l9,-4 7,6 -6,7 -9,-3 Z";
-const ISLAND = `<svg class="rp-island" viewBox="0 0 320 74" aria-hidden="true">
+export const ISLAND = `<svg class="rp-island" viewBox="0 0 320 74" aria-hidden="true">
   <path d="${SOIL} ${GRASS} ${ROCKS}" fill="#2b2420" stroke="#2b2420" stroke-width="12" stroke-linejoin="round"/>
   <path d="${SOIL} ${GRASS} ${ROCKS}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
   <g stroke="#2b2420" stroke-width="1.8" stroke-linejoin="round">
