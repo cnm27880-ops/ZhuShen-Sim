@@ -65,6 +65,5 @@ export function leaderboardHtml({ board, data, loading, available, loggedIn, hid
   }
   return `<h3>排行榜 <small>${esc(BOARD_NAME[board] ?? "")}</small></h3>
     <div class="tabs lb-tabs">${tabs}</div>
-    ${body}
-    <div class="modal-actions">${`<button data-action="close-modal">關閉</button>`}</div>`;
+    ${body}`;
 }

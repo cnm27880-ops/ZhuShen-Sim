@@ -130,10 +130,9 @@ function achTab(state) {
     <h4 class="chapter-head">次數成就</h4>${rows(counts)}`;
 }
 
-/** 整個面板的 HTML。tab：book／ach；cat：收集冊類別；closeBtn 由 main.js 傳進來（沿用全站的關閉按鈕） */
-export function collectionPanelHtml(state, { tab = "book", cat = "tags" } = {}, closeBtn = "") {
+/** 整個面板的 HTML。tab：book／ach；cat：收集冊類別 */
+export function collectionPanelHtml(state, { tab = "book", cat = "tags" } = {}) {
   const tabs = PANEL_TABS.map(([id, label]) => `<button data-action="collection-tab" data-id="${id}" class="${tab === id ? "active" : ""}">${label}</button>`).join("");
   return `<h3>收集</h3><div class="tabs">${tabs}</div>
-    <div class="book-body">${tab === "ach" ? achTab(state) : bookTab(state, BOOK_CATEGORIES.includes(cat) ? cat : "tags")}</div>
-    <div class="modal-actions">${closeBtn}</div>`;
+    <div class="book-body">${tab === "ach" ? achTab(state) : bookTab(state, BOOK_CATEGORIES.includes(cat) ? cat : "tags")}</div>`;
 }
