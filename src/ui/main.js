@@ -49,7 +49,7 @@ import { getTensionKind, CLIMATE_LEVELS } from "../data/tensionEvents.js";
 import { kpiStatus, exemptOf, titheMultOf, pressureActive } from "../engine/pressure.js";
 import { MANDATORY_ID, pendingMandatory, buildMandatoryDungeon } from "../engine/mandatory.js";
 import { RIVAL_ID, pendingRival, buildRivalDungeon, rivalInfo } from "../engine/rivals.js";
-import { erosionUnlocked, applyErosion, erosionBlock, erosionRMult, erosionRewardMult, spaceGate } from "../engine/erosion.js";
+import { erosionUnlocked, applyErosion, erosionBlock, erosionRMult, erosionRewardMult, spaceGate, layerOf, LAYER_NAMES } from "../engine/erosion.js";
 import { pendingFinale } from "../engine/ending.js";
 import { facilityInfo, upgradeFacility, facilityTotal } from "../engine/facilities.js";
 import { automationInfo, buyAutomation, repairModule, setRecruitTarget, automationOf, recruitCap } from "../engine/automation.js";
@@ -937,7 +937,7 @@ function dispatch() {
     return `<div class="first-box"><button type="button" class="first-toggle" data-action="toggle-first" aria-expanded="${open ? "true" : "false"}"><span class="first-title">🎁 首通獎勵<small>第一次通關【${dungeon.name}】才拿得到</small></span><span class="first-arrow">${open ? "收起 ▲" : "展開 ▼"}</span></button>${open ? `<ul>${lines}</ul>` : ""}<small class="warn">⚠️ 第一次打傷勢較重，建議帶傷藥。</small></div>`;
   })();
   const erosionBox = canErode
-    ? `<label class="toggle">位面侵蝕 <select data-erosion>${Array.from({ length: CONFIG.erosion.maxStar + 1 }, (_, k) => `<option value="${k}" ${k === dispatchPick.erosion ? "selected" : ""}>${k === 0 ? "無" : `${k}★`}</option>`).join("")}</select></label>`
+    ? `<label class="toggle">位面侵蝕 <select data-erosion>${Array.from({ length: CONFIG.erosion.maxStar + 1 }, (_, k) => `<option value="${k}" ${k === dispatchPick.erosion ? "selected" : ""}>${k === 0 ? "無" : `${k}★${layerOf(k) === "surface" ? "" : ` ${LAYER_NAMES[layerOf(k)]}`}`}</option>`).join("")}</select></label>`
     : "";
   const greedyBox = canGreedy
     ? `<label class="toggle"><input type="checkbox" data-greedy ${dispatchPick.greedy ? "checked" : ""} /> 貪婪探索</label>`
@@ -1891,6 +1891,7 @@ function runResult() {
       ${r.levelUp ? `🏛️ <b class="good">主神空間升到 Lv.${r.levelUp}，${r.levelUp > CONFIG.space.chapters ? gateUnlockText(r.levelUp) : `第 ${r.levelUp} 章解鎖`}！</b><br />` : ""}
       ${r.specialReward ? `🎁 特殊獎勵：<b class="good">${r.specialReward}</b>（已永久生效）<br />` : ""}
       ${r.erosion ? `🌌 位面侵蝕 <b>${r.erosion}★</b>${r.erosionCrystals ? `：侵蝕結晶 <b class="good">+${r.erosionCrystals}</b> 顆（持有 ${state.erosionCrystals ?? 0} 顆）` : "（失敗，沒有結晶）"}<br />` : ""}
+      ${r.conquered ? `<b class="good">核心首次打通：得到「${r.conquered}」稱號</b><br />` : ""}
       ${r.rival ? `⚔️ 洲際碰撞：${r.rival.icon} ${r.rival.name} <b class="${r.rival.win ? "good" : "bad"}">${r.rival.win ? "戰勝" : "落敗"}</b>${r.rival.revolt ? "（肉豬策反）" : ""}${r.rival.notes.length ? `<br />　${r.rival.notes.join("、")}` : ""}<br />` : ""}
       ${r.karma ? `🔮 因果結晶 <b class="good">+${r.karma}</b> 顆（持有 ${state.karmaCrystals ?? 0} 顆）<br />` : ""}
       ${r.marks?.length ? `位面烙印：<b>${r.marks.map((m) => `${m.name}「${m.label}」`).join("、")}</b><br />` : ""}
@@ -2008,7 +2009,7 @@ const GUIDE_PAGES = {
 // 「系統說明」頁：各面板拿掉的說明文字都集中在這裡（數字讀 CONFIG，改設定不用回來改文案）
 GUIDE_PAGES.rules = [
   ["派遣與任務榜", () => `任務榜 ${CONFIG.board.slots} 槽，每 ${CONFIG.board.rotateDays} 天輪換，每槽帶一個**突變詞綴**（吊橋效應、斷電黑夜、分贓誘惑、血月狂躁、濃霧走散、風平浪靜）。尾王常駐，要先把該章常規關累計通關 ${CONFIG.bossGate.requiredClears} 次。**首次開荒**傷勢較重，首通多拿 ${Math.round(CONFIG.dungeon.firstClearBonusPct * 100)}% 獎勵與一件首通奇物；尾王首通讓主神空間升級。通關率是樂觀估計，沒算途中有人受傷戰死；帶傷出征死亡率更高。隊內有仇人，每個房間都可能先打起來。`],
-  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。第 5 章通關後空間停在 Lv.${CONFIG.space.chapters}，再往上要打第 5 章一般世界的侵蝕星級：${CONFIG.space.erosionGates.map((g) => `${g.need ? `任 ${g.need} 個` : "全部"}通關 **${g.star}★** 升 Lv.${g.level}（${gateUnlockText(g.level)}）`).join("；")}。新的基因鎖階只有 S 級能突破，要侵蝕結晶。升到 Lv.${CONFIG.ending.finale.spaceLevel}、第 ${CONFIG.ending.finale.openDay} 天起，用 **${CONFIG.ending.finale.star}★** 以上侵蝕打贏尾王【${getDungeon(CONFIG.ending.finale.dungeonId).name}】就是**主線結局**（不給戰力，遊戲可以繼續）。`],
+  ["貪婪探索與位面侵蝕", () => `副本**情報滿格**後可勾選貪婪探索：通關最後一房後有 ${Math.round(CONFIG.relic.greedyChance * 100)}% 機率追加一間 R×${CONFIG.relic.hiddenRMult} 的高危隱藏房，通過掉隱藏奇物。空間 Lv.${CONFIG.erosion.unlockSpaceLevel} 後，已首通的世界可選 1★～10★ **位面侵蝕**：推薦戰力 ×1.45^k、積分 ×1.32^k、成功掉 k 顆侵蝕結晶（不計入尾王守門次數）。星級分三層：0～4★ 表層照原樣；**${CONFIG.erosion.layers.deepStar}★ 起深層**，位面特性的好處和壞處都加倍，活著回來每人有 ${Math.round(CONFIG.erosion.layers.markChance * 100)}% 機率直接拿到位面烙印；**${CONFIG.erosion.layers.coreStar}★ 起核心**，再加第二條特性，每個世界第一次打通給紀念稱號（只留名，不加戰力）。第 5 章通關後空間停在 Lv.${CONFIG.space.chapters}，再往上要打第 5 章一般世界的侵蝕星級：${CONFIG.space.erosionGates.map((g) => `${g.need ? `任 ${g.need} 個` : "全部"}通關 **${g.star}★** 升 Lv.${g.level}（${gateUnlockText(g.level)}）`).join("；")}。新的基因鎖階只有 S 級能突破，要侵蝕結晶。升到 Lv.${CONFIG.ending.finale.spaceLevel}、第 ${CONFIG.ending.finale.openDay} 天起，用 **${CONFIG.ending.finale.star}★** 以上侵蝕打贏尾王【${getDungeon(CONFIG.ending.finale.dungeonId).name}】就是**主線結局**（不給戰力，遊戲可以繼續）。`],
   ["抽卡", () => `${CONFIG.gacha.pools.length} 個卡池依空間等級解鎖，每 ${CONFIG.gacha.resetDays} 天重置「本週抽數」與漲價，保底計數不會重置。每週另有一套**主題**（成就的標籤套裝輪流上），抽卡時那三個標籤的抽選權重 ×${CONFIG.tags.themeWeightMult}。積分不夠可向主神借，最多借到 ${debtLimitOf(state)} 分。神級池每抽消耗 1 顆**因果結晶**；超神級池（空間 Lv.7）每抽消耗 ${gachaPoolOf("super").erosion} 顆**侵蝕結晶**。`],
   ["商店與物資", () => `公庫買裝備＝**賞賜**：綁定（自己逛街時不會被換掉）且理智 +${CONFIG.wallet.giftSanity}。輪迴者也會用私房錢自己逛街。商店階級看章節進度：打通第 N 章尾王，開 Tier N+1；空間 Lv.6 開 Tier 7、Lv.7 開 Tier 8（最高；黑市最高只進到 Tier ${CONFIG.market.topTier}）。常駐商店賣制式武防、血統與常備藥；藥品買進**物資倉庫**，到物資面板點物資再點人使用，最缺的人排最前面。世界特產、出征耗材、黑貨只在 8 格黑市，每 3 天換貨。`],
   ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；有升級條件沒達成時，先打還沒過關的第 5 章世界。`],

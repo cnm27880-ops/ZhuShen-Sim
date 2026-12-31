@@ -35,7 +35,7 @@ import { dramaAfterRun } from "./drama.js";
 import { rollRogueEncounter, rogueBossOf, rogueDungeon, resolveRogueFight } from "./lineage.js";
 import { squadRng } from "./squad.js";
 import { gearAfterRun } from "./gearFx.js";
-import { erosionBlock, applyErosion, erosionRewardMult, passSpaceGate } from "./erosion.js";
+import { erosionBlock, applyErosion, erosionRewardMult, passSpaceGate, layerOf } from "./erosion.js";
 import { checkFinale } from "./ending.js"; // 主線最終戰；循環引用，只在執行時呼叫
 import { RIVAL_ID, buildRivalDungeon, rivalOnStart, rivalFinish, rivalSpare } from "./rivals.js";
 import { intelGainBonus, rivalRewardBonus } from "./facilities.js";
@@ -510,6 +510,23 @@ export function hurt(state, run, victim, dungeon, attacker = null) {
   emit(state, "injury", logText(state, "injury", { A: victim, injury: INJURIES[newLevel].name }));
 }
 
+/** 這個世界的核心層第一次打通：記下是誰、幫存活的人加上紀念稱號（只留名，不加戰力）。回傳稱號或 null */
+function conquerCore(state, run, survivors) {
+  const clears = (state.coreClears ??= {});
+  if (clears[run.dungeonId] || !survivors.length) return null;
+  const name = getDungeon(run.dungeonId).name;
+  const title = `${name}征服者`;
+  clears[run.dungeonId] = { day: currentDay(state), star: run.erosion, names: survivors.map((s) => s.name) };
+  for (const s of survivors) {
+    (s.honors ??= []).push(title);
+    addLifeOnce(state, s, `core_${run.dungeonId}`, "honor", `打通「${name}」的核心層，得到「${title}」稱號。`);
+  }
+  const vars = { dungeon: name, star: run.erosion, names: survivors.map((s) => s.name).join("、"), title };
+  addChronicle(state, "boss", logText(state, "chronCore", vars));
+  emit(state, "erosion", logText(state, "coreClear", vars));
+  return title;
+}
+
 function finishRun(state, run) {
   const dungeon = dungeonOfRun(run);
   const survivors = partyOf(state, run);
@@ -621,6 +638,7 @@ function finishRun(state, run) {
     if (st) st.maxStar = Math.max(st.maxStar ?? 0, run.erosion);
     emit(state, "erosion", logText(state, "erosionClear", { star: run.erosion, dungeon: dungeon.name, n: erosionCrystals, total: state.erosionCrystals }));
   }
+  const conquered = success && layerOf(run.erosion ?? 0) === "core" ? conquerCore(state, run, survivors) : null; // 核心層首通：紀念稱號
   const gateLevel = success ? passSpaceGate(state) : 0; // 侵蝕升級關卡（A2 第 1 步）
   if (gateLevel) {
     levelUp = gateLevel;
@@ -662,6 +680,7 @@ function finishRun(state, run) {
     relics,
     erosion: run.erosion ?? 0,
     erosionCrystals,
+    conquered, // 核心層首通得到的紀念稱號或 null
     rival: rivalReport, // 洲際團戰摘要（4-F-1）或 null
     rogue, // 叛逃 Boss 對決結果 { name, win, bounty, crystal } 或 null（4-E-4）
     tax: loot.tax,
@@ -705,7 +724,7 @@ function finishRun(state, run) {
   const spaceUp = gateLevel || levelUp;
   const brief = {
     line: success ? `${firstClear ? "首次通關" : "通關"} ${passedCount}/${roomCount(dungeon)} 房・+${reward} 分` : survivors.length > 0 ? `失敗，只過 ${passedCount}/${roomCount(dungeon)} 房` : "全滅",
-    gains: [specialReward && `獲得【${specialReward}】`, spaceUp && `主神空間升到 Lv.${spaceUp}`, success && firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.chapters && "主線五章全數首通"].filter(Boolean),
+    gains: [conquered && `紀念稱號「${conquered}」`, specialReward && `獲得【${specialReward}】`, spaceUp && `主神空間升到 Lv.${spaceUp}`, success && firstClear && dungeon.boss && dungeon.chapter === CONFIG.space.chapters && "主線五章全數首通"].filter(Boolean),
   };
   emit(state, "runEnd", text, { brief });
   if (success) {

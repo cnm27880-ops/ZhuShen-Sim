@@ -684,6 +684,14 @@ export const LOGS = {
     "🌌 主線結局：【{boss}】侵蝕 {star}★ 被打穿了。初代系統主宰的座位空了出來。",
     "🌌 主線結局：侵蝕 {star}★ 的【{boss}】安靜下來了。整個主神空間聽見一聲很長的嘆氣。",
   ],
+  chronCore: [
+    "{names} 打通了「{dungeon}」的核心層（{star}★），得到「{title}」稱號。",
+    "「{dungeon}」核心層（{star}★）首次打通：{names}，「{title}」。",
+  ],
+  coreClear: [
+    "「{dungeon}」的核心第一次被打穿（{star}★）。{names} 得到「{title}」稱號。",
+    "主神沉默了片刻。「{dungeon}」{star}★，{names} 走到了最深處，從此叫做「{title}」。",
+  ],
   chronFinale: [
     "主線結局。【{boss}】在侵蝕 {star}★ 下倒下，輪迴的起點被關上過一次。",
     "小隊走到了主線盡頭：【{boss}】{star}★ 通關。",
@@ -704,6 +712,18 @@ export const LOGS = {
   heirloomLeft: [
     "🏺 {A} 戰死前留下的【{item}】沒有消失，刻上履歷收進先人遺物庫：{label}。",
     "🏺 {A} 的【{item}】被同伴撿回，掛進了遺物庫。標籤寫著：{label}。",
+  ],
+  heirloomRetire: [
+    "{A} 退役前把【{item}】留了下來，收進先人遺物庫：{label}。",
+    "{A} 離開前把【{item}】交給了遺物庫：{label}。",
+  ],
+  retire: [
+    "{A} 卸下任務（出征 {runs} 場、基因鎖 {gene} 階），名字刻上紀念碑。",
+    "{A} 決定退役了。出征 {runs} 場、基因鎖 {gene} 階，紀念碑上多了一行字。",
+  ],
+  inherit: [
+    "{A} 繼承了前輩「{from}」的【{tag}】。",
+    "紀念碑前，{A} 接下了「{from}」留下的【{tag}】。",
   ],
   heirloomEquip: [
     "🏺 {A} 接過先人遺物【{item}】（{label}），裝備白值額外 +10%。",

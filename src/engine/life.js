@@ -78,7 +78,7 @@ export function bioOf(state, s, extra = {}) {
     ...(state.graveyard ?? []).filter((g) => (g.bio?.parentIds ?? []).includes(s.id)).map((g) => ({ name: g.name, alive: false })),
   ];
   const parentNames = (s.parents ?? [])
-    .map((id) => state.samsarites.find((o) => o.id === id)?.name ?? (state.graveyard ?? []).find((g) => g.bio?.id === id)?.name)
+    .map((id) => state.samsarites.find((o) => o.id === id)?.name ?? (state.graveyard ?? []).find((g) => g.bio?.id === id)?.name ?? (state.retirees ?? []).find((r) => r.id === id)?.name)
     .filter(Boolean);
   const bio = {
     id: s.id,

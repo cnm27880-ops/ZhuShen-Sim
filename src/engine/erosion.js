@@ -5,6 +5,7 @@
 
 import { CONFIG } from "../data/config.js";
 import { DUNGEONS } from "../data/dungeons.js";
+import { CORE_TRAITS } from "../data/planeTraits.js";
 
 const E = () => CONFIG.erosion;
 
@@ -41,7 +42,23 @@ export function erosionBlock(state, dungeon, k) {
   return null;
 }
 
-/** 套上侵蝕對副本推薦戰力的倍率；回傳新物件，不動資料表 */
+/** 星級屬於哪一層："surface"（0～4★）、"deep"（深層）、"core"（核心） */
+export function layerOf(k) {
+  const L = E().layers;
+  return k >= L.coreStar ? "core" : k >= L.deepStar ? "deep" : "surface";
+}
+
+export const LAYER_NAMES = { surface: "表層", deep: "深層", core: "核心" };
+
+/**
+ * 套上侵蝕：推薦戰力倍率；深層起把位面特性放大（traitScale），核心再掛第二條特性（planeTrait2）。
+ * 回傳新物件，不動資料表。
+ */
 export function applyErosion(dungeon, k) {
-  return k > 0 ? { ...dungeon, recommendedPower: Math.round(dungeon.recommendedPower * erosionRMult(k)), erosion: k } : dungeon;
+  if (!(k > 0)) return dungeon;
+  const out = { ...dungeon, recommendedPower: Math.round(dungeon.recommendedPower * erosionRMult(k)), erosion: k };
+  const layer = layerOf(k);
+  if (layer !== "surface" && dungeon.planeTrait) out.traitScale = E().layers.deepTraitScale;
+  if (layer === "core" && CORE_TRAITS[dungeon.id]) out.planeTrait2 = CORE_TRAITS[dungeon.id];
+  return out;
 }

@@ -265,6 +265,13 @@ export const CONFIG = {
     keep: 20, // 碑上最多留幾筆名單（其餘依加成低者淘汰）
   },
 
+  // ── 傳承：老小人退役進紀念碑，花積分和侵蝕結晶讓新人繼承一個詞條。數字是暫定值 ──
+  legacy: {
+    cost: { points: 100000, pointsGrowth: 1.25, crystals: 40, crystalsStep: 15 }, // 第 n 次（從 0 起）：積分 ×1.25^n、結晶 +15n
+    heirMaxRuns: 14, // 出征 14 場以內（還沒到能退役進碑的 15 場）的新人才能繼承
+    keep: 40, // 退役名單最多留幾位（先丟傳過的舊人）
+  },
+
   // ── 理智閉環（Phase 4-C-2）：sanity 0～100 ──
   sanity: {
     // 由高到低；找第一個 sanity >= min 的檔位。powerPct 加進有效戰力的百分比區；clashMult 乘在隊內負面關係內鬥／背刺機率上
@@ -884,6 +891,14 @@ export const CONFIG = {
     rewardMult: 1.32, // 通關積分／戰利品 = × rewardMult^k
     crystalPerStar: 1, // 成功通關 k★ 固定掉 k 顆侵蝕結晶
     autoWorlds: 3, // 自動挑戰侵蝕：從已首通的世界裡挑獎勵最高的前幾個來試
+    // 位面層級：把 10 顆星分三層（表層照原樣，主線最多只用到 4★）。數字是暫定值
+    layers: {
+      deepStar: 5, // 深層起：位面特性的好處和壞處都加倍（門檻不變）
+      coreStar: 8, // 核心起：再加第二條固定特性（分配在 src/data/planeTraits.js）
+      deepTraitScale: 2, // 深層與核心的第一條特性倍數
+      secondTraitScale: 1, // 核心第二條特性的倍數
+      markChance: 0.2, // 深層以上活著回來，每人直接拿到位面烙印的機率
+    },
   },
 
   // ── 4-F-1／4-F-2 八大洲際宿敵團戰與跨隊修羅場（資料在 data/rivals.js；引擎 engine/rivals.js）──
