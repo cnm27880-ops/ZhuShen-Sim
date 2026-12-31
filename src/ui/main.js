@@ -281,6 +281,9 @@ function watchEmoji() {
   }
 }
 
+/** 功能頁按鈕裡放字的那一格（旁邊是貼紙小圖，不能整顆換字） */
+const mgLabel = (id) => $(id).querySelector(".mg-label");
+
 function renderTopbar() {
   $("points").textContent = state.points;
   $("points").classList.toggle("debt", state.points < 0);
@@ -320,20 +323,20 @@ function renderTopbar() {
   }
 
   const steleTotal = Math.round(steleBonusOf(state) * 100);
-  $("btn-stele").textContent = `英靈碑${steleTotal > 0 ? ` +${steleTotal}%` : ""}`;
+  mgLabel("btn-stele").textContent = `英靈碑${steleTotal > 0 ? ` +${steleTotal}%` : ""}`;
   const capt = captainOf(state);
   const capStyle = styleOf(state) ? SQUAD_STYLES[styleOf(state)] : null; // 頂欄徽章：現任隊長與流派（4-E-5）
-  $("btn-squad").textContent = capt ? `${capt.name}・${capStyle?.name ?? ""}` : squadUnlocked(state) ? "隊長缺位" : "小隊";
+  mgLabel("btn-squad").textContent = capt ? `${capt.name}・${capStyle?.name ?? ""}` : squadUnlocked(state) ? "隊長缺位" : "小隊";
   const mand = pendingMandatory(state);
   $("btn-mandatory").style.display = mand ? "" : "none";
   if (mand) $("btn-mandatory").textContent = `強制任務（第 ${mand.deadlineDay} 天前）`;
   const riv = pendingRival(state);
   $("btn-rival").style.display = riv ? "" : "none";
   if (riv) $("btn-rival").textContent = `洲際碰撞（第 ${riv.deadlineDay} 天前）`;
-  $("btn-facility").textContent = `基建 ${facilityTotal(state)}`;
+  mgLabel("btn-facility").textContent = `基建 ${facilityTotal(state)}`;
 
   const am = currentAutoMode(state);
-  $("btn-auto").textContent = state.settings.autoDispatch ? `自動：${AUTO_MODES[am]?.label ?? "自訂"}` : "自動：關閉";
+  mgLabel("btn-auto").textContent = state.settings.autoDispatch ? `自動：${AUTO_MODES[am]?.label ?? "自訂"}` : "自動：關閉";
   $("btn-auto").classList.toggle("active", state.settings.autoDispatch);
 }
 
@@ -756,10 +759,12 @@ function renderModal() {
     return;
   }
   const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, collection: () => collectionPanelHtml(state, modal) };
+  const sideTop = $("modal").querySelector(".dp-right")?.scrollTop ?? 0; // 派遣視窗電腦版右欄自己捲，重畫後停在原處
   $("modal").innerHTML = modalTools() + builders[modal.name]();
   // 換了一個彈窗就捲回最上面（同一個彈窗重畫、切分頁則保留位置）
   const key = `${modal.name}:${modal.id ?? modal.dead ?? ""}`;
   if (key !== shownModal) $("modal").scrollTop = 0;
+  else if (sideTop) $("modal").querySelector(".dp-right")?.scrollTo(0, sideTop);
   shownModal = key;
   if (modal.name === "gossip") drawGossipCard($("gossip-canvas"), buildGossip(state)); // 畫報紙圖卡（Canvas，要等 innerHTML 寫完才拿得到元素）
 }
@@ -937,11 +942,11 @@ function dispatch() {
 
   return `<h3>派遣</h3>
     ${gateHint}${finaleHint}
-    <div class="option-list">${mandatoryOption}${rivalOption}
+    <div class="dp-cols"><div class="dp-left"><div class="option-list">${mandatoryOption}${rivalOption}
       <h4 class="chapter-head">任務榜（${daysToRotate} 天後輪換）</h4>${boardOptions}
       <h4 class="chapter-head">尾王挑戰區</h4>${bossOptions}
       ${extraOptions ? `<h4 class="chapter-head">指定任務</h4>${extraOptions}` : ""}
-    </div>
+    </div></div><div class="dp-right">
     ${firstClearBox}
     <h3>選擇隊員（${party.length}/${CONFIG.partyMax}）</h3>
     <div class="option-list">${memberOptions}</div>
@@ -949,7 +954,7 @@ function dispatch() {
     <div class="modal-actions dispatch-actions">
       <div class="dispatch-short">${dispatchHint ? `<span class="bad">⚠ ${dispatchHint}</span>` : shortSummary}</div>
       <button class="primary" data-action="confirm-dispatch" ${party.length === 0 ? "disabled" : ""}>出發</button>
-    </div>`;
+    </div></div></div>`;
 }
 
 function gacha() {
@@ -1022,10 +1027,9 @@ function shop() {
   return `<h3>商店 <small>Tier ${tier}</small></h3>
     <p>公庫 <b>${state.points}</b>・${next ? `<b>${tierNeed(next.tier)}</b>解鎖 Tier ${next.tier}` : "已全部解鎖"}</p>
     <div class="tabs">${tabs}</div>
-    ${tab === "relics" || (tab === "shop" && !modal.lockTarget && ["medicine", "skill", "special"].includes(modal.cat ?? "medicine")) ? "" : picker}
-    ${target && (tab === "market" || (tab === "shop" && ["gear", "bloodline"].includes(modal.cat))) ? `<div class="shop-now"><b>👀 ${target.name} 現在穿的</b>${Object.entries(SHOP_SLOT_LABELS).map(([slot, label]) => { const it = getShopItem(target.gear?.[slot]); return `<div class="shop-now-row"><span class="bio-gear-slot">${label}</span><span class="${it ? "" : "muted"}">${it ? `${it.name}${target.soulbound?.[slot] ? " 🔒" : ""}` : "（空）"}</span>${it ? `<small class="good">${Object.entries(it.stats ?? {}).map(([k, v]) => `${STAT_LABEL[k]}${v >= 0 ? "+" : ""}${v}`).join(" ")}</small>` : ""}</div>`; }).join("")}<small class="muted">買同一欄的裝備會直接換掉現有的那件。</small></div>` : ""}
-    ${modal.note ? `<div class="summary">${modal.note}</div>` : ""}
-    ${body}
+    <div class="shop-cols"><div class="shop-side">${tab === "relics" || (tab === "shop" && !modal.lockTarget && ["medicine", "skill", "special"].includes(modal.cat ?? "medicine")) ? "" : picker}
+    ${target && (tab === "market" || (tab === "shop" && ["gear", "bloodline"].includes(modal.cat))) ? `<div class="shop-now"><b>👀 ${target.name} 現在穿的</b>${Object.entries(SHOP_SLOT_LABELS).map(([slot, label]) => { const it = getShopItem(target.gear?.[slot]); return `<div class="shop-now-row"><span class="bio-gear-slot">${label}</span><span class="${it ? "" : "muted"}">${it ? `${it.name}${target.soulbound?.[slot] ? " 🔒" : ""}` : "（空）"}</span>${it ? `<small class="good">${Object.entries(it.stats ?? {}).map(([k, v]) => `${STAT_LABEL[k]}${v >= 0 ? "+" : ""}${v}`).join(" ")}</small>` : ""}</div>`; }).join("")}<small class="muted">買同一欄的裝備會直接換掉現有的那件。</small></div>` : ""}</div><div class="shop-main">${modal.note ? `<div class="summary">${modal.note}</div>` : ""}
+    ${body}</div></div>
     ${modal.lockTarget ? `<div class="modal-actions"><button data-action="back-to-profile">↩ 回檔案頁</button></div>` : ""}`;
 }
 
@@ -1135,9 +1139,9 @@ function inventory() {
         .join("")
     : "";
   return `<h3>物資</h3>
-    <div class="option-list">${stock}</div>
+    <div class="inv-cols"><div class="option-list">${stock}</div><div>
     ${item ? `<h3>給誰用【${item.name}】？</h3><div style="margin:0 0 8px"><button class="pill primary" data-action="use-stock-all">⚡ 一鍵餵給所有需要的人</button></div><div class="option-list">${people || `<div class="empty">主神空間裡沒有人。</div>`}</div>` : ""}
-    ${modal.note ? `<div class="summary" style="margin-top:8px">${modal.note}</div>` : ""}
+    ${modal.note ? `<div class="summary" style="margin-top:8px">${modal.note}</div>` : ""}</div></div>
     <div class="modal-actions"><button data-action="open-shop">🛒 去商店補貨</button></div>`;
 }
 
