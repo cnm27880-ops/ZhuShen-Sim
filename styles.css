@@ -1472,3 +1472,6 @@ body[data-tab="people"].people-card #roster .deck-slot > .card.deck { position: 
   body[data-tab="people"].people-card #roster { --card-w: 300px; --step: 120px; --spread: 86px; --tilt: 4deg; --drop: 1.5px; --reach: 4.5; padding-bottom: 62px; }
   body[data-tab="people"].people-card #roster.few { --spread: 190px; --tilt: 6deg; --drop: 6px; }
 }
+@media (min-width: 761px) and (max-height: 700px) {
+  body[data-tab="people"].people-card #roster, body[data-tab="people"].people-card #roster.few { padding-top: 4px; padding-bottom: 26px; --tilt: 2.5deg; --drop: 0.5px; }
+}
