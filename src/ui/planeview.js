@@ -4,8 +4,9 @@
 import { CONFIG } from "../data/config.js";
 import { PLANE_TRAITS } from "../data/planeTraits.js";
 import { MARKS } from "../data/marks.js";
-import { markPending } from "../engine/marks.js";
-import { TRAIT_STAT, traitThresholds, traitState, slowestOf, traitMemberFit } from "../engine/planeTraits.js";
+import { markPending, markByChance } from "../engine/marks.js";
+import { TRAIT_STAT, traitList, traitThresholds, traitState, slowestOf, traitMemberFit } from "../engine/planeTraits.js";
+import { layerOf, LAYER_NAMES } from "../engine/erosion.js";
 
 const STAT_LABEL = { luck: "運氣", speed: "速度", hp: "生命", sanity: "理智", affinity: "好感" };
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -16,14 +17,15 @@ export function planeLine(dungeon) {
   return t ? `<small class="plane-line">${dungeon.genre}・<b>${t.name}</b></small>` : "";
 }
 
-/** 這個特性的好處與壞處（文字） */
-export function planeRules(dungeon) {
-  const c = CONFIG.planeTraits[dungeon.planeTrait];
-  const { high, low } = traitThresholds(dungeon);
-  switch (dungeon.planeTrait) {
+/** 這個特性的好處與壞處（文字）；深層的數值已經放大 */
+export function planeRules(dungeon, trait = dungeon.planeTrait) {
+  const c = traitList(dungeon).find((t) => t.trait === trait)?.cfg;
+  if (!c) return null;
+  const { high, low } = traitThresholds(dungeon, trait);
+  switch (trait) {
     case "yin": return { good: `理智 ${high} 以上的人，戰力 +${pct(c.powerPct)}`, bad: `房間失敗時多掉 ${c.failSanity} 理智` };
     case "trap": return { good: `平均運氣 ${high} 以上，過關率 +${pct(c.passBonus)}`, bad: `平均運氣低於 ${low}，過關率 −${pct(c.passPenalty)}` };
-    case "chase": return { good: `平均速度 ${high} 以上，過關率 +${pct(c.passBonus)}`, bad: "房間失敗時，較容易打中最慢的人" };
+    case "chase": return { good: `平均速度 ${high} 以上，過關率 +${pct(c.passBonus)}`, bad: `房間失敗時，${c.slowestChance > CONFIG.planeTraits.chase.slowestChance ? "多半" : "較容易"}打中最慢的人` };
     case "heart": return { good: `隊友平均好感 ${high} 以上，過關率 +${pct(c.passBonus)}`, bad: `仇人同隊，內鬥機率 ×${c.enemyClashMult}` };
     case "grind": return { good: `平均生命 ${high} 以上，過關率 +${pct(c.passBonus)}`, bad: `這場受傷的人多休 ${c.extraRestDays} 天` };
     case "peril": return { good: `獎勵 +${pct(c.rewardPct)}`, bad: `帶傷的人再被打中，死亡率 +${pct(c.injuredDeathBonus)}` };
@@ -32,11 +34,10 @@ export function planeRules(dungeon) {
 }
 
 /** 目前勾選的隊伍吃到什麼：回傳一段帶顏色的短句；沒選人回傳 "" */
-function planeNow(state, party, dungeon) {
+function planeNow(state, party, dungeon, trait) {
   if (!party.length) return "";
-  const { value, good, bad } = traitState(state, party, dungeon);
+  const { value, good, bad } = traitState(state, party, dungeon, trait);
   const mark = (tone, text) => `<b class="${tone}">${text}</b>`;
-  const trait = dungeon.planeTrait;
   if (TRAIT_STAT[trait]) {
     const label = STAT_LABEL[TRAIT_STAT[trait]];
     const verdict = good ? mark("good", "吃到加成") : bad ? mark("bad", "扣過關率") : mark("warn", "沒有加成");
@@ -52,28 +53,34 @@ function planeNow(state, party, dungeon) {
   return injured.length ? mark("bad", `帶傷：${injured.map((s) => s.name).join("、")}`) : mark("good", "沒有人帶傷");
 }
 
-/** 選中副本的特性說明框（放在「選擇隊員」上面） */
+/** 選中副本的特性說明框（放在「選擇隊員」上面）。核心層有兩條特性，各列一段 */
 export function planeBox(state, party, dungeon) {
-  const rules = planeRules(dungeon);
-  if (!rules) return "";
-  const now = planeNow(state, party, dungeon);
-  return `<div class="plane-box">
-    <div class="plane-title"><b>${PLANE_TRAITS[dungeon.planeTrait].name}</b><small>${dungeon.genre}類</small></div>
+  const layer = layerOf(dungeon.erosion ?? 0);
+  const tag = layer === "surface" ? "" : `・${LAYER_NAMES[layer]}`;
+  const parts = traitList(dungeon).map(({ trait }, i) => {
+    const rules = planeRules(dungeon, trait);
+    const now = planeNow(state, party, dungeon, trait);
+    const note = i === 0 ? `${dungeon.genre}類${tag}${(dungeon.traitScale ?? 1) > 1 ? "・效果加倍" : ""}` : "核心追加";
+    return `<div class="plane-title"><b>${PLANE_TRAITS[trait].name}</b><small>${note}</small></div>
     <div><span class="plane-tag good">好</span>${rules.good}</div>
     <div><span class="plane-tag bad">壞</span>${rules.bad}</div>
-    ${now ? `<div class="plane-now">目前：${now}</div>` : ""}
-  </div>`;
+    ${now ? `<div class="plane-now">目前：${now}</div>` : ""}`;
+  });
+  return parts.length ? `<div class="plane-box">${parts.join("\n    ")}</div>` : "";
 }
 
 /** 隊員列的小標記：「適合・運氣 42」「不利・和小明是仇人」或只列數值 */
 export function planeFitChip(state, s, party, dungeon) {
-  const pending = markPending(s, dungeon) ? `<span class="plane-fit mark">回來就烙印：${MARKS[dungeon.planeTrait].name}</span>` : "";
-  return fitChip(state, s, party, dungeon) + pending;
+  let pending = "";
+  if (markPending(s, dungeon)) pending = `<span class="plane-fit mark">回來就烙印：${MARKS[dungeon.planeTrait].name}</span>`;
+  else if (markByChance(s, dungeon)) pending = `<span class="plane-fit mark">回來可能烙印：${MARKS[dungeon.planeTrait].name}</span>`;
+  const second = dungeon.planeTrait2 ? fitChip(state, s, party, dungeon, dungeon.planeTrait2, true) : "";
+  return fitChip(state, s, party, dungeon, dungeon.planeTrait) + second + pending;
 }
 
-function fitChip(state, s, party, dungeon) {
-  const fit = traitMemberFit(state, s, party, dungeon);
-  if (!fit) return "";
+function fitChip(state, s, party, dungeon, trait, onlyToned = false) {
+  const fit = traitMemberFit(state, s, party, dungeon, trait);
+  if (!fit || (onlyToned && !fit.tone)) return "";
   let detail;
   if (fit.stat === "enemy") detail = `和${fit.value}是仇人`;
   else if (fit.stat === "injury") detail = fit.tone ? "帶傷" : "";

@@ -138,5 +138,5 @@ const headcount = (state) => state.samsarites.filter((s) => s.location !== "pod"
 
 /** 給畫面用：家長的名字（家長已經不在世就省略） */
 export function parentNames(state, s) {
-  return (s.parents ?? []).map((id) => getSamsarite(state, id)?.name).filter(Boolean);
+  return (s.parents ?? []).map((id) => getSamsarite(state, id)?.name ?? (state.retirees ?? []).find((r) => r.id === id)?.name).filter(Boolean); // 退役的家長也查得到名字
 }

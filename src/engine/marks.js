@@ -8,6 +8,8 @@ import { getDungeon } from "../data/dungeons.js";
 import { emit, spend, currentDay } from "./core.js"; // 循環引用，只在執行時呼叫
 import { addLife } from "./life.js";
 import { logText } from "./templates.js";
+import { layerOf } from "./erosion.js";
+import { rand } from "./rng.js";
 
 export const marksOf = (s) => (s?.marks ?? []).filter((m) => CONFIG.marks.effects[m.trait]);
 
@@ -42,12 +44,16 @@ export function pendingWorlds(s) {
     .map(({ dungeon, worldId, count }) => ({ worldId, name: dungeon.name, trait: dungeon.planeTrait, count }));
 }
 
-/** 活著從副本回到空間後呼叫一次：計次，次數夠了就烙印。回傳新烙印或 null。不抽亂數 */
+/** 深層以上（5★ 起）的副本，活著回來有機會直接烙印 */
+export const markByChance = (s, dungeon) => !!dungeon?.planeTrait && layerOf(dungeon.erosion ?? 0) !== "surface" && canGain(s, dungeon.planeTrait);
+
+/** 活著從副本回到空間後呼叫一次：計次，次數夠了就烙印。回傳新烙印或 null。只有深層以上、次數還不夠時才抽亂數 */
 export function recordReturn(state, s, dungeon) {
   if (!dungeon?.planeTrait) return null; // 強制任務、洲際碰撞、叛逃 Boss 不算
   const runs = (s.worldRuns ??= {});
   runs[dungeon.id] = (runs[dungeon.id] ?? 0) + 1;
-  if (runs[dungeon.id] < CONFIG.marks.gainAfter || !canGain(s, dungeon.planeTrait)) return null;
+  if (!canGain(s, dungeon.planeTrait)) return null;
+  if (runs[dungeon.id] < CONFIG.marks.gainAfter && !(markByChance(s, dungeon) && rand(state) < CONFIG.erosion.layers.markChance)) return null;
   const mark = { trait: dungeon.planeTrait, worldId: dungeon.id, day: currentDay(state) };
   (s.marks ??= []).push(mark);
   const label = markLabel(mark);

@@ -24,6 +24,15 @@ const TRAIT_WORLDS = {
 /** 世界真實 id → 特性 id */
 export const WORLD_TRAITS = Object.fromEntries(Object.entries(TRAIT_WORLDS).flatMap(([trait, worlds]) => worlds.map((w) => [worldIdOf(w), trait])));
 
+// 核心層（8★ 起）的第二條特性：每個世界固定一種，一定和第一條不同。
+// 同一種第一特性的 5 個世界，依序配到另外 5 種特性。
+export const CORE_TRAITS = Object.fromEntries(
+  Object.entries(TRAIT_WORLDS).flatMap(([trait, worlds]) => {
+    const others = Object.keys(TRAIT_WORLDS).filter((t) => t !== trait);
+    return worlds.map((w, i) => [worldIdOf(w), others[i % others.length]]);
+  })
+);
+
 // 世界類型（依世界名稱與題材；「靈異」會吃到凶宅試睡員等標籤）
 const GENRE_WORLDS = {
   靈異: ["ch1_03", "ch2_02", "ch2_03", "ch2_05", "ch3_01", "ch3_03", "ch4_02", "ch5_03"],

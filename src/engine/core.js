@@ -135,6 +135,9 @@ export function createNewGame(seed = freshSeed()) {
     autoStrategy: CONFIG.auto.defaultStrategy, // 自動派遣風險策略 safe／balanced／aggressive（4-E-8，見 engine/dispatch.js）
     autoRiskLogDay: null, // 上次提示「任務風險過高」是第幾天（避免洗版）
     facilities: newFacilities(), // 5 座永久基建的等級（4-F-3，見 engine/facilities.js）
+    retirees: [], // 退役進紀念碑的人（傳承用，見 engine/legacy.js）
+    legacyCount: 0, // 傳承過幾次（價錢遞增）
+    coreClears: {}, // 核心層（8★ 起）首通紀錄：{ 世界id: { day, star, names } }
     erosionCrystals: 0, // 侵蝕結晶：位面侵蝕通關掉落，升級高階基建要消耗
     autoUpgradeFacilities: false, // 自動建設：日結公庫高於 30000 × 空間等級時自動升級可負擔設施
     autoErosion: false, // 自動挑戰侵蝕：自動派遣在主線卡關時改打已首通世界的侵蝕星級（4-F-3）
@@ -815,6 +818,9 @@ export function deserialize(json) {
   state.seed ??= null; // 4-F-4：舊存檔沒有種子碼
   state.facilities = { ...newFacilities(), ...(state.facilities ?? {}) }; // 4-F-3：舊存檔補基建、侵蝕結晶與開關
   state.erosionCrystals ??= 0;
+  state.coreClears ??= {}; // 位面層級之前的存檔沒有核心首通紀錄
+  state.retirees ??= []; // 傳承之前的存檔沒有退役名單
+  state.legacyCount ??= 0;
   state.autoUpgradeFacilities ??= false;
   state.autoErosion ??= false;
   state.maxErosion ??= 0;

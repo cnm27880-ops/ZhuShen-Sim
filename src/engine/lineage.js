@@ -145,7 +145,7 @@ function heirloomLabel(s) {
  * 副本戰死時（core.killSamsarite 在把人移出名單「之前」呼叫）：geneLock >= 2 的老鳥或現任隊長，
  * 身上最高階的 1 件武器或防具不會消失，刻上履歷收進遺物庫（最多 8 件，滿了丟最舊的）。
  */
-export function leaveHeirloom(state, s) {
+export function leaveHeirloom(state, s, textKey = "heirloomLeft") { // textKey：退役留遺物用另一組文字
   const isCaptain = squadOf(state).captainId === s.id;
   if ((s.geneLock ?? 0) < L().heirloomMinGene && !isCaptain) return null;
   const g = bestGear(s);
@@ -166,7 +166,7 @@ export function leaveHeirloom(state, s) {
   list.push(entry);
   if (list.length > L().heirloomKeep) list.splice(0, list.length - L().heirloomKeep);
   delete s.gear[g.slot];
-  const text = logText(state, "heirloomLeft", { A: s, item: g.item.name, label: entry.label });
+  const text = logText(state, textKey, { A: s, item: g.item.name, label: entry.label });
   emit(state, "social", text);
   addChronicle(state, "heirloom", text);
   bump(state, "heirloom");
