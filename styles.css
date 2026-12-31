@@ -844,7 +844,7 @@ body[data-tab="run"] #run-page { display: block; flex: 1; min-height: 0; overflo
 .rp-rooms li::before { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; border-top: 3px dotted #c3bcb2; }
 .rp-rooms li:first-child::before { display: none; }
 .rp-rooms li.pass + li::before, .rp-rooms li.fail + li::before { border-top: 3px solid var(--st-ink); }
-.rp-rooms li b { position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 3px solid #fff; border-radius: 50%; background: #efebe4; box-shadow: 0 0 0 1.5px var(--st-ink), 0 3px 0 1.5px rgba(43, 36, 32, 0.2); font-size: 12px; }
+.rp-rooms li b { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 3px solid #fff; border-radius: 50%; background: #efebe4; box-shadow: 0 0 0 1.5px var(--st-ink), 0 3px 0 1.5px rgba(43, 36, 32, 0.2); font-size: 12px; }
 .rp-rooms li.pass b { background: #2f9e44; color: #fff; }
 .rp-rooms li.fail b { background: #e5533a; color: #fff; }
 .rp-rooms li.now { font-weight: 900; }
