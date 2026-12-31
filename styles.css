@@ -1149,6 +1149,16 @@ body[data-tab="bag"] #bag-page { color: var(--st-ink); }
 #modal .dp-cols .dispatch-actions .primary { min-height: 52px; padding: 6px 30px; font-size: 18px; font-weight: 900; color: var(--st-ink); border: 3px solid #fff; background: #ffd43b; box-shadow: var(--st-lift-sm); }
 #modal .dp-cols .dispatch-actions .primary:disabled { background: #e5e7eb; }
 
+/* 小人卡（長按打開的撲克牌）：同一套貼紙邊，稀有度顏色留在內圈 */
+body[data-tab="people"].people-card #roster .card.deck { color: var(--st-ink); border: 4px solid #fff; border-radius: 28px; box-shadow: inset 0 0 0 3px var(--rk), var(--st-lift); }
+body[data-tab="people"].people-card #roster .deck-actions .card-open { color: var(--st-ink); border: 3px solid #fff; background: #ffd43b; box-shadow: var(--st-lift-sm); }
+#roster .deck-actions .follow-btn { border: 1.5px solid var(--st-ink); box-shadow: 0 3px 0 rgba(43, 36, 32, 0.3); }
+body[data-tab="people"].people-card #people-back,
+body[data-tab="people"].people-card #deck-nav button { color: var(--st-ink); border: 1.5px solid var(--st-ink); background: #fff; box-shadow: 0 3px 0 rgba(43, 36, 32, 0.3); }
+@media (min-width: 761px) and (min-height: 700px) {
+  body[data-tab="people"].people-card #roster { --card-w: 320px; max-height: 620px; }
+}
+
 /* ── 電腦版：善用兩側 ── */
 @media (min-width: 761px) {
   :root { --col: 1320px; }
