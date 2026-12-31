@@ -42,7 +42,8 @@ import { marketInfo, manualRefresh, lockSlot, buyMarketSlot, checkMarketBuy, int
 import { relicInfo } from "../engine/relics.js";
 import { collectionPanelHtml } from "./collectionPanel.js"; // 收集冊與成就面板（4-C）
 import { setTaxRate, taxRateOf } from "../engine/wallet.js";
-import { steleBonusOf } from "../engine/memorial.js";
+import { steleBonusOf, qualifiesForStele } from "../engine/memorial.js";
+import { retire, retireBlock, inherit, inheritBlock, legacyCost, legacyHeirs, passableTo } from "../engine/legacy.js";
 import { levyWallets, levyPreview, checkLevy } from "../engine/levy.js";
 import { pendingTension, tensionOptions, resolveTension, tensionParties, climateIndex } from "../engine/tension.js"; // A-3 階段 2：人際張力與怨氣
 import { getTensionKind, CLIMATE_LEVELS } from "../data/tensionEvents.js";
@@ -769,7 +770,7 @@ function renderModal() {
     shownModal = null;
     return;
   }
-  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, confirmWash, collection: () => collectionPanelHtml(state, modal) };
+  const builders = { tension: tensionPanel, leaderboard: leaderboardPanel, syncChoice, guide, dispatch, gacha, shop, detail, stele, train, kpi, levy: levyPanel, squad, settings, runResult, gameOver, finale: finaleModal, confirmRecycle, confirmRetire, legacy, batchRecycle, relations, wish, godEvent, facility, gossip, rivalAlert, auto: autoPanel, inventory, confirmWash, collection: () => collectionPanelHtml(state, modal) };
   const sideTop = $("modal").querySelector(".dp-right")?.scrollTop ?? 0; // 派遣視窗電腦版右欄自己捲，重畫後停在原處
   $("modal").innerHTML = modalTools() + builders[modal.name]();
   // 換了一個彈窗就捲回最上面（同一個彈窗重畫、切分頁則保留位置）
@@ -1320,14 +1321,15 @@ function bioCard(b, s) {
     ops = `<section class="bio-sec"><h4>⚙️ 操作</h4><div class="pill-row">
       <button class="pill" data-action="toggle-lock" data-id="${s.id}">${s.locked ? "🔓 解除鎖定" : "🔒 鎖定（不自動派遣）"}</button>
       <button class="pill" data-action="toggle-follow" data-id="${s.id}">${s.id === state.settings.followId ? "👁️ 取消鎖定視角" : "👁 鎖定視角"}</button>
+      ${qualifiesForStele(s) ? `<button class="pill" data-action="ask-retire" data-id="${s.id}" ${retireBlock(state, s) ? "disabled" : ""}>退役進紀念碑</button>` : ""}
       <button class="pill danger" data-action="ask-recycle" data-id="${s.id}" ${home ? "" : "disabled"}>♻️ 回收（+${RANKS[s.rank].recycleRefund} 分）</button>
-    </div></section>`;
+    </div>${qualifiesForStele(s) && retireBlock(state, s) ? `<small class="muted">退役：${retireBlock(state, s)}</small>` : ""}</section>`;
   }
   return `<div class="bio ${b.alive ? "" : "bio-dead"}">
     <div class="bio-head bio-rank-${b.rank}">
       <div class="bio-avatar">${figureSvg(lookOf(s ?? { id: b.id, rank: b.rank }))}</div>
       <div class="bio-title"><div class="bio-name">${rankBadge(b.rank)} ${b.name}${b.alive ? "" : "　<small>（已逝）</small>"}<span class="bio-name-tags">${b.tags.map((t) => `<span class="tag-chip tag-${t.rarity}" ${s ? `data-action="codex-open" data-tag="${t.id}" title="點一下到詞條庫看說明"` : `title="${tagTitle(getTag(t.id) ?? t).replace(/"/g, "&quot;")}"`}>${t.rarity}｜${t.name}</span>`).join("")}</span></div>
-        <div class="bio-sub">第 ${b.generation} 代・基因鎖 ${b.geneLock} 階・出征 ${b.runs} 場</div></div>
+        <div class="bio-sub">第 ${b.generation} 代・基因鎖 ${b.geneLock} 階・出征 ${b.runs} 場</div>${honorLine(s)}</div>
     </div>
     ${statuses ? `<div class="bio-status">${statuses}</div>` : ""}
     <div class="bio-grid">
@@ -1637,8 +1639,81 @@ function stele() {
   return `<h3>紀念碑</h3>
     <h4>英靈碑 <small>全隊戰力 +${Math.round(steleBonusOf(state) * 100)}%</small></h4>
     <div class="option-list">${rows}</div>
+    ${retireeSection()}${coreSection()}
     <h4>陣亡名單 <small>共 ${state.graveyard.length} 人</small></h4>
     <div class="grave-list">${graveRows() || `<div class="empty">還沒有人死。</div>`}</div>`;
+}
+
+/** 檔案頁名字下面：紀念稱號、繼承自誰（沒有就不畫） */
+function honorLine(s) {
+  const parts = [...(s?.honors ?? [])];
+  if (s?.legacyFrom) parts.push(`繼承自 ${esc(s.legacyFrom)}`);
+  return parts.length ? `<div class="bio-sub">${parts.join("・")}</div>` : "";
+}
+
+const tagName = (id) => getTag(id)?.name ?? id;
+
+/** 紀念碑裡的退役名單：還沒傳過詞條的人有「傳承」鈕 */
+function retireeSection() {
+  const list = (state.retirees ?? []).slice().reverse();
+  if (!list.length) return "";
+  const rows = list
+    .map((r) => `<div class="option">${rankBadge(r.rank)}<span class="grow">${esc(r.name)}
+      <small>第 ${r.day} 天退役・出征 ${r.runs} 場・基因鎖 ${r.geneLock} 階${r.heir ? `・【${tagName(r.heir.tagId)}】傳給了 ${esc(r.heir.name)}` : ""}</small></span>
+      ${r.heir || !r.tagIds?.length ? "" : `<button class="pill" data-action="open-legacy" data-id="${r.id}">傳承</button>`}</div>`)
+    .join("");
+  return `<h4>退役名單 <small>${list.length} 人</small></h4><div class="option-list">${rows}</div>`;
+}
+
+/** 核心層首通紀錄 */
+function coreSection() {
+  const list = Object.entries(state.coreClears ?? {}).sort((a, b) => a[1].day - b[1].day);
+  if (!list.length) return "";
+  const rows = list.map(([id, c]) => `<div class="option"><span class="grow">${getDungeon(id)?.name ?? id}征服者<br /><small>第 ${c.day} 天・${c.star}★・${c.names.map(esc).join("、")}</small></span></div>`).join("");
+  return `<h4>核心征服 <small>${list.length}／${DUNGEONS.length}</small></h4><div class="option-list">${rows}</div>`;
+}
+
+function confirmRetire() {
+  const s = getSamsarite(state, modal.id);
+  const leaves = (s.geneLock ?? 0) >= CONFIG.lineage.heirloomMinGene;
+  return `<h3>退役</h3>
+    <p>讓 <b>${esc(s.name)}</b> 退役進紀念碑？<span class="bad">退役後不能回來。</span></p>
+    <p>私房錢 ${s.wallet ?? 0} 分歸公庫，裝備不會退還${leaves ? "（最好的一件留在先人遺物庫）" : ""}。之後可以讓一位新人繼承他的詞條。</p>
+    <div class="modal-actions">
+      <button data-action="open-detail" data-id="${s.id}">算了</button>
+      <button class="danger" data-action="confirm-retire" data-id="${s.id}">退役</button>
+    </div>`;
+}
+
+/** 傳承：選新人 → 選詞條 → 付費 */
+function legacy() {
+  const r = (state.retirees ?? []).find((x) => x.id === modal.id);
+  const heirs = legacyHeirs(state).filter((s) => passableTo(r, s).length);
+  const heir = heirs.find((s) => s.id === modal.heir) ?? null;
+  const tags = heir ? passableTo(r, heir) : [];
+  const tag = tags.includes(modal.tag) ? modal.tag : null;
+  const cost = legacyCost(state);
+  const block = tag ? inheritBlock(state, r.id, heir.id, tag) : null;
+  const heirRows = heirs
+    .map((s) => `<div class="option ${s.id === heir?.id ? "selected" : ""}" data-action="legacy-heir" data-id="${s.id}">${rankBadge(s.rank)}<span class="grow">${esc(s.name)}<br /><small>出征 ${s.runs ?? 0} 場・戰力 ${effectivePower(s)}</small></span></div>`)
+    .join("");
+  const tagRows = tags
+    .map((id) => {
+      const t = getTag(id);
+      const swap = t.kind === "soul" ? heir.tags.find((x) => getTag(x)?.kind === "soul") : null;
+      return `<div class="option ${id === tag ? "selected" : ""}" data-action="legacy-tag" data-tag="${id}"><span class="grow"><b>${t.rarity}｜${t.name}</b><br /><small>${describeTag(t).effects}${swap ? `<br />會換掉【${tagName(swap)}】` : ""}</small></span></div>`;
+    })
+    .join("");
+  return `<h3>傳承 <small>${esc(r.name)}</small></h3>
+    <p>花費 <b>${cost.points}</b> 分＋<b>${cost.crystals}</b> 顆侵蝕結晶（公庫 ${state.points} 分、結晶 ${state.erosionCrystals ?? 0}）。每傳一次變貴。</p>
+    <h4>誰來繼承 <small>出征 ${CONFIG.legacy.heirMaxRuns} 場以內、沒繼承過的新人</small></h4>
+    <div class="option-list">${heirRows || `<div class="empty">現在沒有可以繼承的新人。</div>`}</div>
+    ${heir ? `<h4>繼承哪個詞條</h4><div class="option-list">${tagRows}</div>` : ""}
+    ${modal.note ? `<div class="summary">${modal.note}</div>` : block ? `<div class="summary"><span class="bad">${block}</span></div>` : ""}
+    <div class="modal-actions">
+      <button data-action="open-stele">↩ 紀念碑</button>
+      <button class="primary" data-action="confirm-legacy" ${tag && !block ? "" : "disabled"}>傳承</button>
+    </div>`;
 }
 
 /** 陣亡名單（新的在上面），點一列看他的一生；設定頁和紀念碑共用 */
@@ -2015,6 +2090,7 @@ GUIDE_PAGES.rules = [
   ["基建", () => `基建是全隊永久加成，升一次永遠有效。高階等級要侵蝕結晶（打位面侵蝕才掉）。**自動建設**：每天結算時公庫高於 ${CONFIG.facility.safeWaterPerLevel} × 空間等級才動用超出的部分，優先升最便宜的。**自動挑戰侵蝕**：主線卡關或全通後，改打已通關世界的侵蝕星級；有升級條件沒達成時，先打還沒過關的第 5 章世界。`],
   ["自動功能維護費", () => `**自動派遣、自動建設、自動挑戰侵蝕**開著時，每天各收一次維護費（公庫），空間 Lv.1 免費。依空間等級：${[["派遣", "dispatch"], ["建設", "build"], ["侵蝕", "erosion"]].map(([n, k]) => `${n} ${CONFIG.autoFee[k].map((v, i) => [v, i + 1]).filter(([v]) => v > 0).map(([v, lv]) => `Lv.${lv} ${v}`).join("／")}`).join("；")}（分／天）。自動建設只在公庫高於安全水位（當天會動工）時才收。付不出來不會借債：自動派遣降為每天最多 ${CONFIG.autoFee.brokeMaxTeams} 隊，自動挑戰侵蝕當天停擺。主神強制任務的自動處理不受影響。`],
   ["自動派遣策略", () => `穩健＝通關率 85%、每天 1 隊、留 2 人在家、不派傷員；均衡＝75%／2 隊／留 1 人／可接受輕傷；激進＝60%／不限隊數／不留人／受傷也派。空間 Lv.1 新手期的均衡放寬到通關率 60%。勾了「禁止自動派遣受傷人員」時，任何策略都不派傷員。`],
+  ["退役與傳承", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人（隊長除外）可以在他的檔案頁**退役**進紀念碑。私房錢歸公庫，基因鎖 ${CONFIG.lineage.heirloomMinGene} 階以上會留下一件先人遺物；退役不加英靈碑的戰力，也不扣別人理智。之後到紀念碑按**傳承**，花積分和侵蝕結晶（每次變貴），讓一位出征 ${CONFIG.legacy.heirMaxRuns} 場以內的新人繼承他的一個天生詞條。一位前輩只能傳一次，一位新人也只能繼承一次；靈魂核心只能有一個，繼承會換掉原本的。`],
   ["英靈碑與小隊", () => `基因鎖 ${CONFIG.stele.minGene} 階以上或出征滿 ${CONFIG.stele.minRuns} 場的人，戰死在副本或被主神抹殺會入碑；碑上加成最高的前 ${CONFIG.stele.topN} 名生效。隊長個人戰力 +${Math.round(CONFIG.squad.captainPowerPct * 100)}%，**流派由隊長的性格詞條決定**，不能直接切換。撤換令要花公庫與因果結晶。隊長陣亡時依原流派順延；戰力前兩名太接近且互相討厭會爆發爭奪戰。陣亡名單人數不限，但只有最近 ${CONFIG.graveyard.fullBios} 位保留完整傳記，更早的只留摘要。`],
   ["登入與雲端存檔", () => `用 Google 登入後，存檔會自動同步到雲端（最快每 ${CLOUD.saveIntervalMs / 60000} 分鐘一次），換裝置登入同一個帳號就能繼續玩。訪客模式的存檔只留在這台裝置。第一次登入時，如果雲端與這台裝置都有存檔，遊戲會問你要用哪一份，**不會自己覆蓋**。切到別的分頁或縮小視窗時會馬上補傳；直接關掉頁面時最後一段可能來不及上傳，下次在這台裝置打開會自動補傳（換裝置玩之前，先切走畫面一下再關比較保險）。同一台裝置開兩個分頁時，只有最後開的那個能玩。到設定可以按「立即同步」或登出。`],
   ["排行榜", () => `四個榜單：**空間等級**、**副本通關**（每個通關過的副本 1 分，再加上它打過的最高侵蝕星級，所以通關 3★ 比只通關 1★ 的人高；重打不重複算）、**最強輪迴者**（歷來最高戰力的一位）、**最長壽輪迴者**（存活天數最長的一位）。每項都記錄歷來最高，重開新局不會洗掉。名次變化是跟昨天比。榜上只顯示匿名代號，不會公開你的 Google 名稱和頭像。想隱藏自己，到設定勾「不上排行榜」。`],
@@ -2712,6 +2788,37 @@ const actions = {
   },
   "ask-recycle"(el) {
     modal = { name: "confirmRecycle", id: Number(el.dataset.id) };
+  },
+  "ask-retire"(el) {
+    modal = { name: "confirmRetire", id: Number(el.dataset.id) };
+  },
+  "confirm-retire"(el) {
+    const r = retire(state, Number(el.dataset.id));
+    modal = r.ok ? { name: "stele" } : null;
+    saveGame();
+    showToast(r.ok ? `${r.entry.name} 退役了` : r.reason);
+  },
+  "open-legacy"(el) {
+    modal = { name: "legacy", id: Number(el.dataset.id), heir: null, tag: null };
+  },
+  "legacy-heir"(el) {
+    modal.heir = Number(el.dataset.id);
+    modal.tag = null;
+    modal.note = "";
+  },
+  "legacy-tag"(el) {
+    modal.tag = el.dataset.tag;
+    modal.note = "";
+  },
+  "confirm-legacy"() {
+    const r = inherit(state, modal.id, modal.heir, modal.tag);
+    if (!r.ok) {
+      modal.note = `<span class="bad">${r.reason}</span>`;
+      return;
+    }
+    modal = { name: "stele" };
+    saveGame();
+    showToast(`傳承完成：得到【${r.tag.name}】`);
   },
   "ask-wash"(el) {
     modal = { name: "confirmWash", id: Number(el.dataset.id), trait: el.dataset.trait };
