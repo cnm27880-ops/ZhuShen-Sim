@@ -73,9 +73,28 @@ export function roomCount(dungeon) {
 export function roomsToClear(dungeon) {
   return dungeon.toClear ?? chapterOf(dungeon).toClear; // 強制任務等動態副本自帶 toClear
 }
-/** 這場副本的定義：強制任務是開場快照（run.dungeonDef），一般副本查資料表 */
+/** 這場副本的定義：強制任務是開場快照（run.dungeonDef），一般副本查資料表；新手保護期出發的場次（run.newbie）推薦戰力減半 */
 export function dungeonOfRun(run) {
-  return run.dungeonDef ?? applyErosion(applyMutation(getDungeon(run.dungeonId), run.mutationId), run.erosion ?? 0);
+  return applyNewbie(run.dungeonDef ?? applyErosion(applyMutation(getDungeon(run.dungeonId), run.mutationId), run.erosion ?? 0), run.newbie);
+}
+
+/**
+ * 新手保護還剩幾趟。已出發趟數看流水號 nextRunId（每出發一隊 +1）；
+ * 很舊的存檔沒有流水號，改看各副本的出征次數，兩者取大，所以老存檔不會拿到保護。
+ */
+export function newbieRunsLeft(state) {
+  const attempts = Object.values(state.dungeonStats ?? {}).reduce((n, st) => n + (st.attempts ?? 0), 0);
+  const started = Math.max((state.nextRunId ?? 1) - 1, attempts);
+  return Math.max(0, CONFIG.newbie.runs - started);
+}
+/** 套上新手保護（推薦戰力 × rMult）；回傳新物件，不動資料表。重複套用只算一次 */
+export function applyNewbie(dungeon, on) {
+  if (!on || !dungeon || dungeon.newbie) return dungeon;
+  return { ...dungeon, recommendedPower: Math.round(dungeon.recommendedPower * CONFIG.newbie.rMult), newbie: true };
+}
+/** 「下一趟出發」實際要面對的副本（派遣畫面與自動派遣規劃用） */
+export function nextRunView(state, dungeon) {
+  return applyNewbie(dungeon, newbieRunsLeft(state) > 0);
 }
 /** 套上突變詞綴對副本本身的修正（目前只有血月狂躁的 R 倍率）；回傳新物件，不動資料表 */
 export function applyMutation(dungeon, mutationId) {
@@ -256,6 +275,7 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
   const lockedIn = party.find((s) => (s.podLockDays ?? 0) > 0);
   if (lockedIn) return { ok: false, reason: `${lockedIn.name} 被鎖在私人休眠艙裡（還要 ${lockedIn.podLockDays} 天）` };
 
+  const newbie = newbieRunsLeft(state) > 0; // 要在出征次數與流水號 +1 之前判定
   const enteredInjury = {};
   for (const s of party) {
     consumeRunBuffs(s); // 出征耗材套用成單場 buff（4-D-2）
@@ -279,6 +299,7 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
   const firstTime = mandatory ? false : !hasIntel(state, dungeon);
   const mutationId = slot?.mutationId ?? null;
   const run = { partyPostRunSanity: partySan, id: state.nextRunId++, startTick: state.tick, dungeonId, mutationId, slotId: slot?.id ?? null, greedy: !!opts.greedy, erosion, envId: env?.id ?? null, firstTime, intel, partyIds: [...partyIds], enteredInjury, roomIndex: 0, results: [], deaths: [] };
+  if (newbie) run.newbie = true; // 開場鎖定：保護期內出發的，整場都減半
   if (!mandatory) run.rogueId = rollRogueEncounter(state); // 常規副本 10% 遭遇叛逃野生 Boss 亂入最後一房（4-E-4）
   const eventId = mandatory ? null : rollRunEvent(state, dungeon, run); // 副本特殊事件：開場 3 選 1（獨立亂數流；沒登錄事件的副本、強制任務、洲際碰撞、侵蝕不擲）
   if (eventId) run.eventId = eventId;
@@ -297,7 +318,7 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
   }
   state.runs.push(run);
   inRun({ id: run.id, name: dungeon.name }, () => {
-    const shown = applyErosion(applyMutation(dungeon, mutationId), erosion); // 血月狂躁、位面侵蝕：顯示加成後的 R
+    const shown = applyNewbie(applyErosion(applyMutation(dungeon, mutationId), erosion), newbie); // 血月狂躁、位面侵蝕、新手保護：顯示調整後的 R
     if (erosion > 0) emit(state, "erosion", logText(state, "erosionStart", { star: erosion, dungeon: dungeon.name }));
     emit(
       state,
@@ -498,7 +519,7 @@ function finishRun(state, run) {
   let rogue = null;
   const rogueBoss = run.rogueId && survivors.length > 0 ? rogueBossOf(state, run.rogueId) : null;
   if (rogueBoss) {
-    const win = rand(squadRng(state)) < roomPassRate(state, survivors, rogueDungeon(state), null, 0, 0);
+    const win = rand(squadRng(state)) < roomPassRate(state, survivors, applyNewbie(rogueDungeon(state), run.newbie), null, 0, 0);
     rogue = resolveRogueFight(state, rogueBoss, survivors, win);
     if (!win) success = false;
   }

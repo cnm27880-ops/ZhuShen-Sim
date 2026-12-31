@@ -34,7 +34,7 @@ import {
   serialize,
   deserialize,
 } from "../engine/core.js";
-import { roomPassRate, clearChance, chanceDisplay, deathRisk, chanceAtLeast, partyPower, startRun, hasIntel, rewardTierMult, intelBonus, isUnlocked, bossGateInfo, roomCount, roomsToClear, dungeonOfRun, runRoomTotal } from "../engine/dungeon.js";
+import { roomPassRate, clearChance, chanceDisplay, deathRisk, chanceAtLeast, partyPower, startRun, hasIntel, rewardTierMult, intelBonus, isUnlocked, bossGateInfo, roomCount, roomsToClear, dungeonOfRun, runRoomTotal, newbieRunsLeft, nextRunView } from "../engine/dungeon.js";
 import { traitRewardMult } from "../engine/planeTraits.js";
 import { planeLine, planeBox, planeFitChip } from "./planeview.js";
 import { boardTargets, boardOf } from "../engine/board.js";
@@ -805,7 +805,8 @@ function requestedDungeonIds() {
 function dispatch() {
   const mand = pendingMandatory(state);
   // 一律依推薦戰力 R 由低到高排列（4-E-7）：任務榜用「套上突變詞綴後的實際 R」（t.dungeon 已套）
-  const targets = boardTargets(state).slice().sort((a, b) => a.dungeon.recommendedPower - b.dungeon.recommendedPower || a.slot.id - b.slot.id); // 任務榜三個槽：{ slot, dungeon（已套 R 倍率）, mutation }
+  const newbieLeft = newbieRunsLeft(state);
+  const targets = boardTargets(state).map((t) => ({ ...t, dungeon: nextRunView(state, t.dungeon) })).sort((a, b) => a.dungeon.recommendedPower - b.dungeon.recommendedPower || a.slot.id - b.slot.id); // 任務榜三個槽：{ slot, dungeon（已套 R 倍率）, mutation }
   const bosses = DUNGEONS.filter((d) => d.boss && d.chapter <= state.spaceLevel + 1).sort((a, b) => a.recommendedPower - b.recommendedPower);
   const extraIds = requestedDungeonIds().filter((id) => !targets.some((t) => t.slot.dungeonId === id)).sort((a, b) => getDungeon(a).recommendedPower - getDungeon(b).recommendedPower);
 
@@ -826,7 +827,7 @@ function dispatch() {
   // 位面侵蝕（4-F-3）：已首通的世界可選 1★～10★，有效 R ×1.45^k、積分 ×1.32^k、成功通關掉 k 顆侵蝕結晶
   const canErode = !isMand && erosionUnlocked(state) && hasIntel(state, baseDungeon);
   if (!canErode || erosionBlock(state, baseDungeon, dispatchPick.erosion)) dispatchPick.erosion = 0;
-  const dungeon = applyErosion(baseDungeon, dispatchPick.erosion);
+  const dungeon = nextRunView(state, applyErosion(baseDungeon, dispatchPick.erosion));
   const canGreedy = !isMand && intelFull(state, dungeon.id);
   if (!canGreedy) dispatchPick.greedy = false;
 
@@ -847,7 +848,8 @@ function dispatch() {
       ? `<br /><small class="bad">未開放（本章常規關通關 ${gate.have}/${gate.need}）</small>`
       : "";
   };
-  const statLine = (d, mut) => {
+  const statLine = (raw, mut) => {
+    const d = nextRunView(state, raw);
     const st = state.dungeonStats[d.id] ?? { attempts: 0, clears: 0 };
     const rewardPct = mut?.rewardPct ?? 0;
     return `推薦戰力 ${d.recommendedPower}<br />獎勵 ${Math.round(d.reward * (1 + rewardPct) * traitRewardMult(d))} 分${hasIntel(state, d) ? "" : ` <span class="first-chip">🎁 首通</span>`}`;
@@ -857,7 +859,7 @@ function dispatch() {
   const mandatoryOption = mand
     ? `<h4 class="chapter-head">主神強制任務（第 ${mand.deadlineDay} 天前，不能化解）</h4><div class="option ${isMand ? "selected" : ""}" data-action="pick-dungeon" data-id="${MANDATORY_ID}">
       <span class="grow"><b>${dungeonById(MANDATORY_ID).name}</b></span>
-      <small>推薦戰力 ${dungeonById(MANDATORY_ID).recommendedPower}<br />獎勵 ${dungeonById(MANDATORY_ID).reward} 分</small>
+      <small>推薦戰力 ${nextRunView(state, dungeonById(MANDATORY_ID)).recommendedPower}<br />獎勵 ${dungeonById(MANDATORY_ID).reward} 分</small>
     </div>`
     : "";
 
@@ -865,7 +867,7 @@ function dispatch() {
   const rivalOption = rv
     ? `<h4 class="chapter-head">洲際碰撞（第 ${rv.pending.deadlineDay} 天前）</h4><div class="option ${isRivalPick ? "selected" : ""}" data-action="pick-dungeon" data-id="${RIVAL_ID}">
       <span class="grow"><b>${rv.dungeon.name}</b>${rv.defectors.length ? ` <small class="bad">對面有 ${rv.defectors.length} 名叛逃者</small>` : ""}</span>
-      <small>推薦戰力 ${rv.dungeon.recommendedPower}<br />獎勵 ${rv.dungeon.reward} 分</small>
+      <small>推薦戰力 ${nextRunView(state, rv.dungeon).recommendedPower}<br />獎勵 ${rv.dungeon.reward} 分</small>
     </div>`
     : "";
   const daysToRotate = Math.max(0, boardOf(state).nextRotateDay - currentDay(state));
@@ -951,8 +953,12 @@ function dispatch() {
     ? `<div class="summary">🌌 <b>主線最終戰</b>：尾王【${getDungeon(finale.dungeonId).name}】用位面侵蝕 <b>${finale.star}★</b> 以上通關，就是主線結局${currentDay(state) < finale.openDay ? `<br /><small>第 ${finale.openDay} 天開放，現在第 ${currentDay(state)} 天</small>` : ""}</div>`
     : "";
 
+  const newbieHint = newbieLeft > 0
+    ? `<div class="summary newbie-hint">🔰 <b>新手保護</b>：接下來 <b>${newbieLeft}</b> 趟，推薦戰力減半</div>`
+    : "";
+
   return `<h3>派遣</h3>
-    ${gateHint}${finaleHint}
+    ${newbieHint}${gateHint}${finaleHint}
     <div class="dp-cols"><div class="dp-left"><div class="option-list">${mandatoryOption}${rivalOption}
       <h4 class="chapter-head">任務榜（${daysToRotate} 天後輪換）</h4>${boardOptions}
       <h4 class="chapter-head">尾王挑戰區</h4>${bossOptions}
@@ -1802,7 +1808,7 @@ function rivalAlert() {
   const left = rv.pending.deadlineDay - currentDay(state);
   return `<h3>⚔️ 洲際碰撞預警：${rv.squad.icon} ${rv.squad.name}</h3>
     <div class="summary"><b>${rv.squad.intro}</b><br />${rv.squad.desc}<br />
-      推薦戰力 <b>${rv.dungeon.recommendedPower}</b>（×${rv.dungeon.rival.rMult.toFixed(2)}${rv.squad.lockedR ? "・硬鎖" : ""}）・基礎獎勵 ${rv.dungeon.reward} 分 ×${rv.squad.rewardMult}<br />
+      推薦戰力 <b>${nextRunView(state, rv.dungeon).recommendedPower}</b>（×${rv.dungeon.rival.rMult.toFixed(2)}${rv.squad.lockedR ? "・硬鎖" : ""}）・基礎獎勵 ${rv.dungeon.reward} 分 ×${rv.squad.rewardMult}<br />
       期限：第 ${rv.pending.deadlineDay} 天前（剩 ${left} 天），逾時主神會自動徵召戰力最高的 ${CONFIG.rival.draftSize} 人迎戰。<br />
       <span class="bad">落敗：公庫 -${Math.round(CONFIG.rival.lossPointsPct * 100)}%（公庫為負不扣）、參戰者重傷＋理智 -${CONFIG.rival.lossSanity}，對隊長怨氣深的人可能跟敵隊私奔。</span>
       ${rv.defectors.length ? `<br /><span class="bad">💔 敵隊裡有 ${rv.defectors.length} 名我方叛逃者：${rv.defectors.map((d) => d.name).join("、")}</span>` : ""}</div>

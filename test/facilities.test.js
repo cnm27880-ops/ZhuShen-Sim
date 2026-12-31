@@ -213,6 +213,7 @@ test("侵蝕倍率：R × 1.45^k、積分 × 1.32^k；未解鎖／未首通／�
 test("侵蝕出征：有效 R 被放大；成功通關固定掉 k 顆侵蝕結晶並記錄最高星級；失敗不掉", () => {
   for (let seed = 1; seed <= 20; seed++) {
     const state = setup(4, { level: 4, seed });
+    state.nextRunId = 100; // 過了新手保護期（這個測試驗證原本的 R）
     state.samsarites.forEach((s) => (s.stats.power = 100000));
     const w = getDungeon("ghost_village");
     state.dungeonStats[w.id] = { attempts: 1, clears: 1, intel: 0.09 };

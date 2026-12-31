@@ -65,6 +65,7 @@ test("計時：Day 15 保護期後開始，第一次在 Day 27；人口超標改
 
 test("派隊後任務不再逾時；沒有任務時不能出發", () => {
   const state = setup(4);
+  state.nextRunId = 100; // 過了新手保護期（這個測試驗證原本的 R）
   assert.equal(startRun(state, MANDATORY_ID, ids(state)).ok, false);
   toDay(state, 27);
   const r = startRun(state, MANDATORY_ID, ids(state));

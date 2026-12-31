@@ -128,6 +128,7 @@ test("突變：血月狂躁 R ×1.15 + 積分 +20%；分贓誘惑 +25%；斷電 
   const rewards = {};
   for (const mut of ["calm_wind", "blood_moon", "greed_loot", "blackout"]) {
     const state = setup(4, 12);
+    state.nextRunId = 100; // 過了新手保護期（這個測試驗證原本的 R）
     setBoard(state, ["ghost_village", mut]);
     const party = state.samsarites;
     const r = startRun(state, "ghost_village", ids(state), { slotId: 500 });

@@ -796,6 +796,9 @@ export const CONFIG = {
   },
   // 尾王守門（防止零養成硬撞矇過）：各章第 4 關尾王需要「該章前 3 關合計成功結算滿 requiredClears 次」
   bossGate: { requiredClears: 8 },
+  // 新手保護期（露葵 2026-12-31）：整個存檔的前 runs 趟出征（一隊出發一次算一趟，含強制任務與洲際碰撞），
+  // 任何副本的推薦戰力 × rMult；第 runs+1 趟起恢復。獎勵、章節解鎖、守門都不變。runs 設 0 = 關閉。
+  newbie: { runs: 10, rMult: 0.5 },
   // 招募卡池（取代舊 150／400 雙池；Phase 4-B）。每 resetDays 天重置「本週抽數」（漲價計數），保底計數跨週保留
   // odds 順序 = C／B／A／S；pity = { every: 幾抽必出, minRank: 保底階級 } 或 null
   // 神級池：基礎 4500 分 + 每抽固定消耗 1 顆因果結晶（結晶不隨週內抽數遞增，只漲積分）
