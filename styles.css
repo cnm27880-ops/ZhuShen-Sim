@@ -217,6 +217,17 @@ footer { background: rgba(255, 255, 255, 0.9); border-top: 1px solid var(--line)
 .option input { accent-color: var(--accent); width: 16px; height: 16px; }
 .summary { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #f4f6fa; line-height: 1.8; }
 .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+/* 位面特性（派遣畫面） */
+.plane-line { display: block; margin-top: 2px; }
+.option .plane-line b { color: #000; }
+.plane-box { margin-top: 12px; padding: 10px 12px; border: 1.5px solid #000; border-radius: 12px; font-size: 13px; line-height: 1.8; }
+.plane-title { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.plane-title small { color: var(--muted); }
+.plane-tag { display: inline-block; margin-right: 8px; font-weight: 700; }
+.plane-now { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.option .plane-fit { display: inline-block; margin-left: 4px; padding: 0 8px; border: 1px solid var(--line); border-radius: 50px; font-size: 11px; line-height: 1.7; color: var(--muted); white-space: nowrap; }
+.option .plane-fit.good { border-color: var(--good); color: var(--good); font-weight: 600; }
+.option .plane-fit.bad { border-color: var(--bad); color: var(--bad); font-weight: 600; }
 table.stats { border-collapse: collapse; width: 100%; }
 table.stats td { padding: 6px 8px; border-bottom: 1px solid #eef0f4; }
 table.stats td:first-child { color: var(--muted); width: 34%; }

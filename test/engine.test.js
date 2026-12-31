@@ -21,7 +21,8 @@ import {
 import { roomPassRate, clearChance, chanceAtLeast, startRun, partyPower, rewardTierMult } from "../src/engine/dungeon.js";
 import { planAutoDispatch, autoCandidates, step } from "../src/engine/dispatch.js";
 
-const easy = getDungeon("ghost_village");
+// 基本公式的測試用：拿掉位面特性（特性另外在 planeTraits.test.js 測）
+const easy = { ...getDungeon("ghost_village"), planeTrait: undefined };
 
 function make(state, rank, injury = 0) {
   const s = createSamsarite(state, rank);
@@ -89,7 +90,10 @@ test("標籤：戰力加成、類型相性、環境相性、加成上限", () =>
   assert.ok(roomPassRate(state, strong, easy) > roomPassRate(state, base, easy));
   const fool = [{ stats: { power: 100 }, tags: ["haunted_sleeper"] }]; // 靈異類 +15%，但被標籤加成上限（±10%）夾住（凶宅試睡員；恐怖片作死專家在哈基米翻譯後改成靈異 -5%）
   const foolDiff = roomPassRate(state, fool, easy) - roomPassRate(state, base, easy);
-  assert.ok(Math.abs(foolDiff - Math.min(0.15, CONFIG.tags.tagBonusCap)) < 1e-9);
+  assert.ok(Math.abs(foolDiff) < 1e-9); // easy 是科幻類，吃不到
+  const haunted = { ...easy, genre: "靈異" };
+  const hauntedDiff = roomPassRate(state, fool, haunted) - roomPassRate(state, base, haunted);
+  assert.ok(Math.abs(hauntedDiff - Math.min(0.15, CONFIG.tags.tagBonusCap)) < 1e-9);
   const silence = ENV_TAGS.find((e) => e.id === "absolute_silence");
   const bgm = [{ stats: { power: 100 }, tags: ["bgm_carrier"] }];
   assert.ok(roomPassRate(state, bgm, easy, silence) < roomPassRate(state, bgm, easy, null));
@@ -248,7 +252,7 @@ test("自動派遣：不派鎖定的人、不派受傷的人（開關開著時�
   state.autoStrategy = "off"; // 這個測試驗證舊的派遣邏輯，不套用策略規則
   state.samsarites = [];
   const strong = [make(state, "S"), make(state, "S"), make(state, "S"), make(state, "S")];
-  for (const s of strong) Object.assign(s, { tags: [] }, { stats: { ...s.stats, power: 42 } });
+  for (const s of strong) Object.assign(s, { tags: [] }, { stats: { ...s.stats, power: 42, luck: 15 } }); // 運氣固定在中間值，不吃也不扣「機關密布」
   const plan = planAutoDispatch(state);
   assert.equal(plan.dungeon.id, "ghost_village");
   strong.forEach((s) => (s.stats.power = 84)); // 變強之後改打獎勵更高的副本（但還沒解鎖的第 2 章不會去）

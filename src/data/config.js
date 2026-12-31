@@ -661,6 +661,16 @@ export const CONFIG = {
   },
 
   // ── 關係系統（Phase 2-B；計畫第 6 節，標「計畫未定」的是暫定值）──
+  // 位面特性（每個世界固定一種，只用現有數值、有好有壞）。以下數字全是暫定值，需試玩驗證。
+  // 陣列 = 第 1～5 章的門檻（副屬性越後期越高，所以門檻跟著章節放大）。
+  planeTraits: {
+    yin: { sanityAt: 70, powerPct: 0.1, failSanity: 1 }, // 陰氣重：理智 >= sanityAt 的人戰力 +10%；房間失敗多掉 1 理智
+    trap: { passBonus: 0.05, passPenalty: 0.03, high: [20, 38, 50, 70, 105], low: [9, 25, 35, 50, 80] }, // 機關密布：平均運氣
+    chase: { passBonus: 0.05, high: [22, 38, 55, 75, 90], slowestChance: 0.3 }, // 追逐戰：平均速度；房間失敗時 30% 打中最慢的人
+    heart: { passBonus: 0.08, affinityAt: 40, enemyClashMult: 1.5 }, // 人心試煉：平均好感；仇人內鬥機率 ×1.5
+    grind: { passBonus: 0.05, high: [150, 210, 280, 390, 600], extraRestDays: 1 }, // 消耗戰：平均生命；這場新受傷的多休 1 天
+    peril: { rewardPct: 0.2, injuredDeathBonus: 0.05 }, // 凶險（各章尾王）：獎勵 +20%；帶傷再被打中死亡率 +5%
+  },
   relations: {
     // 關係等級門檻（好感／仇恨 0~100）
     likeAt: 50, // 喜歡（好感 50~79）

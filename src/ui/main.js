@@ -35,6 +35,8 @@ import {
   deserialize,
 } from "../engine/core.js";
 import { roomPassRate, clearChance, chanceDisplay, deathRisk, chanceAtLeast, partyPower, startRun, hasIntel, rewardTierMult, intelBonus, isUnlocked, bossGateInfo, roomCount, roomsToClear, dungeonOfRun, runRoomTotal } from "../engine/dungeon.js";
+import { traitRewardMult } from "../engine/planeTraits.js";
+import { planeLine, planeBox, planeFitChip } from "./planeview.js";
 import { boardTargets, boardOf } from "../engine/board.js";
 import { marketInfo, manualRefresh, lockSlot, buyMarketSlot, checkMarketBuy, intelFull } from "../engine/market.js";
 import { relicInfo } from "../engine/relics.js";
@@ -834,7 +836,7 @@ function dispatch() {
   const statLine = (d, mut) => {
     const st = state.dungeonStats[d.id] ?? { attempts: 0, clears: 0 };
     const rewardPct = mut?.rewardPct ?? 0;
-    return `推薦戰力 ${d.recommendedPower}<br />獎勵 ${Math.round(d.reward * (1 + rewardPct))} 分${hasIntel(state, d) ? "" : ` <span class="first-chip">🎁 首通</span>`}`;
+    return `推薦戰力 ${d.recommendedPower}<br />獎勵 ${Math.round(d.reward * (1 + rewardPct) * traitRewardMult(d))} 分${hasIntel(state, d) ? "" : ` <span class="first-chip">🎁 首通</span>`}`;
   };
   const mutChip = (mut) => (mut ? `<span class="mut-chip ${mut.id}" title="${mut.desc}">${mut.icon} ${mut.name}</span>` : "");
 
@@ -858,7 +860,7 @@ function dispatch() {
       const sel = dispatchPick.slotId === slot.id;
       return `<div class="option ${sel ? "selected" : ""}" style="${slot.running ? "opacity:.5" : ""}" data-action="pick-slot" data-id="${slot.id}">
         <span class="option-icon">${d.icon}</span>
-        <span class="grow"><b>${d.name}</b> <small>第 ${d.chapter} 章</small> ${mutChip(mut)}${slot.running ? ` <small class="warn">出發中</small>` : ""}</span>
+        <span class="grow"><b>${d.name}</b> <small>第 ${d.chapter} 章</small> ${mutChip(mut)}${slot.running ? ` <small class="warn">出發中</small>` : ""}${planeLine(d)}</span>
         <small>${statLine(d, mut)}</small>
       </div>`;
     })
@@ -868,7 +870,7 @@ function dispatch() {
     const open = isUnlocked(state, d);
     return `<div class="option ${!dispatchPick.slotId && d.id === dungeon.id ? "selected" : ""}" style="${open ? "" : "opacity:.45"}" data-action="pick-dungeon" data-id="${d.id}">
       <span class="option-icon">${d.icon}</span>
-      <span class="grow"><b>${d.name}</b> <small>第 ${d.chapter} 章${tag}</small>${d.chapter > state.spaceLevel ? ` <small>未解鎖</small>` : ""}${gateNote(d)}</span>
+      <span class="grow"><b>${d.name}</b> <small>第 ${d.chapter} 章${tag}</small>${d.chapter > state.spaceLevel ? ` <small>未解鎖</small>` : ""}${gateNote(d)}${planeLine(d)}</span>
       <small>${statLine(d, null)}</small>
     </div>`;
   };
@@ -879,7 +881,7 @@ function dispatch() {
     ? home
         .map(
           (s) => `<div class="option ${dispatchPick.party.has(s.id) ? "selected" : ""}" data-action="toggle-member" data-id="${s.id}">
-            ${rankBadge(s.rank)}<span class="grow">${s.name} ${s.locked ? "🔒" : ""}</span>
+            ${rankBadge(s.rank)}<span class="grow">${s.name} ${s.locked ? "🔒" : ""} ${planeFitChip(state, s, party, dungeon)}</span>
             <small>戰力 ${effectivePower(s)}・${injuryLabel(s)}${s.vacationDays > 0 ? "・休假中" : ""}${s.podLockDays > 0 ? "・休眠艙" : ""}</small>
           </div>`
         )
@@ -893,8 +895,8 @@ function dispatch() {
     const { pct: chance, failPct, capped } = chanceDisplay(rawChance);
     const deathPct = Math.round(deathRisk(state, party, dungeon) * 100);
     const cls = chance >= 75 ? "good" : chance >= 50 ? "warn" : "bad";
-    shortSummary = `已選 ${party.length}/${CONFIG.partyMax}・戰力 <b>${partyPower(party)}</b>/${dungeon.recommendedPower}・通關 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
-    summary = `小隊戰力 <b>${partyPower(party)}</b> / 推薦 ${dungeon.recommendedPower}・預估通關率 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死風險 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
+    shortSummary = `已選 ${party.length}/${CONFIG.partyMax}・戰力 <b>${partyPower(party, dungeon)}</b>/${dungeon.recommendedPower}・通關 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
+    summary = `小隊戰力 <b>${partyPower(party, dungeon)}</b> / 推薦 ${dungeon.recommendedPower}・預估通關率 <b class="${cls}">${chance}%${capped ? "＋" : ""}</b>・戰死風險 <b class="${deathPct >= 20 ? "bad" : deathPct >= 8 ? "warn" : "good"}">${deathPct}%</b>`;
     const enemyPairs = [];
     for (let i = 0; i < party.length; i++) {
       for (let j = i + 1; j < party.length; j++) if (areEnemies(state, party[i], party[j])) enemyPairs.push(`${party[i].name} × ${party[j].name}`);
@@ -943,6 +945,7 @@ function dispatch() {
       ${extraOptions ? `<h4 class="chapter-head">指定任務</h4>${extraOptions}` : ""}
     </div>
     ${firstClearBox}
+    ${planeBox(state, party, dungeon)}
     <h3>選擇隊員（${party.length}/${CONFIG.partyMax}）</h3>
     <div class="option-list">${memberOptions}</div>
     <div class="summary">${summary}${erosionBox || greedyBox ? `<div class="summary-opts">${erosionBox}${greedyBox}</div>` : ""}</div>

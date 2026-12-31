@@ -17,6 +17,7 @@
 //   舊 id（chN_1～chN_4）的存檔遷移見 data/worlds.js 的 LEGACY_WORLD_IDS 與 engine/core.js deserialize。
 // 全部是原創世界觀。
 
+import { WORLD_TRAITS, WORLD_GENRES } from "./planeTraits.js";
 import { CONFIG } from "./config.js";
 import { WORLD_LIST, WORLD_NAME_INTRO } from "./worlds.js";
 import { buildWorldRewards, ARCHIVED_REWARD_LIST } from "./worldRewards.js";
@@ -166,7 +167,7 @@ export const DUNGEONS = WORLD_LIST.map((w) => {
   const named = t ? { ...base, name: t.name, intro: t.intro } : base;
   const extra = WORLD_ROOMS[w.id] ?? (HAJIMI_ROOMS[w.id] ? { rooms: HAJIMI_ROOMS[w.id] } : {}); // 哈基米的房間文字（worldRooms.js）；沒有稿的世界維持佔位 // 前 3 個世界的房間文字對齊新世界觀（4-E-8 收尾）
   const specialRewards = named.specialRewards?.length ? named.specialRewards : buildWorldRewards(named); // 原本沒有首通獎勵的世界補上（Phase 3-1，見 worldRewards.js）
-  return { ...named, ...extra, specialRewards, recommendedPower: Math.round(base.recommendedPower * E8_R_MULT[w.chapter - 1] * F_R_MULT[w.chapter - 1] * (base.boss ? A1_BOSS_MULT : A1_REG_MULT)[w.chapter - 1]) }; // 200 件商店總表（4-E-8）與基建（4-F-3）上線後的 R 校正
+  return { ...named, ...extra, genre: WORLD_GENRES[w.id] ?? named.genre, planeTrait: WORLD_TRAITS[w.id], specialRewards, recommendedPower: Math.round(base.recommendedPower * E8_R_MULT[w.chapter - 1] * F_R_MULT[w.chapter - 1] * (base.boss ? A1_BOSS_MULT : A1_REG_MULT)[w.chapter - 1]) }; // 200 件商店總表（4-E-8）與基建（4-F-3）上線後的 R 校正
 });
 function buildWorld(w) {
   if (REAL.has(w.id)) return REAL.get(w.id);

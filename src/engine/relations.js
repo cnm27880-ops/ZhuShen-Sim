@@ -502,7 +502,7 @@ export function afterDeath(state, dead, killer = null, teammates = null) {
  * 沒有仇人、沒有背刺標籤時完全不消耗亂數。
  */
 /** mult：突變詞綴（分贓誘惑）的內鬥／背刺機率倍率，預設 1（4-D-4） */
-export function pickClash(state, party, roomIndex, mult = 1) {
+export function pickClash(state, party, roomIndex, mult = 1, enemyMult = 1) {
   for (let i = 0; i < party.length; i++) {
     for (let j = 0; j < party.length; j++) {
       if (i !== j && roomIndex === 0 && getRel(state, party[i], party[j]).revenge) {
@@ -515,7 +515,7 @@ export function pickClash(state, party, roomIndex, mult = 1) {
       const level = pairLevel(state, party[i], party[j]);
       const base = R().infightChance[level];
       const lower = (party[i].stats.sanity ?? 100) <= (party[j].stats.sanity ?? 100) ? party[i] : party[j];
-      const chance = base ? Math.min(1, base * sanityClashMult(lower) * mult) : 0; // 理智低 → 內鬥更容易發生（4-C-2）
+      const chance = base ? Math.min(1, base * sanityClashMult(lower) * mult * enemyMult) : 0; // 理智低 → 內鬥更容易發生（4-C-2）
       if (chance && rand(state) < chance) {
         const iHates = getRel(state, party[i], party[j]).hate >= getRel(state, party[j], party[i]).hate;
         return { attacker: iHates ? party[i] : party[j], victim: iHates ? party[j] : party[i], kind: "enemy" };
