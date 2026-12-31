@@ -8,6 +8,7 @@ import { scoreOf, dailyEnding } from "../src/engine/ending.js";
 
 const afterProtect = (state) => {
   state.tick = CONFIG.ticksPerDay * (CONFIG.ending.protectDays + 5);
+  state.ending.bailoutsUsed = CONFIG.ending.bailouts; // 紓困用完，才測得到結局本身
 };
 
 /** 名冊清空、積分壓到連最便宜的卡池都付不起 */
@@ -93,6 +94,50 @@ test("破產結局：頂到破產線連續 3 天才結束；中途回到線上�
   for (let i = 0; i < CONFIG.ending.debtGraceDays; i++) endOfDay(state);
   assert.equal(state.gameOver, true);
   assert.equal(state.ending.result.type, "debt");
+});
+
+test("主神紓困：保護期後第一次死光不結束，補新人；次數用完才結束", () => {
+  const state = createNewGame(71);
+  afterProtect(state);
+  state.ending.bailoutsUsed = 0;
+  for (let i = 0; i < CONFIG.ending.bailouts; i++) {
+    broke(state);
+    const rng = state.rngState;
+    assert.equal(checkGameOver(state), false);
+    assert.equal(state.samsarites.length, CONFIG.ending.relief.count);
+    assert.equal(state.points, 0, "欠債歸零");
+    assert.equal(state.rngState, rng, "紓困用獨立亂數流");
+  }
+  assert.ok(state.log.some((e) => e.type === "relief" && e.text.includes("主神")));
+  broke(state);
+  assert.equal(checkGameOver(state), true);
+  assert.equal(state.ending.result.type, "roster");
+});
+
+test("主神紓困：第一次破產改成欠債歸零＋補新人；次數用完才結束", () => {
+  const state = createNewGame(72);
+  afterProtect(state);
+  state.ending.bailoutsUsed = 0;
+  const before = state.samsarites.length;
+  for (let i = 0; i < CONFIG.ending.bailouts; i++) {
+    state.points = debtLimitOf(state);
+    for (let d = 0; d < CONFIG.ending.debtGraceDays; d++) dailyEnding(state);
+    assert.equal(state.gameOver, false);
+    assert.equal(state.points, 0);
+    assert.equal(state.ending.debtDays, 0);
+  }
+  assert.equal(state.samsarites.length, before + CONFIG.ending.relief.count * CONFIG.ending.bailouts);
+  state.points = debtLimitOf(state);
+  for (let d = 0; d < CONFIG.ending.debtGraceDays; d++) dailyEnding(state);
+  assert.equal(state.gameOver, true);
+  assert.equal(state.ending.result.type, "debt");
+});
+
+test("舊存檔沒有紓困欄位：補 0，還能紓困", () => {
+  const state = createNewGame(73);
+  const old = JSON.parse(serialize(state));
+  delete old.ending.bailoutsUsed;
+  assert.equal(deserialize(JSON.stringify(old)).ending?.bailoutsUsed ?? 0, 0);
 });
 
 test("保護期內不判破產結局", () => {
