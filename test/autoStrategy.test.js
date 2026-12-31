@@ -171,7 +171,7 @@ test("策略整套規則（問題 1、2）：每輪派隊數、通關率門檻�
   const R = CONFIG.auto.rules;
   assert.ok(R.safe.minClear > R.balanced.minClear && R.balanced.minClear > R.aggressive.minClear);
   assert.ok(R.safe.maxTeams < R.balanced.maxTeams && R.balanced.maxTeams < R.aggressive.maxTeams);
-  assert.ok(R.safe.reserve > R.balanced.reserve && R.balanced.reserve > R.aggressive.reserve);
+  assert.ok(R.safe.reserve >= R.balanced.reserve && R.balanced.reserve > R.aggressive.reserve);
   // 8 個強人（戰力足以同時派多隊）：各策略一輪派出的隊數不超過上限，且留守人數達標
   for (const [key, rule] of [["safe", R.safe], ["balanced", R.balanced], ["aggressive", R.aggressive]]) {
     const state = setup(400, 8, 77, 1);

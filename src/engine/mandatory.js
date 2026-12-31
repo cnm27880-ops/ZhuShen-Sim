@@ -74,7 +74,7 @@ export function mandatoryR(state) {
   // 取「全員前 4 強」與「此刻可派的前 4 強」兩者較低者，主力都在副本裡時不會用他們的戰力把 R 墊高
   const top = Math.min(topPowerSum(state), topPowerSum(state, M().topN, true));
   // 天數底線：整體 R（含基準與前 4 強）再乘 floorRMultOf(今天)
-  return Math.round(Math.max(base, top * M().powerMult) * floorRMultOf(currentDay(state)));
+  return Math.round(Math.max(base, top * M().powerMult) * floorRMultOf(currentDay(state)) * CONFIG.dungeon.recommendedPowerMult); // 全域推薦戰力倍率，強制任務也吃
 }
 
 /** 動態副本快照（依當下名冊與空間等級）；格式和 dungeons.js 的副本一樣，多了 mandatory／toClear／passCap／failInjuryExtra */
