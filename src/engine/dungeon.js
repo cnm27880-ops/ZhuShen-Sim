@@ -304,7 +304,7 @@ export function startRun(state, dungeonId, partyIds, opts = {}) {
       logText(state, "runStart", {
         names: party.map((s) => s.name).join("、"),
         dungeon: dungeon.name,
-        power: partyPower(party, shown),
+        power: Math.round(partyPower(party, shown)),
         rec: shown.recommendedPower,
       })
     );

@@ -50,7 +50,7 @@ export function peopleHtml(state) {
   if (!state.samsarites.length) return `<p class="rp-empty">你手下一個輪迴者都沒有了。去抽卡吧。</p><button type="button" class="pr-gacha" data-action="open-gacha">抽卡</button>`;
   const groups = peopleGroups(state.samsarites)
     .filter((g) => g.list.length)
-    .map((g) => `<h3 class="pg pg-${g.id}">${g.label} ${g.list.length}</h3><ul>${g.list.map((s) => row(state, s)).join("")}</ul>`)
+    .map((g) => `<section class="pg-group" style="--n:${g.list.length}"><h3 class="pg pg-${g.id}">${g.label} ${g.list.length}</h3><ul>${g.list.map((s) => row(state, s)).join("")}</ul></section>`)
     .join("");
   return `<p class="pr-hint">長按一列看卡片</p>${groups}`;
 }

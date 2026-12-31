@@ -192,6 +192,8 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
     onCardClose?.();
   };
   const press = createLongPress($("people-list"), (id) => {
+    // 電腦版的日誌頁側欄也有小人清單：按住就跳到小人頁開卡
+    if (document.body.dataset.tab !== "people") setTab("people");
     onCardOpen?.();
     document.body.classList.add("people-card");
     deck.show(id);
@@ -218,9 +220,20 @@ export function initMobile({ onTab, onCardOpen, onCardClose } = {}) {
     if (e.key === "Escape" && !document.body.classList.contains("modal-open")) setBell(false);
   });
 
-  // 功能分類：一次只打開一類
+  // 功能分類：手機一次只打開一類；電腦版位置夠，四類全部攤開
+  const wide = globalThis.matchMedia?.("(min-width: 761px)");
+  const spreadGroups = () => {
+    for (const h of groups.querySelectorAll(".mg-head")) {
+      h.setAttribute("aria-expanded", String(Boolean(wide?.matches)));
+      h.tabIndex = wide?.matches ? -1 : 0;
+      h.nextElementSibling.hidden = !wide?.matches;
+    }
+  };
+  spreadGroups();
+  wide?.addEventListener("change", spreadGroups);
   for (const head of groups.querySelectorAll(".mg-head")) {
     head.addEventListener("click", () => {
+      if (wide?.matches) return;
       const open = head.getAttribute("aria-expanded") !== "true";
       for (const h of groups.querySelectorAll(".mg-head")) {
         const on = h === head && open;
