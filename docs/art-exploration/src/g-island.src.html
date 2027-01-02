@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>浮空島原型：場景即介面</title>
+<meta name="claude:search" content="主神空間打工日記的互動原型：浮空島美術的主神空間變體。場景本身就是介面：點祭壇招募、點鍛造台強化、點傳送門看派遣；把小白人拖到天上的副本島就出發，回來時從天上掉下來；日誌變成小人頭上的泡泡與副本島的閃光，完整日誌收在側邊抽屜。小人是有配件的白色圓頭小人。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#2a2320;--ink2:#6a5d54;--gold:#d9a21b;--paper:rgba(255,250,242,.9);--line:rgba(42,35,32,.18);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(#f3e7d6,#f6d2a9 60%,#f4e6d4);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.serif{font-family:"Noto Serif TC",serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;touch-action:none}
+.fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px}
+.fallback.on{display:grid}
+
+/* 頂部：只留最小的 HUD */
+.hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none;z-index:10}
+.hud>*{pointer-events:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+.chip b{font-family:"Noto Serif TC";font-size:16px;font-variant-numeric:tabular-nums;margin-left:4px}
+.chip.brand{font-family:"Noto Serif TC";font-weight:900;font-size:15px;letter-spacing:.1em}
+.rt{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ib{background:var(--paper);border:1px solid var(--line);border-radius:999px;min-height:40px;min-width:40px;padding:0 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:relative}
+.ib.on{background:var(--ink);color:#fff8ee}
+.badge{position:absolute;top:-4px;right:-4px;background:#b3261e;color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+.badge:empty{display:none}
+.speed{display:flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.speed button{background:none;border:0;min-height:40px;padding:0 10px;color:var(--ink2)}
+.speed button.on{background:var(--ink);color:#fff8ee}
+@media(max-width:560px){.chip.hide-s{display:none}.speed button{padding:0 8px}}
+
+/* 主神旁白（上方淡入淡出，不佔版面） */
+.god{position:fixed;left:50%;top:62px;transform:translate(-50%,-6px);opacity:0;transition:opacity .5s,transform .5s;z-index:9;pointer-events:none;text-align:center;font-family:"Noto Serif TC";font-size:17px;font-weight:700;color:#5a3a0a;text-shadow:0 0 12px #fff6e0,0 0 3px #fff6e0;max-width:min(640px,92vw)}
+.god small{display:block;font-size:12px;letter-spacing:.3em;color:#a5781a}
+.god.on{opacity:1;transform:translate(-50%,0)}
+
+/* 拖曳提示 */
+.coach{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;z-index:8;white-space:nowrap;box-shadow:0 8px 24px rgba(80,50,20,.15);transition:opacity .4s}
+.coach.off{opacity:0;pointer-events:none}
+.coach b{font-family:"Noto Serif TC"}
+@media(max-width:560px){.coach{white-space:normal;width:max-content;max-width:92vw;text-align:center;font-size:13px}}
+.drag{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff8ee;border-radius:999px;padding:6px 16px;font-size:14px;z-index:11;display:none;pointer-events:none}
+.drag.on{display:block}
+
+/* 小人說的話（點泡泡才出現） */
+.say{position:fixed;z-index:12;transform:translate(-50%,-100%);background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-width:min(300px,80vw);font-family:"Noto Serif TC";font-size:15px;box-shadow:0 10px 28px rgba(80,50,20,.2);display:none}
+.say::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#fffdf8;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.say small{display:block;font-family:"Noto Sans TC";font-size:12px;color:var(--ink2)}
+
+/* 下方滑上的面板 */
+.sheet{position:fixed;left:50%;bottom:0;width:min(640px,100%);max-height:min(62vh,560px);transform:translate(-50%,105%);transition:transform .35s cubic-bezier(.2,.9,.3,1);background:#fbf6ee;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(60,40,20,.25);z-index:20;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:44px;height:5px;border-radius:9px;background:rgba(42,35,32,.2);margin:8px auto 0}
+.sh{display:flex;align-items:center;gap:10px;padding:6px 18px 8px}
+.sh h3{margin:0;font-family:"Noto Serif TC";font-size:21px}
+.sh .sub{font-size:12px;color:var(--ink2)}
+.sh .x{margin-left:auto}
+.sb{overflow-y:auto;padding:0 18px 18px}
+.sb p{margin:.4em 0}
+.btn{background:#fff;border:1px solid rgba(42,35,32,.3);border-radius:999px;padding:8px 18px;min-height:42px}
+.btn.solid{background:var(--ink);color:#fff8ee;border-color:var(--ink)}
+.btn.gold{background:linear-gradient(#fff3cf,#f2cf6b);border-color:#b88a14;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{font-family:"Noto Serif TC";font-weight:700;font-size:16px}
+.row .meta{font-size:12.5px;color:var(--ink2)}
+.row .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.rk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;font-family:"Noto Serif TC";font-weight:900;font-size:14px;background:#efe6d8}
+.rk.S{background:#f6dd8c}.rk.A{background:#e8d2f0}
+.av{width:44px;height:52px;flex:0 0 44px}
+.bar{height:6px;border-radius:9px;background:#ece2d2;overflow:hidden;flex:1;min-width:60px}
+.bar i{display:block;height:100%;background:var(--ink)}
+.hint{font-size:13px;color:var(--ink2);background:#f2e9da;border-radius:10px;padding:8px 12px;margin:8px 0}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:6px}
+.wgrid .w{border-radius:10px;overflow:hidden;background:#fff;border:1px solid var(--line);font-size:13px}
+.wgrid .w svg{display:block;width:100%;height:52px}
+.wgrid .w div{padding:4px 8px}
+.wgrid .w.lock{filter:grayscale(.9);opacity:.5}
+.chrow{grid-column:1/-1;font-family:"Noto Serif TC";font-weight:700;margin-top:4px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}
+.stat div{background:#f2e9da;border-radius:10px;padding:6px 10px}
+.stat span{display:block;font-size:12px;color:var(--ink2)}
+.stat b{font-family:"Noto Serif TC";font-size:20px}
+.acc{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.acc span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:1px 10px;background:#fff}
+
+/* 側邊日誌抽屜 */
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(380px,88vw);background:rgba(251,246,238,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:12px 0 40px rgba(60,40,20,.2);transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,.9,.3,1);z-index:25;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px 12px}
+.drawer.on{transform:none}
+.drawer h3{margin:0;font-family:"Noto Serif TC";font-size:20px;display:flex;align-items:center}
+.drawer h3 .btn{margin-left:auto}
+.f{display:flex;gap:2px;flex-wrap:wrap;margin:6px 0}
+.f button{background:none;border:0;border-bottom:1.5px solid transparent;padding:3px 7px;min-height:32px;font-size:13px;color:var(--ink2)}
+.f button.on{border-color:var(--ink);color:var(--ink)}
+.lines{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+.lines li{font-family:"Noto Serif TC";font-size:15.5px;line-height:1.6;padding:7px 0 7px 12px;border-left:2px solid var(--kc,rgba(42,35,32,.25));margin-bottom:4px}
+.lines li small{display:block;font-family:"Noto Sans TC";font-size:12px;color:var(--ink2)}
+.lines li.new{animation:rise .6s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.kc-death{--kc:#b3261e;color:#7d1a14} .kc-runEnd{--kc:var(--ink)} .kc-gacha{--kc:var(--gold)} .kc-roomFail,.kc-injury{--kc:#c76b2b} .kc-relation,.kc-drama{--kc:#b0447a} .kc-runStart{--kc:#3d6fb6}
+.scrim{position:fixed;inset:0;background:rgba(40,28,20,.2);z-index:19;display:none}
+.scrim.on{display:block}
+
+/* 招募演出 */
+.reveal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:40;background:radial-gradient(circle at 50% 42%,rgba(255,248,226,.6),rgba(40,28,20,.6));text-align:center;padding:20px}
+.reveal.on{display:flex}
+.reveal .rank{font-family:"Noto Serif TC";font-weight:900;font-size:min(30vw,200px);line-height:1;color:#fff8e2;text-shadow:0 0 40px #f3c64e,0 0 90px #f3c64e;animation:drop .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes drop{from{transform:scale(2.4);opacity:0;filter:blur(12px)}}
+.reveal svg{width:120px;height:140px;animation:drop 1.1s cubic-bezier(.2,1.4,.4,1)}
+.reveal .nm{font-family:"Noto Serif TC";font-size:32px;font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.reveal .ln{font-family:"Noto Serif TC";font-size:18px;color:#fff6e6;margin:6px 0 16px;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="fallback" id="fallback"><div>這台裝置沒有開啟 WebGL，正式版要退回 CSS 畫法。</div></div>
+
+<header class="hud">
+  <div class="chips">
+    <span class="chip brand">主神空間</span>
+    <span class="chip">公庫<b id="bank">12,480</b></span>
+    <span class="chip hide-s">結晶<b>36</b></span>
+    <span class="chip hide-s">第 47 天</span>
+  </div>
+  <div class="rt">
+    <div class="speed" id="speed" role="group" aria-label="速度"><button data-s="1">1x</button><button data-s="2" class="on">2x</button><button data-s="5">5x</button></div>
+    <button class="ib" id="openLog">日誌<span class="badge" id="unread"></span></button>
+    <button class="ib" id="openSet">設定</button>
+  </div>
+</header>
+<div class="god" id="god"><small>主神</small><span></span></div>
+<div class="drag" id="drag"></div>
+<div class="coach" id="coach"><b>拖</b>小白人到天上的副本島＝派遣　・　<b>點</b>建築＝開功能　・　<b>點頭上的雲</b>＝聽他說</div>
+<div class="say" id="say"></div>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" aria-live="polite"><div class="grab"></div><div class="sh"><div><h3 id="shT"></h3><div class="sub" id="shS"></div></div><button class="btn x" id="shX">收起</button></div><div class="sb" id="shB"></div></section>
+
+<aside class="drawer" id="drawer" aria-label="主神監控日誌"><h3>主神監控日誌<button class="btn" id="logX">收起</button></h3><div class="f" id="filters"></div><ul class="lines" id="lines"></ul></aside>
+
+<div class="reveal" id="reveal"><div class="rank" id="rrank">S</div><div id="rav"></div><div class="nm" id="rname"></div><div class="ln" id="rline"></div><button class="btn gold" id="rnext">收下合約</button></div>
+
+<script>/*VENDOR:pixi.min.js*/</script>
+<script>
+{
+/*COMMON*/
+
+const $ = (id) => document.getElementById(id);
+let lite = false, speed = 2, bank = 12480;
+
+/* ═══════════ 小白人：身體固定，配件是可疊的圖層 ═══════════
+   每層都是一個函式 (g, c) => 在 Graphics 上畫，c 是這一層的點綴色。
+   之後抽卡加新角色，只要在 LOOKS 加一行組合就好。 */
+const ACC = {
+  // 背飾（畫在身體後面）
+  back: {
+    cape:     (g,c) => { g.poly([-8,-21, 8,-21, 14,-1, 0,2, -14,-1]).fill(c).stroke({width:1.2,color:0x2a2320,alpha:.45}); },
+    wings:    (g,c) => { for (const s of [-1,1]) g.poly([s*5,-17, s*20,-28, s*23,-18, s*19,-11, s*22,-6, s*8,-9]).fill(0xffffff).stroke({width:1.2,color:c}); },
+    backpack: (g,c) => { g.roundRect(-13,-20,9,14,3).fill(c).stroke({width:1.2,color:0x2a2320,alpha:.45}); },
+    hood:     (g,c) => { g.poly([-9,-22, 9,-22, 12,-3, -12,-3]).fill(c).stroke({width:1.2,color:0x2a2320,alpha:.4}); },
+  },
+  // 頭飾（畫在頭上）
+  head: {
+    ribbon:  (g,c) => { g.poly([4,-43, 12,-47, 11,-38]).fill(c); g.poly([4,-43, -3,-48, -1,-39]).fill(c); g.circle(4,-43,2).fill(c); },
+    beret:   (g,c) => { g.ellipse(1,-44,11,4.5).fill(c); g.circle(1,-48,1.6).fill(c); },
+    nurse:   (g,c) => { g.roundRect(-7,-49,14,6,2).fill(0xffffff).stroke({width:1,color:0x2a2320,alpha:.4}); g.rect(-1,-48.5,2,5).fill(c); g.rect(-2.5,-47,5,2).fill(c); },
+    catears: (g,c) => { for (const s of [-1,1]) { g.poly([s*4,-43, s*10,-50, s*10,-39]).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.5}); g.poly([s*6,-43, s*9,-47, s*9,-41]).fill(c); } },
+    helmet:  (g,c) => { g.arc(0,-35,10.5,Math.PI,0).fill(c); g.rect(-11,-36,22,3).fill(c); g.rect(-1,-46,2,6).fill(0xffffff); },
+    flower:  (g,c) => { for (let i=0;i<5;i++){ const a=i/5*Math.PI*2; g.circle(-6+Math.cos(a)*2.4,-43+Math.sin(a)*2.4,1.9).fill(c); } g.circle(-6,-43,1.4).fill(0xffe27a); },
+    bandage: (g,c) => { g.rect(-10,-39,20,3.2).fill(0xffffff).stroke({width:1,color:0x2a2320,alpha:.35}); g.rect(4,-40,3,5).fill(c); },
+    halo:    (g,c) => { g.ellipse(0,-50,9,2.8).stroke({width:2.2,color:c}); },
+  },
+  // 手持物（畫在右手）
+  hand: {
+    sword:   (g,c) => { g.rect(11,-34,2.4,20).fill(0xeef2f6).stroke({width:1,color:0x2a2320,alpha:.5}); g.rect(8,-15,8,2.4).fill(c); g.rect(11.2,-13,2,5).fill(0x5a4636); },
+    staff:   (g,c) => { g.rect(11.5,-36,2,32).fill(0x8a6a4a); g.circle(12.5,-38,3.6).fill(c).stroke({width:1,color:0xffffff}); },
+    book:    (g,c) => { g.roundRect(8,-17,9,11,1.5).fill(c).stroke({width:1,color:0x2a2320,alpha:.5}); g.rect(9.5,-15.5,1.2,8).fill(0xffffff); },
+    lantern: (g,c) => { g.moveTo(12.5,-20).lineTo(12.5,-15).stroke({width:1,color:0x2a2320}); g.roundRect(9,-15,7,9,2).fill(c).stroke({width:1,color:0x2a2320,alpha:.5}); g.circle(12.5,-10.5,1.8).fill(0xfff6c2); },
+    shield:  (g,c) => { g.poly([7,-19, 17,-19, 17,-10, 12,-5, 7,-10]).fill(c).stroke({width:1.2,color:0x2a2320,alpha:.5}); g.rect(11.3,-17,1.4,9).fill(0xffffff); },
+    rifle:   (g,c) => { g.rect(4,-17,18,2.6).fill(0x4a4038); g.rect(4,-16,6,4).fill(c); },
+  },
+};
+// 無臉小人：情緒畫在頭上的漫畫雲裡（跟場景事件泡泡共用同一套圖標）
+const RED = 0xc0392b, INK = 0x2a2320;
+const ICON = {
+  heart: (g) => { g.circle(-3,-2.5,3.6).fill(0xe0533a); g.circle(3,-2.5,3.6).fill(0xe0533a); g.poly([-6.5,-1.2, 6.5,-1.2, 0,6.2]).fill(0xe0533a); },
+  hurt:  (g) => { g.circle(0,2,4.6).fill(RED); g.poly([-4.2,.6, 0,-8, 4.2,.6]).fill(RED); g.circle(-1.4,2.2,1.2).fill({color:0xffffff,alpha:.7}); },
+  sleep: (g) => { const z = (x,y,s) => g.moveTo(x-s,y-s).lineTo(x+s,y-s).lineTo(x-s,y+s).lineTo(x+s,y+s).stroke({width:1.8,color:0x5a6d8a}); z(-3,2,3.4); z(4.5,-4,2.2); },
+  bang:  (g) => { g.roundRect(-1.9,-8,3.8,10,1.6).fill(0xb3261e); g.circle(0,5.6,2.1).fill(0xb3261e); },
+  ask:   (g) => { g.arc(0,-3.2,3.8,Math.PI*1.05,Math.PI*2.35).stroke({width:2.4,color:INK}); g.moveTo(1.5,.4).lineTo(0,2.4).stroke({width:2.4,color:INK}); g.circle(0,6,1.6).fill(INK); },
+  dots:  (g) => { for (const x of [-5.5,0,5.5]) g.circle(x,0,1.9).fill(INK); },
+  star:  (g) => { g.poly([0,-8, 2,-2, 8,0, 2,2, 0,8, -2,2, -8,0, -2,-2]).fill(0xe0a41c); g.circle(6,-6,1.3).fill(0xe0a41c); },
+  sweat: (g) => { g.circle(0,2.5,3.8).fill(0x6fb3dc); g.poly([-3.5,1.2, 0,-6, 3.5,1.2]).fill(0x6fb3dc); },
+};
+const ICON_NAME = { heart:"開心", hurt:"受傷", sleep:"疲累", bang:"驚嘆", ask:"疑問", dots:"沉默", star:"興奮", sweat:"緊張" };
+// 漫畫雲：幾顆圓疊成一朵雲，尾巴是兩顆小圓
+function cloud(g){ const C = [[-9,0,9],[0,-5,10],[9,0,9],[0,4,9]];
+  for (const [x,y,r] of C) g.circle(x,y,r+1.6).fill({color:INK,alpha:.45});
+  g.circle(-9,15,3.6).fill({color:INK,alpha:.45}); g.circle(-13,21,2.4).fill({color:INK,alpha:.45});
+  for (const [x,y,r] of C) g.circle(x,y,r).fill(0xffffff);
+  g.circle(-9,15,2.2).fill(0xffffff); g.circle(-13,21,1.2).fill(0xffffff); }
+// 角色外觀：頭飾／手持／背飾＋顏色（依職業），表情預設
+const LOOKS = {
+  "林曉夏": { head:["ribbon",0xc0392b], hand:["sword",0xd9a21b], back:["cape",0xc0392b] },
+  "周子衡": { head:["beret",0x4f6b3a], hand:["rifle",0x4f6b3a], back:["backpack",0x8a6a4a] },
+  "陳默":   { head:["nurse",0xc0392b], hand:["book",0x3d6fb6] },
+  "蘇芷晴": { head:["catears",0xf2a7b8], hand:["lantern",0xf2c94c] },
+  "黎昊":   { head:["helmet",0x7a8a9a], hand:["shield",0x3d6fb6] },
+  "方小滿": { head:["flower",0xf28fb0], back:["wings",0xf2c94c] },
+  "葉知秋": { head:["bandage",0xc0392b], hand:["lantern",0xe07a2b] },
+  "沈一白": { head:["halo",0xd9a21b], hand:["staff",0x8fd3e8], back:["hood",0xb9c6cf] },
+  "白夜":   { head:["halo",0xd9a21b], hand:["staff",0xb48ae8], back:["wings",0xb48ae8] },
+  "江遙":   { head:["beret",0x2a6a5a], hand:["rifle",0x2a6a5a], back:["cape",0x2a6a5a] },
+  "羅小魚": { head:["nurse",0x4aa3c8], hand:["book",0x4aa3c8], back:["backpack",0xf2a7b8] },
+};
+const ACC_NAME = { cape:"披風", wings:"小翅膀", backpack:"背包", hood:"斗篷", ribbon:"蝴蝶結", beret:"貝雷帽", nurse:"護士帽", catears:"貓耳", helmet:"頭盔", flower:"花髮飾", bandage:"繃帶", halo:"光環", sword:"劍", staff:"法杖", book:"書", lantern:"燈籠", shield:"盾", rifle:"長槍" };
+// 小白人本體（白色圓頭、短身體、小手小腳）
+function drawBody(g){
+  g.roundRect(-9,-4,7,5,2.5).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.45});
+  g.roundRect(2,-4,7,5,2.5).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.45});
+  g.roundRect(-9,-23,18,20,8).fill(0xffffff).stroke({width:1.3,color:0x2a2320,alpha:.5});
+  g.circle(-10,-14,3.2).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.45});
+  g.circle(10,-14,3.2).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.45});
+  g.circle(0,-34,10.5).fill(0xffffff).stroke({width:1.3,color:0x2a2320,alpha:.5});
+}
+function buildPerson(name, hurt){
+  const L = LOOKS[name] || {};
+  const c = new PIXI.Container();
+  const back = new PIXI.Graphics(), body = new PIXI.Graphics(), head = new PIXI.Graphics(), hand = new PIXI.Graphics();
+  if (L.back) ACC.back[L.back[0]](back, L.back[1]);
+  drawBody(body);
+  if (hurt) body.rect(-6,-13,12,2.6).fill(0xc0392b);
+  if (L.head) ACC.head[L.head[0]](head, L.head[1]);
+  if (L.hand) ACC.hand[L.hand[0]](hand, L.hand[1]);
+  c.addChild(back, body, head, hand);
+  return c;
+}
+// 給面板用的 SVG 頭像（同一套配件在 DOM 的簡化版，只畫身體＋顏色點）
+function avatarSvg(name){ const L = LOOKS[name] || {}; const col = (x) => x ? "#" + x[1].toString(16).padStart(6,"0") : "none";
+  return `<svg class="av" viewBox="-24 -56 48 62" aria-hidden="true">${L.back?`<path d="M-9 -22 L9 -22 L13 -2 L-13 -2Z" fill="${col(L.back)}" opacity=".9"/>`:""}<rect x="-9" y="-23" width="18" height="20" rx="8" fill="#fff" stroke="#2a2320" stroke-opacity=".5"/><circle cx="0" cy="-34" r="10.5" fill="#fff" stroke="#2a2320" stroke-opacity=".5"/>${L.head?`<circle cx="5" cy="-44" r="4" fill="${col(L.head)}"/>`:""}${L.hand?`<rect x="10" y="-22" width="5" height="14" rx="2" fill="${col(L.hand)}"/>`:""}</svg>`; }
+
+/* ═══════════ 日誌（抽屜） ═══════════ */
+const F = ["全部","死亡","結算","受傷","關係","招募"]; const MAP = { 死亡:["death"], 結算:["runEnd"], 受傷:["roomFail","injury"], 關係:["relation","drama","social"], 招募:["gacha"] };
+let filt = "全部", unread = 0; const entries = LOG.map(([k,t])=>({k,t}));
+$("filters").innerHTML = F.map(f=>`<button class="${f===filt?"on":""}">${f}</button>`).join("");
+$("filters").onclick = (e) => { if (e.target.tagName!=="BUTTON") return; filt = e.target.textContent; [...$("filters").children].forEach(b=>b.classList.toggle("on",b.textContent===filt)); renderLog(); };
+const ok = (k) => filt==="全部" || MAP[filt].includes(k);
+const li = (e, n) => `<li class="kc-${e.k} ${n?"new":""}"><small>第 47 天・${LOG_LABEL[e.k] || "日常"}</small>${esc(e.t)}</li>`;
+function renderLog(){ $("lines").innerHTML = entries.filter(e=>ok(e.k)).map(e=>li(e)).join(""); $("lines").scrollTop = 1e6; }
+function addLog(k, t){ entries.push({k,t}); if (ok(k)) { $("lines").insertAdjacentHTML("beforeend", li({k,t}, true)); $("lines").scrollTop = 1e6; } if (!$("drawer").classList.contains("on")) { unread++; $("unread").textContent = unread; } }
+renderLog();
+$("openLog").onclick = () => { $("drawer").classList.add("on"); unread = 0; $("unread").textContent = ""; closeSheet(); };
+$("logX").onclick = () => $("drawer").classList.remove("on");
+
+/* 主神旁白（上方一行，幾秒後淡出） */
+let godT; function god(t){ const el = $("god"); el.querySelector("span").textContent = t; el.classList.add("on"); clearTimeout(godT); godT = setTimeout(() => el.classList.remove("on"), 4200); }
+
+/* ═══════════ 面板（從下方滑上） ═══════════ */
+let sheetKind = null;
+function openSheet(kind, title, sub, html){ sheetKind = kind; $("shT").textContent = title; $("shS").textContent = sub || ""; $("shB").innerHTML = html; $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("drawer").classList.remove("on"); hideSay(); coachOff(); }
+function closeSheet(){ sheetKind = null; $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); }
+$("shX").onclick = closeSheet; $("scrim").onclick = closeSheet;
+addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("drawer").classList.remove("on"); $("reveal").classList.remove("on"); hideSay(); } });
+function coachOff(){ $("coach").classList.add("off"); }
+
+/* ═══════════ 舞台 ═══════════ */
+const CH1 = WORLDS.filter(w => w.ch === 1);           // 第一章 6 個副本島
+// 兩套版面：橫向 1600×900、直向 900×1600（手機直拿）
+const LAYOUT = {
+  land: { W:1600, H:900, orb:[800,110],
+    hub: { altar:[800,330,190], dorm:[455,430,270], canteen:[1150,420,260], portal:[800,585,260], training:[505,705,270], shop:[1095,720,240] },
+    dun: [[150,250],[150,520],[330,150],[1270,150],[1450,250],[1450,520]] },
+  port: { W:700, H:1450, orb:[350,140],
+    hub: { altar:[350,560,200], dorm:[175,790,300], canteen:[528,790,290], portal:[350,1010,280], training:[180,1240,300], shop:[528,1250,280] },
+    dun: [[85,310],[255,290],[445,290],[615,310],[95,470],[605,470]] },
+};
+const HUBC = { altar:0xf7e7c3, dorm:0xf6e2bd, canteen:0xf6cdbf, portal:0xd6e6f2, training:0xd7ead6, shop:0xe3d8f3 };
+const HUBN = { altar:"祭壇", dorm:"宿舍", canteen:"餐廳", portal:"傳送門", training:"訓練場", shop:"商店" };
+const AMB = {
+  dorm: [["drama","dots","方小滿 把積分換成糖果，藏在枕頭底下。"],["social","sleep","周子衡 說他只是閉眼瞄準，沒有睡著。"]],
+  canteen: [["social","dots","陳默 替 葉知秋 換了繃帶，兩人一句話都沒說。"],["relation","bang","葉知秋 偷吃了 陳默 的布丁。關係變成「欠一個布丁」。"]],
+  training: [["social","bang","林曉夏 一劍劈開了木樁，又默默把它扶起來。"],["relation","dots","黎昊 說想跟 林曉夏 組隊，被她看了一眼。"]],
+  shop: [["drama","ask","蘇芷晴 在問老闆有沒有「打折的情報」。"]],
+  portal: [["system","dots","沈一白 盯著傳送門說：「裡面有人在敲門。」"]],
+};
+let app, world, LYT, isPort = false; const PS = 1.8;
+const TEX = {}, hubs = {}, duns = [], people = [];
+function radial(size, stops){ const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); const gr = g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2); stops.forEach(([o,col])=>gr.addColorStop(o,col)); g.fillStyle = gr; g.fillRect(0,0,size,size); return PIXI.Texture.from(c); }
+const hexOf = (css) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = css; c.fillRect(0,0,1,1); const d = c.getImageData(0,0,1,1).data; return (d[0]<<16)|(d[1]<<8)|d[2]; };
+function skyOf(w){ const base = [0, 18, 38, 268, 176, 220][w.ch]; const h = (base + (w.id % 6) * 23) % 360; return { top:`hsl(${h} 45% 88%)`, mid:`hsl(${(h+20)%360} 70% 72%)`, low:`hsl(${(h+35)%360} 48% 56%)`, land:`hsl(${h} 30% ${w.boss?22:40}%)` }; }
+async function motifTex(m, col){ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MOTIFS[m]}</svg>`;
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); try { await img.decode(); } catch { return PIXI.Texture.WHITE; }
+  const c = document.createElement("canvas"); c.width = c.height = 96; c.getContext("2d").drawImage(img, 0, 0); return PIXI.Texture.from(c); }
+// 浮島本體（岩底＋地面）
+function rock(g, w, top){ const h = w*.32;
+  g.poly([-w/2,0, -w*.42,h*.5, -w*.31,h*.72, -w*.2,h*1.12, -w*.07,h*1.28, 0,h*1.7, w*.08,h*1.22, w*.22,h*1.02, w*.33,h*.62, w*.44,h*.38, w/2,0]).fill({ color:0x7d6c60 });
+  g.poly([-w/2,0, -w*.36,h*.42, -w*.1,h*.62, w*.16,h*.55, w*.38,h*.36, w/2,0]).fill({ color:0xa89586 });
+  g.ellipse(0, 0, w/2, h/2).fill({ color: top }).stroke({ width:2, color:0x2a2320, alpha:.16 });
+  g.ellipse(0, -2, w/2*.86, h/2*.72).stroke({ width:1, color:0xffffff, alpha:.6 }); return h; }
+// 島上的白色小建築
+function house(g, x, y, s, roof){ g.rect(x-14*s, y-22*s, 28*s, 22*s).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.35}); g.poly([x-18*s,y-22*s, x,y-36*s, x+18*s,y-22*s]).fill(roof).stroke({width:1.2,color:0x2a2320,alpha:.35}); g.rect(x-4*s,y-12*s,8*s,12*s).fill(0xe6dccd); }
+const BUILD = {
+  dorm: (g,w) => { house(g,-w*.3,-w*.05,1.1,0xd99a6c); house(g,w*.3,-w*.07,.95,0xb57f5a); },
+  canteen: (g,w) => { g.rect(-40,-18,80,6).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.35}); g.rect(-36,-12,5,12).fill(0xe6dccd); g.rect(31,-12,5,12).fill(0xe6dccd); g.rect(-2,-60,4,44).fill(0xb9a68f); for (let i=0;i<6;i++) g.poly([0,-64, -42+i*14,-44, -28+i*14,-44]).fill(i%2?0xffffff:0xe07a5f); },
+  shop: (g,w) => { g.rect(-34,-30,68,30).fill(0xffffff).stroke({width:1.2,color:0x2a2320,alpha:.35}); for (let i=0;i<6;i++) g.rect(-38+i*12.7,-42,12.7,12).fill(i%2?0xffffff:0x8b7ab8); g.rect(-26,-22,52,4).fill(0xe6dccd); },
+  training: (g,w) => { for (const x of [-w*.33, -w*.2]) { g.rect(x-3,-34,6,34).fill(0xc9b08f); g.rect(x-10,-28,20,4).fill(0xc9b08f); } },
+};
+
+async function boot(){
+  try { app = new PIXI.Application(); await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, preference: "webgl" }); }
+  catch (e) { $("fallback").classList.add("on"); return; }
+  $("stage").appendChild(app.canvas);
+  await Promise.race([document.fonts.load('700 24px "Noto Serif TC"'), new Promise(r=>setTimeout(r, 2500))]);
+  TEX.glow = radial(256, [[0,"rgba(255,248,225,1)"],[.25,"rgba(255,226,150,.55)"],[1,"rgba(255,220,140,0)"]]);
+  TEX.orb = radial(256, [[0,"#fffdf3"],[.35,"#ffe28a"],[.7,"#e0a41c"],[.72,"rgba(224,164,28,0)"],[1,"rgba(0,0,0,0)"]]);
+  TEX.fog = radial(256, [[0,"rgba(255,255,255,.95)"],[.6,"rgba(255,250,244,.45)"],[1,"rgba(255,250,244,0)"]]);
+  TEX.mote = radial(32, [[0,"rgba(255,255,255,1)"],[.4,"rgba(255,240,200,.6)"],[1,"rgba(255,240,200,0)"]]);
+  TEX.smoke = radial(64, [[0,"rgba(110,100,95,.55)"],[1,"rgba(110,100,95,0)"]]);
+
+  isPort = innerHeight > innerWidth * 1.1; LYT = isPort ? LAYOUT.port : LAYOUT.land;
+  app.stage.eventMode = "static"; app.stage.hitArea = app.screen;
+  world = new PIXI.Container(); app.stage.addChild(world);
+  const far = new PIXI.Container(), mid = new PIXI.Container(), near = new PIXI.Container(), fx = new PIXI.Container(), top = new PIXI.Container();
+  world.addChild(far, mid, near, fx, top);
+  near.eventMode = "none"; top.eventMode = "none"; // 純裝飾層不參與點擊判定（被動圖層會擋住下面的點擊）
+  window._fx = fx; window._top = top;
+
+  // 主神：光球＋會轉的符文環＋會看向事件的瞳孔
+  const G = new PIXI.Container(); G.eventMode = "none"; far.addChild(G);
+  const rays = new PIXI.Container(); G.addChild(rays);
+  for (let i = 0; i < 9; i++) { const g = new PIXI.Graphics(); const a = -.55 + i*.14, L = 1300; g.poly([0,0, Math.sin(a-.035)*L, Math.cos(a-.035)*L, Math.sin(a+.035)*L, Math.cos(a+.035)*L]).fill({ color:0xfff1c8, alpha:.18 }); g.blendMode = "add"; rays.addChild(g); }
+  const halo = new PIXI.Sprite(TEX.glow); halo.anchor.set(.5); halo.scale.set(2.6); halo.blendMode = "add"; G.addChild(halo);
+  const orb = new PIXI.Sprite(TEX.orb); orb.anchor.set(.5); orb.scale.set(.72); G.addChild(orb);
+  const ring = new PIXI.Graphics(); for (let i = 0; i < 36; i++) { const a = i/36*Math.PI*2; ring.moveTo(Math.cos(a)*112, Math.sin(a)*112).lineTo(Math.cos(a)*(i%3?120:128), Math.sin(a)*(i%3?120:128)).stroke({ width: i%3?1.5:3, color:0xb88a14, alpha:.7 }); }
+  ring.circle(0,0,112).stroke({ width:1.5, color:0xb88a14, alpha:.5 }); ring.scale.y = .32; G.addChild(ring);
+  const pupil = new PIXI.Graphics().ellipse(0,0,7,19).fill({ color:0x8a5a10, alpha:.55 }); G.addChild(pupil);
+  const column = new PIXI.Sprite(TEX.glow); column.anchor.set(.5, 0); column.scale.set(.5, 1.9); column.blendMode = "add"; column.alpha = .45; column.eventMode = "none"; far.addChild(column);
+
+  // 霧
+  const fogs = []; for (let L = 0; L < 3; L++) for (let i = 0; i < 6; i++) { const s = new PIXI.Sprite(TEX.fog); s.anchor.set(.5); s.scale.set(3.2 - L*.4, 1.1 - L*.2); s.alpha = .45 - L*.08; s.speed = .1 + L*.1; s.layer = L; s.i = i; s.eventMode = "none"; (L===0?far:L===1?mid:near).addChild(s); fogs.push(s); }
+
+  // 副本島（天上，可放人的目標）
+  for (let i = 0; i < CH1.length; i++) { const w = CH1[i], sk = skyOf(w);
+    const n = new PIXI.Container(); far.addChild(n); n.w = w; n.party = []; n.state = "idle"; n.t = 0; n.phase = Math.random()*6;
+    const glow = new PIXI.Sprite(TEX.glow); glow.anchor.set(.5, .62); glow.scale.set(1.25); glow.tint = hexOf(sk.mid); glow.alpha = .55; glow.blendMode = "add"; n.addChild(glow); n.glow = glow;
+    const g = new PIXI.Graphics(); const h = rock(g, 150, hexOf(sk.top)); n.addChild(g);
+    const disc = new PIXI.Graphics().circle(0, -48, 26).fill({ color: hexOf(sk.low), alpha:.92 }).stroke({ width: w.boss ? 3 : 2, color: w.boss ? 0xb3261e : 0xffffff });
+    n.addChild(disc); const em = new PIXI.Sprite(await motifTex(w.motif, "#ffffff")); em.anchor.set(.5); em.position.set(0, -48); em.scale.set(.4); n.addChild(em);
+    const lab = new PIXI.Text({ text: w.name + (w.boss ? "・尾王" : ""), style:{ fontFamily:'"Noto Serif TC", serif', fontWeight:"700", fontSize:22, fill:0xfffaf2, stroke:{ color:0x5f5047, width:5 } } }); lab.anchor.set(.5, 0); lab.position.set(0, h*.5 + 2); n.addChild(lab);
+    const prog = new PIXI.Graphics(); n.addChild(prog); n.prog = prog;
+    const flag = new PIXI.Container(); flag.position.set(30, -78); flag.visible = false; n.addChild(flag); n.flag = flag;
+    const fb = new PIXI.Graphics().roundRect(-14,-14,28,26,10).fill(0xffffff).stroke({ width:1.5, color:0x2a2320, alpha:.4 }); const ft = new PIXI.Text({ text:"！", style:{ fontFamily:'"Noto Sans TC"', fontWeight:"700", fontSize:18, fill:0xb3261e } }); ft.anchor.set(.5); ft.position.set(0,-1); flag.addChild(fb, ft);
+    n.eventMode = "static"; n.cursor = "pointer"; n.hitArea = new PIXI.Rectangle(-85, -80, 170, 140);
+    n.on("pointertap", (e) => { if (dragging) return; e.stopPropagation(); openDungeon(n); });
+    duns.push(n); }
+
+  // 主神空間的房間島（中間）
+  for (const id of Object.keys(HUBC)) { const n = new PIXI.Container(); n.id = id; mid.addChild(n);
+    const W = 260; const g = new PIXI.Graphics(); n.addChild(g); n.g = g; n.items = new PIXI.Graphics(); n.addChild(n.items);
+    const lab = new PIXI.Text({ text: HUBN[id], style:{ fontFamily:'"Noto Serif TC", serif', fontWeight:"700", fontSize:26, fill:0xfffaf2, stroke:{ color:0x5f5047, width:5 }, letterSpacing:4 } }); lab.anchor.set(.5, 0); n.addChild(lab); n.lab = lab;
+    n.crowd = new PIXI.Container(); n.addChild(n.crowd);
+    n.eventMode = "static"; n.cursor = "pointer"; n.on("pointertap", (e) => { if (dragging) return; e.stopPropagation(); openHub(id); });
+    hubs[id] = n; }
+  // 特殊建築：祭壇（招募）、傳送門（派遣）、鍛造台（強化，在訓練場上）
+  const altarFx = new PIXI.Container(); hubs.altar.addChild(altarFx);
+  const forge = new PIXI.Container(); hubs.training.addChild(forge); forge.eventMode = "static"; forge.cursor = "pointer"; forge.hitArea = new PIXI.Rectangle(-40,-70,80,80);
+  forge.on("pointertap", (e) => { if (dragging) return; e.stopPropagation(); openForge(); });
+  const fg = new PIXI.Graphics(); fg.poly([-26,-26, 26,-26, 18,-16, 10,-16, 12,0, -12,0, -10,-16, -18,-16]).fill(0x4a4038).stroke({ width:1.2, color:0x2a2320 }); fg.rect(-28,-30,56,5).fill(0x6a5d54); forge.addChild(fg);
+  const fglow = new PIXI.Sprite(TEX.glow); fglow.anchor.set(.5); fglow.position.set(0,-24); fglow.scale.set(.5); fglow.tint = 0xff8a3a; fglow.blendMode = "add"; forge.addChild(fglow);
+  const flab = new PIXI.Text({ text:"鍛造台", style:{ fontFamily:'"Noto Serif TC"', fontWeight:"700", fontSize:18, fill:0xfffaf2, stroke:{ color:0x5f5047, width:4 } } }); flab.anchor.set(.5, 1); flab.position.set(0,-34); forge.addChild(flab);
+  const portalGlow = new PIXI.Sprite(TEX.glow); portalGlow.anchor.set(.5, .85); portalGlow.scale.set(1.1, 1.7); portalGlow.tint = 0x7fa8d8; portalGlow.alpha = .4; portalGlow.blendMode = "add"; hubs.portal.addChild(portalGlow);
+  const arch = new PIXI.Graphics(); arch.circle(0,-110,36).fill(0xcfe2f2); arch.rect(-36,-110,72,110).fill(0xcfe2f2); arch.rect(-46,-110,10,110).fill(0xffffff).stroke({ width:1.2, color:0x2a2320, alpha:.35 }); arch.rect(36,-110,10,110).fill(0xffffff).stroke({ width:1.2, color:0x2a2320, alpha:.35 });
+  const arc1 = new PIXI.Graphics(); arc1.arc(0,-110,41,Math.PI,0).stroke({ width:10, color:0xffffff }); const arc2 = new PIXI.Graphics(); arc2.arc(0,-110,46,Math.PI,0).stroke({ width:1.2, color:0x2a2320, alpha:.35 });
+    hubs.portal.addChild(arch, arc1, arc2);
+  const ag = new PIXI.Graphics(); for (const x of [-46,-18,18,46]) ag.rect(x-5,-64,10,64).fill(0xffffff).stroke({ width:1.2, color:0x2a2320, alpha:.35 }); ag.rect(-58,-70,116,8).fill(0xffffff).stroke({ width:1.2, color:0x2a2320, alpha:.35 }); ag.ellipse(0,-6,30,9).fill(0xe8c766); hubs.altar.addChild(ag);
+
+  for (const id in hubs) hubs[id].addChild(hubs[id].crowd); // 小人永遠畫在建築前面
+  // 小白人
+  const per = {};
+  CREW.forEach((cr, i) => addPerson(cr, i));
+  function addPerson(cr, i){ const p = new PIXI.Container(); const body = buildPerson(cr.name, cr.hurt); p.addChild(body); p.body = body; p.cr = cr; p.i = i;
+    const sh = new PIXI.Graphics().ellipse(0, 1, 13, 4).fill({ color:0x3a2a1c, alpha:.2 }); p.addChildAt(sh, 0);
+    const sel = new PIXI.Graphics().ellipse(0, 1, 17, 6).stroke({ width:2.5, color:0x2a2320 }); sel.visible = false; p.addChildAt(sel, 0); p.sel = sel;
+    p.eventMode = "static"; p.cursor = "grab"; p.hitArea = new PIXI.Rectangle(-20, -58, 40, 64); p.phase = Math.random()*6;
+    p.on("pointerdown", (e) => { e.stopPropagation(); pressStart(p, e); });
+    p.home = cr.room; p.slot = (per[cr.room] = (per[cr.room] ?? -1) + 1);
+    hubs[cr.room].crowd.addChild(p); people.push(p); return p; }
+  window.addPerson = addPerson;
+
+  // 光塵
+  const motes = []; for (let i = 0; i < 140; i++) { const m = new PIXI.Sprite(TEX.mote); m.anchor.set(.5); m.scale.set(.12 + Math.random()*.3); m.alpha = .15 + Math.random()*.5; m.vy = .15 + Math.random()*.45; m.blendMode = "add"; m.eventMode = "none"; fx.addChild(m); motes.push(m); m.position.set(Math.random()*1600, Math.random()*1600); }
+
+  // 依版面擺位置
+  function place(){ const L = LYT; G.position.set(...L.orb); column.position.set(L.orb[0], L.orb[1] + 40); column.scale.set(.5, (L.hub.altar[1] - L.orb[1]) / 200);
+    for (const [id, [x, y, w]] of Object.entries(L.hub)) { const n = hubs[id]; n.baseX = x; n.baseY = y; n.position.set(x, y); n.w = w; n.g.clear(); const h = rock(n.g, w, HUBC[id]); n.lab.position.set(0, h*.5 + 4); n.items.clear(); BUILD[id]?.(n.items, w); n.hitArea = new PIXI.Rectangle(-w/2, -120, w, 120 + h*1.2); n.h = h; }
+    forge.position.set(L.hub.training[2]*.28, -L.hub.training[2]*.02);
+    duns.forEach((n, i) => { const [x, y] = L.dun[i]; n.baseX = x; n.baseY = y; n.position.set(x, y); n.scale.set(isPort ? 1 : .95); });
+    fogs.forEach(f => { f.position.set(f.i * (L.W/5) + f.layer*90, L.H*(.45 + f.layer*.15) + (f.i%2)*40); });
+    for (const id in hubs) arrange(id); }
+  function arrange(id){ const n = hubs[id]; const ps = n.crowd.children; const w = n.w; ps.forEach((p, k) => { const cols = Math.min(4, ps.length); const x = (k % cols - (cols-1)/2) * w*.17, y = -w*.01 + Math.floor(k/4)*w*.07 + (k%2)*4; p.hx = x; p.hy = y; if (!p.moving) p.position.set(x, y); p.scale.set(PS); }); }
+  window.arrange = arrange;
+  function layout(){ const W = app.screen.width, H = app.screen.height; const port = H > W*1.1; if (port !== isPort) { isPort = port; LYT = port ? LAYOUT.port : LAYOUT.land; place(); }
+    const s = Math.min(W/LYT.W, H/LYT.H) * (isPort ? 1 : 1.02); world.scale.set(s); world.position.set((W - LYT.W*s)/2, (H - LYT.H*s)/2 + (isPort ? 10 : 8)); app.stage.hitArea = app.screen; }
+  place(); layout(); addEventListener("resize", () => setTimeout(layout, 30));
+
+  /* ── 拖曳派遣 ── */
+  let press = null; window.dragging = false;
+  function pressStart(p, e){ if (p.away) return; press = { p, x:e.global.x, y:e.global.y }; }
+  app.stage.on("pointermove", (e) => { if (!press) return; const dx = e.global.x - press.x, dy = e.global.y - press.y;
+    if (!dragging && dx*dx + dy*dy > 64) startDrag(press.p);
+    if (dragging) { const a = world.toLocal(e.global); press.p.position.set(a.x, a.y + 20); const t = hitDun(e.global); duns.forEach(n => n.hot = n === t);
+      $("drag").textContent = t ? (t.state === "run" ? `〔${t.w.name}〕正在探索，等他們回來` : `放開：派 ${press.p.cr.name} 去〔${t.w.name}〕`) : "拖到天上的副本島"; } });
+  const up = (e) => { if (!press) return; const p = press.p; if (!dragging) { press = null; tapPerson(p); return; }
+    const t = hitDun(e.global); dragging = false; press = null; $("drag").classList.remove("on"); duns.forEach(n => n.hot = false); p.cursor = "grab";
+    if (t && t.state !== "run") joinParty(t, p); else flyHome(p); };
+  app.stage.on("pointerup", up); app.stage.on("pointerupoutside", up);
+  app.stage.on("pointertap", () => { if (!dragging) { hideSay(); } });
+  function startDrag(p){ dragging = true; coachOff(); hideSay(); closeSheet(); const gp = p.getGlobalPosition(); fx.addChild(p); const a = world.toLocal(gp); p.position.set(a.x, a.y); p.scale.set(PS * hubs[p.home].scale.x); p.moving = true; p.cursor = "grabbing"; emote(p, "bang", 50); $("drag").classList.add("on"); arrange(p.home); }
+  function hitDun(gp){ let best = null, bd = 1e9; for (const n of duns) { const c = n.getGlobalPosition(); const r = 110 * n.worldTransform.a; const d = (gp.x - c.x)**2 + (gp.y - c.y + 20*n.worldTransform.a)**2; if (d < r*r && d < bd) { bd = d; best = n; } } return best; }
+  const tweens = [];
+  function tween(dur, fn, done){ tweens.push({ t:0, dur, fn, done }); }
+  function arcMove(p, b, h, dur, done){ const a = { x:p.x, y:p.y }; tween(dur, (k) => { const e = k*k*(3-2*k); p.position.set(a.x + (b.x-a.x)*e, a.y + (b.y-a.y)*e - Math.sin(e*Math.PI)*h); }, done); }
+  function flyHome(p){ const n = hubs[p.home]; n.crowd.addChild(p); arrange(p.home); const b = { x:p.hx, y:p.hy }; const a = n.crowd.toLocal(fx.toGlobal(p.position)); p.position.set(a.x, a.y); p.scale.set(PS);
+    arcMove(p, b, 40, 30, () => { p.moving = false; emote(p, "sweat", 60); }); }
+  function joinParty(n, p){ const k = n.party.length; n.party.push(p); p.away = true; emote(p, "star", 60); n.addChild(p); const a = n.toLocal(fx.toGlobal(p.position)); p.position.set(a.x, a.y); p.scale.set(PS / n.scale.x * hubs[p.home].scale.x);
+    arcMove(p, { x:(k%4 - 1.5)*22, y:-8 + Math.floor(k/4)*10 }, 50, 28, () => {});
+    if (n.state === "idle") { n.state = "gather"; n.t = 0; }
+    else n.t = Math.min(n.t, .2); // 有人加入就延長整隊時間
+    god(`${p.cr.name} 加入〔${n.w.name}〕的隊伍。三秒後出發，可以再拖人過來。`); }
+  function depart(n){ n.state = "run"; n.t = 0; n.dur = 14 + n.party.length*2; n.events = [.3, .62].map(x => x + Math.random()*.08); const names = n.party.map(p=>p.cr.name);
+    addLog("runStart", `${names.join("、")} 進入〔${n.w.name}〕。`); god(`〔${n.w.name}〕開門了。${names.join("、")} 走進光裡。`);
+    n.party.forEach((p, k) => { const b = new PIXI.Sprite(TEX.glow); b.anchor.set(.5, 1); b.scale.set(.25, 1.6); b.blendMode = "add"; b.position.set(p.x, p.y); n.addChild(b);
+      tween(40, (e) => { p.alpha = 1 - e; p.scale.y = p.scale.x * (1 + e*1.5); b.alpha = Math.sin(e*Math.PI); }, () => { p.visible = false; b.destroy(); }); });
+    look(n); }
+  const EVENTS = [
+    { k:"roomPass", c:0xfff1c8, t:(n,a)=>`〔${n.w.name}〕：${a} 找到一條沒人走過的路。` },
+    { k:"roomFail", c:0xe0533a, t:(n,a)=>`〔${n.w.name}〕：${a} 被暗處的東西抓了一下，掛彩了。`, hurt:true },
+    { k:"roomPass", c:0xfff1c8, t:(n,a)=>`〔${n.w.name}〕：小隊在廢墟裡撿到一箱補給。` },
+  ];
+  function event(n){ const p = n.party[Math.floor(Math.random()*n.party.length)]; const ev = EVENTS[Math.floor(Math.random()*EVENTS.length)];
+    const txt = ev.t(n, p.cr.name); addLog(ev.k, txt); n.last = txt; n.flag.visible = true; n.lastHurt = !!ev.hurt; if (ev.hurt) p.hurtRun = true;
+    const fl = new PIXI.Sprite(TEX.glow); fl.anchor.set(.5); fl.position.set(0, -30); fl.tint = ev.c; fl.blendMode = "add"; n.addChild(fl); tween(36, (e) => { fl.alpha = Math.sin(e*Math.PI); fl.scale.set(.6 + e*1.4); }, () => fl.destroy());
+    if (!lite) for (let i = 0; i < 7; i++) { const s = new PIXI.Sprite(TEX.smoke); s.anchor.set(.5); s.position.set((Math.random()-.5)*60, -10); n.addChild(s); const vx = (Math.random()-.5)*.6; tween(90 + i*6, (e) => { s.y = -10 - e*90; s.x += vx; s.scale.set(.6 + e*1.6); s.alpha = (1-e)*.8; }, () => s.destroy()); }
+    look(n); }
+  function finish(n){ const party = n.party.slice(); n.party = []; n.state = "idle"; n.t = 0; n.prog.clear();
+    const pts = 180 + Math.floor(Math.random()*160), tax = Math.round(pts*.6); bank += tax; $("bank").textContent = bank.toLocaleString();
+    const txt = `〔${n.w.name}〕通關！帶回 ${pts} 積分，稅後入公庫 ${tax}。`; addLog("runEnd", txt); n.last = txt; god(`${party.map(p=>p.cr.name).join("、")} 回來了。${txt}`);
+    party.forEach((p, k) => setTimeout(() => fallBack(p, k, k === 0 ? `+${tax}` : null), k*350)); }
+  // 回程：從天空掉回傳送門，落地後走回原本的房間
+  function fallBack(p, k, label){ const P = hubs.portal; P.crowd.addChild(p); p.visible = true; p.alpha = 1; p.scale.set(PS); p.away = false; p.moving = true;
+    const tgt = { x:(k - 1)*26, y:16 }; const start = P.crowd.toLocal(world.toGlobal({ x: P.baseX + tgt.x*.5, y: -120 })); p.position.set(tgt.x, start.y);
+    const trail = new PIXI.Sprite(TEX.glow); trail.anchor.set(.5, 1); trail.scale.set(.18, 1.4); trail.blendMode = "add"; p.addChildAt(trail, 0);
+    tween(50, (e) => { const q = e*e; p.y = start.y + (tgt.y - start.y)*q; trail.alpha = 1 - e*.6; }, () => { trail.destroy(); p.y = tgt.y;
+      const sw = new PIXI.Graphics(); P.crowd.addChild(sw); tween(30, (e) => { sw.clear().ellipse(p.x, p.y + 2, 10 + e*50, 3 + e*14).stroke({ width:2, color:0xfff1c8, alpha:1-e }); }, () => sw.destroy());
+      if (label) floatText(P, label, 0xb88a14);
+      if (p.hurtRun) { floatText(P, `${p.cr.name} 受傷`, 0xb3261e, 40); }
+      bubble(p, p.hurtRun ? "hurt" : "heart", p.hurtRun ? `${p.cr.name}：「下次換別人走前面。」` : `${p.cr.name}：「我回來了，晚餐吃什麼？」`, p.hurtRun ? "injury" : "social");
+      setTimeout(() => { tween(24, (e) => { p.alpha = 1 - e; }, () => { const H = hubs[p.home]; H.crowd.addChild(p); arrange(p.home); arrange("portal"); p.position.set(p.hx, p.hy); p.moving = false; p.hurtRun = false; tween(24, (e) => { p.alpha = e; }); }); }, 3500 / speed * 1.5); }); }
+  function floatText(host, s, col, dy = 0){ const t = new PIXI.Text({ text:s, style:{ fontFamily:'"Noto Serif TC"', fontWeight:"900", fontSize:28, fill:col, stroke:{ color:0xffffff, width:5 } } }); t.anchor.set(.5); t.position.set(0, -90 - dy); host.addChild(t); tween(110, (e) => { t.y = -90 - dy - e*50; t.alpha = e < .7 ? 1 : (1-e)/.3; }, () => t.destroy()); }
+  let lookAt = null; function look(n){ lookAt = n; }
+
+  // 對話泡泡：掛在小人頭上，點了才出現文字
+  function bubble(p, icon, text, kind, life){ if (p.bub) p.bub.destroy(); const b = new PIXI.Container(); b.position.set(12, -64);
+    const bg = new PIXI.Graphics(); cloud(bg); const ic = new PIXI.Graphics(); ic.position.set(0, -1); ICON[icon](ic); b.addChild(bg, ic); b.icon = icon;
+    if (text) { b.eventMode = "static"; b.cursor = "pointer"; b.hitArea = new PIXI.Rectangle(-24,-22,48,44); b.on("pointerdown", (e) => e.stopPropagation()); b.on("pointertap", (e) => { e.stopPropagation(); showSay(p, text); b.destroy(); p.bub = null; }); }
+    else { tween(life || 70, (e) => { b.alpha = e > .8 ? (1-e)/.2 : 1; }, () => { if (p.bub === b) { b.destroy(); p.bub = null; } }); }
+    b.scale.set(0); tween(14, (e) => { b.scale.set(e < .7 ? e/.7*1.15 : 1.15 - (e-.7)/.3*.15); });
+    p.addChild(b); p.bub = b; if (kind) addLog(kind, text.replace(/^.+?：「(.+)」$/, `${p.cr.name} 說：「$1」`)); }
+  const emote = (p, icon, life) => bubble(p, icon, null, null, life);
+  window.bubble = bubble;
+  function ambient(){ const room = Object.keys(AMB)[Math.floor(Math.random()*5)]; const cands = hubs[room].crowd.children.filter(p => !p.moving && !p.bub); if (!cands.length) return; const p = cands[Math.floor(Math.random()*cands.length)];
+    const [k, g, t] = AMB[room][Math.floor(Math.random()*AMB[room].length)]; bubble(p, g, t, null); addLog(k, t); }
+
+  // 每格更新
+  let t = 0, ambT = 0;
+  app.ticker.add((tk) => { const dt = tk.deltaTime; t += dt/60; const sdt = dt * speed / 2;
+    rays.rotation = Math.sin(t*.25)*.05; rays.alpha = .8 + Math.sin(t*.8)*.2; halo.scale.set(2.6 + Math.sin(t*1.2)*.12); ring.rotation += .002*dt; column.alpha = .4 + Math.sin(t*1.3)*.08;
+    const tgt = lookAt ? { x:(lookAt.x - G.x)*.03, y:(lookAt.y - G.y)*.03 } : { x:Math.sin(t*.4)*6, y:Math.cos(t*.3)*3 }; pupil.x += (Math.max(-26, Math.min(26, tgt.x)) - pupil.x)*.05; pupil.y += (Math.max(-12, Math.min(14, tgt.y)) - pupil.y)*.05;
+    for (const f of fogs) { if (lite && f.layer > 0) { f.visible = false; continue; } f.visible = true; f.x += f.speed*dt; if (f.x > LYT.W + 300) f.x = -300; }
+    for (const id in hubs) { const n = hubs[id]; n.y = n.baseY + Math.sin(t*.7 + n.baseX)*4; }
+    fglow.alpha = .6 + Math.sin(t*9)*.15 + Math.sin(t*5.3)*.1; portalGlow.alpha = .35 + Math.sin(t*2)*.1;
+    for (const n of duns) { n.y = n.baseY + Math.sin(t*.6 + n.phase)*6; const hot = n.hot && dragging; n.glow.alpha = hot ? 1 : dragging ? .8 : .5; n.glow.scale.set(hot ? 1.7 : 1.25); n.scale.set((isPort ? 1 : .95) * (hot ? 1.08 : 1));
+      if (n.state === "gather") { n.t += sdt/60/3; n.prog.clear().arc(0, -48, 32, -Math.PI/2, -Math.PI/2 + n.t*Math.PI*2).stroke({ width:4, color:0xffffff }); if (n.t >= 1) depart(n); }
+      else if (n.state === "run") { n.t += sdt/60/n.dur; n.prog.clear().ellipse(0, 0, 70, 22).stroke({ width:3, color:0xffffff, alpha:.35 }).arc(0, -48, 32, -Math.PI/2, -Math.PI/2 + n.t*Math.PI*2).stroke({ width:4, color:0x2a2320, alpha:.75 });
+        while (n.events.length && n.t >= n.events[0]) { n.events.shift(); event(n); } if (n.t >= 1) finish(n); } }
+    for (const p of people) if (!p.moving && !p.away) p.body.y = Math.sin(t*2 + p.phase)*1.1;
+    for (const p of people) if (p.bub) { p.bub.y = -62 + Math.sin(t*3 + p.phase)*1.5; }
+    motes.forEach((m, i) => { m.visible = !lite || i < 35; m.y -= m.vy*dt; m.x += Math.sin(t + i)*.15; if (m.y < -10) { m.y = LYT.H + 10; m.x = Math.random()*LYT.W; } });
+    for (let k = tweens.length - 1; k >= 0; k--) { const tw = tweens[k]; tw.t += dt; const e = Math.min(1, tw.t / tw.dur); tw.fn(e); if (e >= 1) { tweens.splice(k, 1); tw.done?.(); } }
+    if (!REDUCED) { ambT += sdt; if (ambT > 60*6) { ambT = 0; ambient(); } }
+    if (sayFor) placeSay(sayFor);
+  });
+
+  window.reflow = () => { try { app.ticker.maxFPS = lite ? 30 : 0; app.renderer.resolution = lite ? 1 : Math.min(devicePixelRatio, 2); app.resize(); layout(); } catch {} };
+  window.altarBeam = () => { const b = new PIXI.Sprite(TEX.glow); b.anchor.set(.5, 1); b.scale.set(.9, 3.5); b.blendMode = "add"; b.alpha = 0; hubs.altar.addChild(b); tween(60, (e) => { b.alpha = Math.sin(e*Math.PI); }, () => b.destroy()); };
+  window.forgeSpark = () => { for (let i = 0; i < 14; i++) { const s = new PIXI.Sprite(TEX.mote); s.anchor.set(.5); s.tint = 0xffb04a; s.blendMode = "add"; s.scale.set(.5); s.position.set(0, -26); forge.addChild(s); const vx = (Math.random()-.5)*4, vy = -2 - Math.random()*3; tween(40, (e) => { s.x += vx; s.y += vy + e*6; s.alpha = 1 - e; }, () => s.destroy()); } };
+  window.spawnRecruit = (r) => { const cr = { name:r.name, rank:r.rank, pow: r.rank==="S"?120:r.rank==="A"?78:50, san:80, room:"dorm", tag:r.tag, st:"剛報到" }; CREW.push(cr); const p = addPerson(cr, CREW.length - 1); hubs.dorm.crowd.removeChild(p); hubs.altar.crowd.addChild(p); arrange("altar"); altarBeam();
+    p.alpha = 0; tween(40, (e) => p.alpha = e, () => { bubble(p, "star", `${r.name}：${r.line.replace(/[「」]/g,"")}`, null); setTimeout(() => { hubs.dorm.crowd.addChild(p); arrange("dorm"); arrange("altar"); p.position.set(p.hx, p.hy); }, 6000); }); };
+
+  // 開場：預先放幾個泡泡，並讓一個副本島正在探索中（截圖看得出狀態）
+  bubble(people[5], "sleep", "方小滿：「再五分鐘……」", null);
+  bubble(people[6], "hurt", "葉知秋：「我的理智值還剩多少？算了，不要告訴我。」", null);
+  bubble(people[0], "bang", "林曉夏：「誰把木樁換成鐵的了？」", null);
+  bubble(people[3], "heart", "蘇芷晴：「老闆說今天的情報買一送一。」", null);
+  bubble(people[1], "sleep", "周子衡：「我只是閉眼瞄準。」", null);
+  const d0 = duns[2]; [people[7]].forEach(p => { hubs[p.home].crowd.removeChild(p); const gp = { x:0, y:0 }; fx.addChild(p); joinParty(d0, p); });
+  d0.t = 1; depart(d0); d0.t = .45; d0.events = d0.events.filter(x => x > .5); event(d0);
+  if (location.hash === "#drag") demoDrag();
+  function demoDrag(){ const p = people[4]; startDrag(p); const n = duns[0]; const gp = n.getGlobalPosition(); const a = world.toLocal({ x: gp.x, y: gp.y - 10 }); p.position.set(a.x + 10, a.y + 10); n.hot = true; $("drag").textContent = `放開：派 ${p.cr.name} 去〔${n.w.name}〕`; }
+}
+
+/* 點小人：他說的話（有泡泡）或角色卡 */
+let sayFor = null;
+function showSay(p, text){ const el = $("say"); const [who, ...rest] = text.split("："); el.innerHTML = `<small>${esc(who)}</small>${esc(rest.join("："))}`; el.style.display = "block"; sayFor = p; placeSay(p); coachOff(); }
+function placeSay(p){ const g = p.getGlobalPosition(); const s = p.worldTransform.a; const el = $("say"); el.style.left = Math.max(150, Math.min(innerWidth - 150, g.x)) + "px"; el.style.top = (g.y - 70*s) + "px"; }
+function hideSay(){ $("say").style.display = "none"; sayFor = null; }
+function tapPerson(p){ if (p.bub) { p.bub.emit("pointertap", { stopPropagation(){} }); return; } openPerson(p); }
+
+function openPerson(p){ const c = p.cr, L = LOOKS[c.name] || {};
+  const acc = ["head","hand","back"].filter(k=>L[k]).map(k=>`<span>${ACC_NAME[L[k][0]]}</span>`).join("");
+  openSheet("person", c.name, `${c.rank} 級・${c.tag}・在${HUBN[p.home]}`, `<div class="row" style="border:0">${avatarSvg(c.name)}<div><div class="acc">${acc}</div><div class="meta">無臉小白人。配件是可疊的圖層：頭飾、手持物、背飾各一層；情緒畫在頭上的漫畫雲裡。</div></div></div>
+  <div class="stat"><div><span>戰力</span><b>${c.pow}</b></div><div><span>理智</span><b>${c.san}</b></div><div><span>狀態</span><b style="font-size:16px">${esc(c.st)}</b></div></div>
+  <div class="hint">要派遣：把 ${esc(c.name)} 直接拖到天上的副本島。</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-go="forge">去鍛造台強化</button><button class="btn" disabled>休息一天（展示用）</button></div>`); }
+function openHub(id){ if (id === "altar") return openAltar(); if (id === "portal") return openPortal();
+  const n = window._hubs?.[id]; const ps = CREW.filter(c => c.room === id);
+  const eff = { dorm:"休息時理智恢復 +4／天", canteen:"吃飯時體力恢復，傷勢恢復加快", training:"訓練時戰力成長；右邊是鍛造台", shop:"買補給與配件（展示用）" }[id];
+  openSheet("hub", HUBN[id], eff, `${ps.map(c=>`<div class="row">${avatarSvg(c.name)}<div><div class="nm">${esc(c.name)}</div><div class="meta">${c.rank} 級・${esc(c.tag)}・${esc(c.st)}</div></div></div>`).join("") || `<p class="meta">現在沒有人在這裡。</p>`}
+  ${id==="shop"?`<div class="hint">商店的配件之後可以直接穿到小白人身上（換一層圖層）。</div>`:""}`); }
+function openAltar(){ openSheet("altar", "祭壇・公開招募", "主神在祭壇上方睜開眼睛", `<p>每次招募 300 積分。抽到的人會從祭壇的光裡走出來，直接住進宿舍。</p>
+  <div class="row"><span class="rk S">S</span><div class="meta">機率 3%</div><span class="rk A">A</span><div class="meta">12%</div><span class="rk">B</span><div class="meta">85%（展示用）</div></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn gold" id="doGacha">公開招募一次</button></div>`); $("doGacha").onclick = gacha; }
+function openForge(){ openSheet("forge", "鍛造台・強化", "點強化，火星會從鍛造台噴出來", CREW.slice(0, 8).map((c,i)=>`<div class="row">${avatarSvg(c.name)}<div><div class="nm">${esc(c.name)}</div><div class="meta">戰力 <b id="pw${i}">${c.pow}</b></div></div><div class="r"><button class="btn" data-up="${i}">強化 +5（120）</button></div></div>`).join("")); }
+function openPortal(){ const runs = window._duns.filter(n => n.state !== "idle");
+  openSheet("portal", "傳送門", "派遣方式：把小白人拖到天上的副本島", `${runs.map(n=>`<div class="row"><div><div class="nm">〔${esc(n.w.name)}〕</div><div class="meta">${n.state==="gather"?"整隊中":"探索中"}・${n.party.map(p=>esc(p.cr.name)).join("、")}</div></div><div class="bar"><i style="width:${Math.round(n.t*100)}%"></i></div></div>`).join("") || `<p class="meta">目前沒有隊伍在外面。</p>`}
+  <div class="hint">天上的六座島是第一章的副本。之後章節的島會從雲裡浮上來。</div><div class="wgrid">${[1,2,3,4,5].map(ch=>`<div class="chrow">${CH_NAMES[ch]}</div>`+WORLDS.filter(w=>w.ch===ch).map(w=>{ const s = skyOf(w); return `<div class="w ${ch>1?"lock":""}"><svg viewBox="0 0 24 12" preserveAspectRatio="none"><rect width="24" height="12" fill="${s.mid}"/><rect y="8" width="24" height="4" fill="${s.land}"/></svg><div>${esc(w.name)}</div></div>`; }).join("")).join("")}</div>`); }
+function openDungeon(n){ const s = skyOf(n.w); const st = n.state === "idle" ? "空閒" : n.state === "gather" ? "整隊中" : `探索中 ${Math.round(n.t*100)}%`;
+  n.flag.visible = false;
+  openSheet("dun", n.w.name, `${CH_NAMES[n.w.ch]}${n.w.boss?"・尾王":""}・${st}`, `<div style="height:70px;border-radius:12px;background:linear-gradient(${s.top},${s.mid} 60%,${s.low})"></div>
+  ${n.party.length?`<p>隊伍：${n.party.map(p=>esc(p.cr.name)).join("、")}</p>`:""}${n.last?`<p class="serif">${esc(n.last)}</p>`:""}
+  <div class="hint">${n.state === "run" ? "隊伍回來時會從天上掉回傳送門。" : "把小白人拖到這座島上就會加入隊伍，三秒後出發。"}</div>`); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-up]"); if (b) { const i = +b.dataset.up; CREW[i].pow += 5; $("pw"+i).textContent = CREW[i].pow; window.forgeSpark?.(); addLog("system", `${CREW[i].name} 在鍛造台強化了裝備，戰力 +5。`); }
+  const g = e.target.closest("[data-go]"); if (g) openForge(); });
+
+let ri = 0;
+function gacha(){ const r = RECRUITS[ri++ % RECRUITS.length]; closeSheet(); window.altarBeam?.(); god("祭壇的光柱升起，有人應召而來。");
+  setTimeout(() => { $("rrank").textContent = r.rank; $("rav").innerHTML = avatarSvg(r.name).replace('class="av"', ""); $("rname").textContent = `${r.name}・${r.tag}`; $("rline").textContent = r.line; $("reveal").classList.add("on"); }, 700);
+  $("rnext").onclick = () => { $("reveal").classList.remove("on"); addLog("gacha", `公開招募：${r.rank} 級 ${r.name} 從祭壇的光裡走了出來。`); window.spawnRecruit?.(r); }; }
+window.gacha = gacha;
+
+$("speed").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; speed = +b.dataset.s; [...$("speed").children].forEach(x => x.classList.toggle("on", x === b)); };
+$("openSet").onclick = () => { openSheet("set", "設定與效能", "", `<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="lite" ${lite?"checked":""}> 省電模式</label>
+  <p class="meta">目前 <b id="fps2">–</b>。高畫質：光塵 140 顆、三層霧、跟螢幕一樣的解析度。省電：光塵 35 顆、一層霧、不冒煙、解析度 1 倍、最高 30 fps。</p>
+  <p class="meta">畫面全部是 PixiJS（WebGL）向量，小白人的配件也是向量圖層，所以加新角色不用畫新圖。沒有 WebGL 的裝置要退回 CSS 版。</p><p class="meta">展示用假資料，不接真存檔。</p>`);
+  $("lite").onchange = (e) => { lite = e.target.checked; window.reflow?.(); }; fpsMeter($("fps2")); };
+setTimeout(() => window._duns && 0, 0);
+boot().then(() => { window._duns = duns; window._hubs = hubs; window._dbg = { app, openAltar, openPerson, openForge, openDungeon, people, duns }; god("第 47 天。主神打卡上班，今天也請大家活著回來。"); });
+}
+</script>
+</body>
+</html>

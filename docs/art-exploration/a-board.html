@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 A：白棋桌遊</title>
+<meta name="claude:search" content="主神空間打工日記的美術探索預覽，方向 A「白棋桌遊」。主神空間被畫成桌上的手繪棋盤，輪迴者是白色棋子，日誌是一卷收據紙，副本是一疊各有圖騰的牌。可以點棋子、派遣、翻開公開招募與副本牌庫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --paper:#f4f1ea; --paper2:#fbfaf6; --ink:#1b1b1d; --muted:#5d5a55;
+  --dorm:#ffdf8e; --canteen:#ffad9c; --training:#9fe0c4; --shop:#c9b6ff; --portal:#94d3ff;
+  --c1:#ff6b57; --c2:#f2a922; --c3:#7d62ff; --c4:#1fa98f; --c5:#3657f0;
+  --gold:#e0a613; --bad:#e2412b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .05 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --hard:4px 4px 0 var(--ink);
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--paper) var(--grain);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body.lite{--grain:none}
+h1,h2,h3,.hand{font-family:"Huninn","Noto Sans TC",sans-serif;font-weight:400}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--c5);outline-offset:2px}
+
+/* 頂欄：籌碼 */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 22px;border-bottom:2px solid var(--ink);background:var(--paper2) var(--grain)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Huninn,sans-serif;font-size:22px;letter-spacing:.06em}
+.brand small{display:block;font-size:12px;color:var(--muted);letter-spacing:.2em}
+.orb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff8dc,#f6cf55 45%,#c98d00);box-shadow:0 0 0 2px var(--ink),0 0 18px 4px rgba(224,166,19,.55)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-left:8px}
+.chip{display:flex;align-items:baseline;gap:8px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.chip b{font-size:19px;font-variant-numeric:tabular-nums}
+.chip span{font-size:12px;color:var(--muted)}
+.day{display:flex;align-items:center;gap:8px}
+.track{display:flex;gap:3px}
+.track i{width:9px;height:14px;border:1.5px solid var(--ink);border-radius:3px;background:#fff}
+.track i.on{background:var(--ink)}
+.speed{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.speed button{border:0;background:none;padding:6px 11px;min-height:36px;font-weight:700}
+.speed button+button{border-left:2px solid var(--ink)}
+.speed button.on{background:var(--ink);color:#fff}
+.pill{border:2px solid var(--ink);border-radius:999px;background:#fff;padding:8px 18px;min-height:42px;font-weight:700;box-shadow:var(--hard);transition:transform .08s,box-shadow .08s}
+.pill:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.pill.dark{background:var(--ink);color:#fff}
+.pill.hot{background:var(--c1);}
+.ml{margin-left:auto}
+
+/* 版面 */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:22px;padding:20px 22px 26px}
+@media(max-width:1050px){.wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* 棋盤 */
+.board{position:relative;aspect-ratio:16/9.4;border:2.5px solid var(--ink);border-radius:18px;background:#fffdf7 var(--grain);box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+.board svg.rough{position:absolute;inset:0;width:100%;height:100%}
+.tile-label{position:absolute;font-family:Huninn,sans-serif;font-size:clamp(14px,1.6vw,21px);padding:2px 12px;background:#fff;border:2px solid var(--ink);border-radius:999px;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--ink);z-index:3;pointer-events:none}
+.tile-label small{font-family:"Noto Sans TC";font-size:11px;color:var(--muted);margin-left:6px}
+.god{position:absolute;left:50%;top:1.5%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;z-index:4;font-family:Huninn;font-size:13px;background:var(--ink);color:#fff;padding:4px 14px 4px 5px;border-radius:999px}
+.god .orb{width:22px;height:22px;box-shadow:0 0 14px 4px rgba(224,166,19,.7);animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 26px 9px rgba(224,166,19,.85)}}
+
+/* 白棋 */
+.pawn{position:absolute;width:48px;margin:-66px 0 0 -24px;z-index:5;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;transition:left 1.1s cubic-bezier(.5,0,.3,1),top 1.1s cubic-bezier(.5,0,.3,1)}
+.pawn svg{width:42px;height:57px;overflow:visible;filter:drop-shadow(3px 3px 0 var(--ink))}
+.pawn .nm{margin-top:4px;font-size:11px;font-weight:700;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:0 7px;white-space:nowrap}
+.pawn .bub{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:11px;background:var(--ink);color:#fff;border-radius:8px;padding:1px 7px;white-space:nowrap;opacity:0;transition:opacity .2s}
+.pawn:hover .bub,.pawn.sel .bub{opacity:1}
+.pawn.sel svg{transform:translateY(-8px);filter:drop-shadow(3px 11px 0 var(--ink))}
+.pawn.sel .nm{background:var(--ink);color:#fff}
+.pawn.hurt svg{transform:rotate(-10deg)}
+.pawn.hop svg{animation:hop .55s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-14px)}}
+.pawn.gone{opacity:0;transform:scale(.4);transition:opacity .4s,transform .4s,left 1.1s,top 1.1s}
+.trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
+
+/* 選取後的行動條：小人跟操作接在一起 */
+.tray{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.tray .hint{font-size:14px;color:var(--muted)}
+.tray .hint b{color:var(--ink)}
+.tray .pill.go{font-size:17px;padding:10px 26px}
+
+/* 副本牌 */
+.deck-h{display:flex;align-items:baseline;gap:12px;margin:24px 0 10px}
+.deck-h h2{margin:0;font-size:22px}
+.deck-h p{margin:0;color:var(--muted);font-size:13px}
+.deck{display:flex;gap:14px;overflow-x:auto;padding:4px 6px 14px;scroll-snap-type:x mandatory}
+.wcard{flex:0 0 132px;scroll-snap-align:start;position:relative;height:178px;border:2px solid var(--ink);border-radius:14px;background:#fff;box-shadow:var(--hard);overflow:hidden;text-align:left;padding:0;transition:transform .15s}
+.wcard:hover{transform:translateY(-6px) rotate(-1.5deg)}
+.wcard.pick{transform:translateY(-10px);outline:3px solid var(--ink);outline-offset:3px}
+.wcard .band{height:66px;background:var(--cc);position:relative;border-bottom:2px solid var(--ink)}
+.wcard .band::after{content:"";position:absolute;inset:0;background:var(--pat);opacity:.35}
+.wcard svg.mo{position:absolute;z-index:1;right:8px;top:8px;width:46px;height:46px;color:var(--ink);stroke-width:1.8}
+.wcard .no{position:absolute;z-index:1;left:9px;top:7px;font-size:11px;font-weight:900;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:0 7px}
+.wcard .sh{display:block;font-family:Huninn;font-size:34px;line-height:1;margin:12px 10px 4px}
+.wcard .fn{display:block;font-size:12px;margin:0 10px;color:var(--muted)}
+.wcard .rk{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700}
+.wcard.boss{background:var(--ink);color:#fff}
+.wcard.boss .fn{color:#ddd}
+.wcard.boss .band{border-color:#fff}
+.wcard.boss::before{content:"尾王";position:absolute;right:-26px;bottom:16px;transform:rotate(-35deg);background:var(--bad);color:#fff;font-size:11px;font-weight:900;padding:2px 30px;z-index:2}
+.wcard.lock{filter:grayscale(1);opacity:.5}
+.pat1{--pat:repeating-linear-gradient(135deg,#000 0 3px,transparent 3px 11px)}
+.pat2{--pat:radial-gradient(#000 1.6px,transparent 2px) 0 0/10px 10px}
+.pat3{--pat:repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 9px),repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 9px)}
+.pat4{--pat:repeating-conic-gradient(#000 0 25%,transparent 0 50%) 0 0/14px 14px}
+.pat5{--pat:radial-gradient(circle at 50% 120%,transparent 0 9px,#000 9px 11px,transparent 11px) 0 0/22px 14px}
+
+/* 收據日誌 */
+.receipt{position:relative;background:#fff;border:2px solid var(--ink);box-shadow:var(--hard);padding:0 0 18px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);min-height:520px}
+.receipt::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-12px;height:12px;background:linear-gradient(-45deg,transparent 8px,#fff 0) 0 0/16px 12px,linear-gradient(45deg,transparent 8px,#fff 0) 0 0/16px 12px}
+.printer{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.printer h2{margin:0;font-size:19px;letter-spacing:.06em}
+.rec{margin-left:auto;font-size:12px;display:flex;align-items:center;gap:6px}
+.rec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:2px dashed #cfcac0}
+.filters button{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:3px 11px;font-size:13px;min-height:32px}
+.filters button.on{background:var(--ink);color:#fff}
+.log{list-style:none;margin:0;padding:6px 16px;overflow-y:auto;flex:1;font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-size:16px;line-height:1.6}
+.log li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px dashed #d8d3c8}
+.log li.new{animation:print .6s ease-out}
+@keyframes print{from{clip-path:inset(0 0 100% 0);transform:translateY(-8px)}}
+.stamp{width:40px;height:40px;border-radius:50%;border:2px solid var(--sc,#999);color:var(--sc,#999);display:grid;place-items:center;font-family:"Noto Sans TC";font-size:11px;font-weight:900;transform:rotate(-12deg);margin-top:2px}
+.log .d{font-family:"Noto Sans TC";font-size:11px;color:var(--muted);display:block}
+.k-death{--sc:var(--bad)} .k-runEnd{--sc:var(--ink)} .k-gacha{--sc:var(--c3)} .k-roomFail,.k-injury{--sc:var(--c1)} .k-relation,.k-drama{--sc:#d9468a} .k-runStart{--sc:var(--c5)} .k-roomPass{--sc:var(--c4)}
+.log li.k-death{background:#ffe9e5}
+
+/* 名冊（棋子卡） */
+.roster{display:flex;gap:10px;overflow-x:auto;padding:4px 6px 12px}
+.pcard{flex:0 0 150px;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:9px 11px;box-shadow:3px 3px 0 var(--ink)}
+.pcard.sel{background:var(--ink);color:#fff}
+.pcard .r{float:right;font-family:Huninn;font-size:18px;line-height:1}
+.pcard .meta{font-size:12px;opacity:.75;display:flex;justify-content:space-between;margin-top:3px}
+.bar{height:6px;border:1.5px solid currentColor;border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:currentColor}
+
+/* 彈窗 */
+.modal{position:fixed;inset:0;background:rgba(27,27,29,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.sheet{background:var(--paper2) var(--grain);border:2.5px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:22px 24px;max-width:min(1100px,100%);max-height:92vh;overflow:auto;position:relative}
+.sheet h3{margin:0 0 6px;font-size:26px}
+.x{position:absolute;right:14px;top:12px}
+.grid30{display:grid;grid-template-columns:repeat(6,132px);gap:16px 14px;margin-top:14px}
+@media(max-width:960px){.grid30{grid-template-columns:repeat(auto-fill,132px)}}
+.chrow{grid-column:1/-1;font-family:Huninn;font-size:16px;display:flex;align-items:center;gap:8px;margin-top:6px}
+.chrow i{width:14px;height:14px;border-radius:50%;background:var(--cc);border:2px solid var(--ink)}
+
+/* 公開招募 */
+.gacha{width:min(560px,100%);text-align:center}
+.flip{perspective:900px;width:220px;height:300px;margin:18px auto}
+.flip .inner{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.flip.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:2.5px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.face.back{background:var(--ink) repeating-linear-gradient(45deg,#2b2b2e 0 8px,#1b1b1d 8px 16px);color:#fff;font-family:Huninn;font-size:22px}
+.face.front{transform:rotateY(180deg);background:#fff}
+.face.front .big{font-family:Huninn;font-size:88px;line-height:1;color:var(--rc)}
+.face.front svg{width:64px;height:84px;filter:drop-shadow(3px 3px 0 var(--ink))}
+.face.front b{font-size:24px;font-family:Huninn;font-weight:400}
+.quote{font-family:"LXGW WenKai TC",serif;font-size:17px;min-height:28px}
+.bits{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bits i{position:absolute;top:40%;left:50%;width:10px;height:14px;border:1.5px solid var(--ink);background:var(--bc);animation:burst 1.2s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+/* 效能面板 */
+.perf{margin-top:18px;border:2px dashed var(--ink);border-radius:12px;padding:10px 14px;background:#fff}
+.perf summary{cursor:pointer;font-weight:700}
+.perf p{margin:.4em 0;font-size:14px}
+.perf label{display:inline-flex;gap:6px;align-items:center;font-size:14px;margin-right:14px}
+.fps{font-variant-numeric:tabular-nums;font-weight:700}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="orb"></span><div>主神空間<small>打工日記</small></div></div>
+  <div class="chips">
+    <div class="chip"><span>主神公庫</span><b>12,480</b></div>
+    <div class="chip"><span>稅率</span><b>40%</b></div>
+    <div class="chip"><span>結晶</span><b>36</b></div>
+    <div class="chip day"><span>第 47 天</span><div class="track" id="track"></div></div>
+  </div>
+  <div class="speed" role="group" aria-label="速度"><button>1x</button><button class="on">2x</button><button>5x</button><button>10x</button></div>
+  <button class="pill dark">暫停</button>
+  <button class="pill ml" id="openGacha">公開招募</button>
+</header>
+
+<div class="wrap">
+  <section>
+    <div class="board" id="board">
+      <svg class="rough" id="rough"></svg>
+      <svg class="trail" id="trail" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="god"><span class="orb"></span>主神正在看</div>
+    </div>
+
+    <div class="tray">
+      <span class="hint" id="hint">點棋子挑人，再選一張副本牌。</span>
+      <button class="pill dark go" id="go" disabled>派遣</button>
+      <button class="pill" id="clr">取消選取</button>
+      <button class="pill">商店</button>
+      <button class="pill">物資</button>
+      <button class="pill">更多</button>
+    </div>
+
+    <div class="deck-h"><h2>副本牌</h2><p>第一章已解鎖。每張牌一個顏色、一個圖騰、一個兩字簡稱。</p><button class="pill ml" id="openAll">看全部 30 張</button></div>
+    <div class="deck" id="deck"></div>
+
+    <div class="deck-h"><h2>棋子</h2><p>點卡片跟點棋盤上的棋子是同一件事。</p></div>
+    <div class="roster" id="roster"></div>
+
+    <details class="perf">
+      <summary>效能取捨（<span class="fps" id="fps">–</span>）</summary>
+      <p>這個方向幾乎全靠 CSS 與一次性的 SVG：紙紋是 feTurbulence 產生的靜態圖，只畫一次；手繪框線用 Rough.js 在載入與視窗縮放時畫一次，不逐格重畫。會動的只有棋子位移（transform／left、top transition）與收據新增一行。</p>
+      <p>低階裝置建議：關掉紙紋（大面積半透明圖會增加合成成本），棋子跳動改成單次位移。</p>
+      <label><input type="checkbox" id="lite"> 省電模式（關紙紋、關跳動）</label>
+    </details>
+    <p class="note">展示用假資料，不接真存檔。副本名稱取自現行 repo 的世界列表。</p>
+  </section>
+
+  <aside class="receipt">
+    <div class="printer"><h2>主神監控日記</h2><span class="rec">印製中</span></div>
+    <div class="filters" id="filters"></div>
+    <ul class="log" id="log"></ul>
+  </aside>
+</div>
+
+<div class="modal" id="mAll"><div class="sheet"><button class="pill x" data-close>關閉</button><h3>副本牌庫・30 張</h3><p class="note" style="margin:0">同章同底色與花紋，圖騰和兩字簡稱逐張不同；尾王是黑牌加紅斜帶。</p><div class="grid30" id="grid30"></div></div></div>
+<div class="modal" id="mGacha"><div class="sheet gacha"><button class="pill x" data-close>關閉</button><h3>公開招募</h3><p class="note" style="margin:0">點牌背翻開。再點一次換下一位。</p><div class="flip" id="flip"><div class="inner"><div class="face back">翻開合約</div><div class="face front" id="front"></div></div></div><p class="quote" id="quote"></p><div class="bits" id="bits"></div></div></div>
+
+<script>var rough=function(){"use strict";function t(t,e,s){if(t&&t.length){const[n,o]=e,a=Math.PI/180*s,h=Math.cos(a),r=Math.sin(a);for(const e of t){const[t,s]=e;e[0]=(t-n)*h-(s-o)*r+n,e[1]=(t-n)*r+(s-o)*h+o}}}function e(t,e){return t[0]===e[0]&&t[1]===e[1]}function s(s,n,o,a=1){const h=o,r=Math.max(n,.1),i=s[0]&&s[0][0]&&"number"==typeof s[0][0]?[s]:s,c=[0,0];if(h)for(const e of i)t(e,c,h);const l=function(t,s,n){const o=[];for(const s of t){const t=[...s];e(t[0],t[t.length-1])||t.push([t[0][0],t[0][1]]),t.length>2&&o.push(t)}const a=[];s=Math.max(s,.1);const h=[];for(const t of o)for(let e=0;e<t.length-1;e++){const s=t[e],n=t[e+1];if(s[1]!==n[1]){const t=Math.min(s[1],n[1]);h.push({ymin:t,ymax:Math.max(s[1],n[1]),x:t===s[1]?s[0]:n[0],islope:(n[0]-s[0])/(n[1]-s[1])})}}if(h.sort(((t,e)=>t.ymin<e.ymin?-1:t.ymin>e.ymin?1:t.x<e.x?-1:t.x>e.x?1:t.ymax===e.ymax?0:(t.ymax-e.ymax)/Math.abs(t.ymax-e.ymax))),!h.length)return a;let r=[],i=h[0].ymin,c=0;for(;r.length||h.length;){if(h.length){let t=-1;for(let e=0;e<h.length&&!(h[e].ymin>i);e++)t=e;h.splice(0,t+1).forEach((t=>{r.push({s:i,edge:t})}))}if(r=r.filter((t=>!(t.edge.ymax<=i))),r.sort(((t,e)=>t.edge.x===e.edge.x?0:(t.edge.x-e.edge.x)/Math.abs(t.edge.x-e.edge.x))),(1!==n||c%s==0)&&r.length>1)for(let t=0;t<r.length;t+=2){const e=t+1;if(e>=r.length)break;const s=r[t].edge,n=r[e].edge;a.push([[Math.round(s.x),i],[Math.round(n.x),i]])}i+=n,r.forEach((t=>{t.edge.x=t.edge.x+n*t.edge.islope})),c++}return a}(i,r,a);if(h){for(const e of i)t(e,c,-h);!function(e,s,n){const o=[];e.forEach((t=>o.push(...t))),t(o,s,n)}(l,c,-h)}return l}function n(t,e){var n;const o=e.hachureAngle+90;let a=e.hachureGap;a<0&&(a=4*e.strokeWidth),a=Math.round(Math.max(a,.1));let h=1;return e.roughness>=1&&((null===(n=e.randomizer)||void 0===n?void 0:n.next())||Math.random())>.7&&(h=a),s(t,a,o,h||1)}class o{constructor(t){this.helper=t}fillPolygons(t,e){return this._fillPolygons(t,e)}_fillPolygons(t,e){const s=n(t,e);return{type:"fillSketch",ops:this.renderLines(s,e)}}renderLines(t,e){const s=[];for(const n of t)s.push(...this.helper.doubleLineOps(n[0][0],n[0][1],n[1][0],n[1][1],e));return s}}function a(t){const e=t[0],s=t[1];return Math.sqrt(Math.pow(e[0]-s[0],2)+Math.pow(e[1]-s[1],2))}class h extends o{fillPolygons(t,e){let s=e.hachureGap;s<0&&(s=4*e.strokeWidth),s=Math.max(s,.1);const o=n(t,Object.assign({},e,{hachureGap:s})),h=Math.PI/180*e.hachureAngle,r=[],i=.5*s*Math.cos(h),c=.5*s*Math.sin(h);for(const[t,e]of o)a([t,e])&&r.push([[t[0]-i,t[1]+c],[...e]],[[t[0]+i,t[1]-c],[...e]]);return{type:"fillSketch",ops:this.renderLines(r,e)}}}class r extends o{fillPolygons(t,e){const s=this._fillPolygons(t,e),n=Object.assign({},e,{hachureAngle:e.hachureAngle+90}),o=this._fillPolygons(t,n);return s.ops=s.ops.concat(o.ops),s}}class i{constructor(t){this.helper=t}fillPolygons(t,e){const s=n(t,e=Object.assign({},e,{hachureAngle:0}));return this.dotsOnLines(s,e)}dotsOnLines(t,e){const s=[];let n=e.hachureGap;n<0&&(n=4*e.strokeWidth),n=Math.max(n,.1);let o=e.fillWeight;o<0&&(o=e.strokeWidth/2);const h=n/4;for(const r of t){const t=a(r),i=t/n,c=Math.ceil(i)-1,l=t-c*n,u=(r[0][0]+r[1][0])/2-n/4,p=Math.min(r[0][1],r[1][1]);for(let t=0;t<c;t++){const a=p+l+t*n,r=u-h+2*Math.random()*h,i=a-h+2*Math.random()*h,c=this.helper.ellipse(r,i,o,o,e);s.push(...c.ops)}}return{type:"fillSketch",ops:s}}}class c{constructor(t){this.helper=t}fillPolygons(t,e){const s=n(t,e);return{type:"fillSketch",ops:this.dashedLine(s,e)}}dashedLine(t,e){const s=e.dashOffset<0?e.hachureGap<0?4*e.strokeWidth:e.hachureGap:e.dashOffset,n=e.dashGap<0?e.hachureGap<0?4*e.strokeWidth:e.hachureGap:e.dashGap,o=[];return t.forEach((t=>{const h=a(t),r=Math.floor(h/(s+n)),i=(h+n-r*(s+n))/2;let c=t[0],l=t[1];c[0]>l[0]&&(c=t[1],l=t[0]);const u=Math.atan((l[1]-c[1])/(l[0]-c[0]));for(let t=0;t<r;t++){const a=t*(s+n),h=a+s,r=[c[0]+a*Math.cos(u)+i*Math.cos(u),c[1]+a*Math.sin(u)+i*Math.sin(u)],l=[c[0]+h*Math.cos(u)+i*Math.cos(u),c[1]+h*Math.sin(u)+i*Math.sin(u)];o.push(...this.helper.doubleLineOps(r[0],r[1],l[0],l[1],e))}})),o}}class l{constructor(t){this.helper=t}fillPolygons(t,e){const s=e.hachureGap<0?4*e.strokeWidth:e.hachureGap,o=e.zigzagOffset<0?s:e.zigzagOffset,a=n(t,e=Object.assign({},e,{hachureGap:s+o}));return{type:"fillSketch",ops:this.zigzagLines(a,o,e)}}zigzagLines(t,e,s){const n=[];return t.forEach((t=>{const o=a(t),h=Math.round(o/(2*e));let r=t[0],i=t[1];r[0]>i[0]&&(r=t[1],i=t[0]);const c=Math.atan((i[1]-r[1])/(i[0]-r[0]));for(let t=0;t<h;t++){const o=2*t*e,a=2*(t+1)*e,h=Math.sqrt(2*Math.pow(e,2)),i=[r[0]+o*Math.cos(c),r[1]+o*Math.sin(c)],l=[r[0]+a*Math.cos(c),r[1]+a*Math.sin(c)],u=[i[0]+h*Math.cos(c+Math.PI/4),i[1]+h*Math.sin(c+Math.PI/4)];n.push(...this.helper.doubleLineOps(i[0],i[1],u[0],u[1],s),...this.helper.doubleLineOps(u[0],u[1],l[0],l[1],s))}})),n}}const u={};class p{constructor(t){this.seed=t}next(){return this.seed?(2**31-1&(this.seed=Math.imul(48271,this.seed)))/2**31:Math.random()}}const f=0,d=1,g=2,M={A:7,a:7,C:6,c:6,H:1,h:1,L:2,l:2,M:2,m:2,Q:4,q:4,S:4,s:4,T:2,t:2,V:1,v:1,Z:0,z:0};function k(t,e){return t.type===e}function b(t){const e=[],s=function(t){const e=new Array;for(;""!==t;)if(t.match(/^([ \t\r\n,]+)/))t=t.substr(RegExp.$1.length);else if(t.match(/^([aAcChHlLmMqQsStTvVzZ])/))e[e.length]={type:f,text:RegExp.$1},t=t.substr(RegExp.$1.length);else{if(!t.match(/^(([-+]?[0-9]+(\.[0-9]*)?|[-+]?\.[0-9]+)([eE][-+]?[0-9]+)?)/))return[];e[e.length]={type:d,text:`${parseFloat(RegExp.$1)}`},t=t.substr(RegExp.$1.length)}return e[e.length]={type:g,text:""},e}(t);let n="BOD",o=0,a=s[o];for(;!k(a,g);){let h=0;const r=[];if("BOD"===n){if("M"!==a.text&&"m"!==a.text)return b("M0,0"+t);o++,h=M[a.text],n=a.text}else k(a,d)?h=M[n]:(o++,h=M[a.text],n=a.text);if(!(o+h<s.length))throw new Error("Path data ended short");for(let t=o;t<o+h;t++){const e=s[t];if(!k(e,d))throw new Error("Param not a number: "+n+","+e.text);r[r.length]=+e.text}if("number"!=typeof M[n])throw new Error("Bad segment: "+n);{const t={key:n,data:r};e.push(t),o+=h,a=s[o],"M"===n&&(n="L"),"m"===n&&(n="l")}}return e}function y(t){let e=0,s=0,n=0,o=0;const a=[];for(const{key:h,data:r}of t)switch(h){case"M":a.push({key:"M",data:[...r]}),[e,s]=r,[n,o]=r;break;case"m":e+=r[0],s+=r[1],a.push({key:"M",data:[e,s]}),n=e,o=s;break;case"L":a.push({key:"L",data:[...r]}),[e,s]=r;break;case"l":e+=r[0],s+=r[1],a.push({key:"L",data:[e,s]});break;case"C":a.push({key:"C",data:[...r]}),e=r[4],s=r[5];break;case"c":{const t=r.map(((t,n)=>n%2?t+s:t+e));a.push({key:"C",data:t}),e=t[4],s=t[5];break}case"Q":a.push({key:"Q",data:[...r]}),e=r[2],s=r[3];break;case"q":{const t=r.map(((t,n)=>n%2?t+s:t+e));a.push({key:"Q",data:t}),e=t[2],s=t[3];break}case"A":a.push({key:"A",data:[...r]}),e=r[5],s=r[6];break;case"a":e+=r[5],s+=r[6],a.push({key:"A",data:[r[0],r[1],r[2],r[3],r[4],e,s]});break;case"H":a.push({key:"H",data:[...r]}),e=r[0];break;case"h":e+=r[0],a.push({key:"H",data:[e]});break;case"V":a.push({key:"V",data:[...r]}),s=r[0];break;case"v":s+=r[0],a.push({key:"V",data:[s]});break;case"S":a.push({key:"S",data:[...r]}),e=r[2],s=r[3];break;case"s":{const t=r.map(((t,n)=>n%2?t+s:t+e));a.push({key:"S",data:t}),e=t[2],s=t[3];break}case"T":a.push({key:"T",data:[...r]}),e=r[0],s=r[1];break;case"t":e+=r[0],s+=r[1],a.push({key:"T",data:[e,s]});break;case"Z":case"z":a.push({key:"Z",data:[]}),e=n,s=o}return a}function m(t){const e=[];let s="",n=0,o=0,a=0,h=0,r=0,i=0;for(const{key:c,data:l}of t){switch(c){case"M":e.push({key:"M",data:[...l]}),[n,o]=l,[a,h]=l;break;case"C":e.push({key:"C",data:[...l]}),n=l[4],o=l[5],r=l[2],i=l[3];break;case"L":e.push({key:"L",data:[...l]}),[n,o]=l;break;case"H":n=l[0],e.push({key:"L",data:[n,o]});break;case"V":o=l[0],e.push({key:"L",data:[n,o]});break;case"S":{let t=0,a=0;"C"===s||"S"===s?(t=n+(n-r),a=o+(o-i)):(t=n,a=o),e.push({key:"C",data:[t,a,...l]}),r=l[0],i=l[1],n=l[2],o=l[3];break}case"T":{const[t,a]=l;let h=0,c=0;"Q"===s||"T"===s?(h=n+(n-r),c=o+(o-i)):(h=n,c=o);const u=n+2*(h-n)/3,p=o+2*(c-o)/3,f=t+2*(h-t)/3,d=a+2*(c-a)/3;e.push({key:"C",data:[u,p,f,d,t,a]}),r=h,i=c,n=t,o=a;break}case"Q":{const[t,s,a,h]=l,c=n+2*(t-n)/3,u=o+2*(s-o)/3,p=a+2*(t-a)/3,f=h+2*(s-h)/3;e.push({key:"C",data:[c,u,p,f,a,h]}),r=t,i=s,n=a,o=h;break}case"A":{const t=Math.abs(l[0]),s=Math.abs(l[1]),a=l[2],h=l[3],r=l[4],i=l[5],c=l[6];if(0===t||0===s)e.push({key:"C",data:[n,o,i,c,i,c]}),n=i,o=c;else if(n!==i||o!==c){x(n,o,i,c,t,s,a,h,r).forEach((function(t){e.push({key:"C",data:t})})),n=i,o=c}break}case"Z":e.push({key:"Z",data:[]}),n=a,o=h}s=c}return e}function w(t,e,s){return[t*Math.cos(s)-e*Math.sin(s),t*Math.sin(s)+e*Math.cos(s)]}function x(t,e,s,n,o,a,h,r,i,c){const l=(u=h,Math.PI*u/180);var u;let p=[],f=0,d=0,g=0,M=0;if(c)[f,d,g,M]=c;else{[t,e]=w(t,e,-l),[s,n]=w(s,n,-l);const h=(t-s)/2,c=(e-n)/2;let u=h*h/(o*o)+c*c/(a*a);u>1&&(u=Math.sqrt(u),o*=u,a*=u);const p=o*o,k=a*a,b=p*k-p*c*c-k*h*h,y=p*c*c+k*h*h,m=(r===i?-1:1)*Math.sqrt(Math.abs(b/y));g=m*o*c/a+(t+s)/2,M=m*-a*h/o+(e+n)/2,f=Math.asin(parseFloat(((e-M)/a).toFixed(9))),d=Math.asin(parseFloat(((n-M)/a).toFixed(9))),t<g&&(f=Math.PI-f),s<g&&(d=Math.PI-d),f<0&&(f=2*Math.PI+f),d<0&&(d=2*Math.PI+d),i&&f>d&&(f-=2*Math.PI),!i&&d>f&&(d-=2*Math.PI)}let k=d-f;if(Math.abs(k)>120*Math.PI/180){const t=d,e=s,r=n;d=i&&d>f?f+120*Math.PI/180*1:f+120*Math.PI/180*-1,p=x(s=g+o*Math.cos(d),n=M+a*Math.sin(d),e,r,o,a,h,0,i,[d,t,g,M])}k=d-f;const b=Math.cos(f),y=Math.sin(f),m=Math.cos(d),P=Math.sin(d),v=Math.tan(k/4),S=4/3*o*v,O=4/3*a*v,L=[t,e],T=[t+S*y,e-O*b],D=[s+S*P,n-O*m],A=[s,n];if(T[0]=2*L[0]-T[0],T[1]=2*L[1]-T[1],c)return[T,D,A].concat(p);{p=[T,D,A].concat(p);const t=[];for(let e=0;e<p.length;e+=3){const s=w(p[e][0],p[e][1],l),n=w(p[e+1][0],p[e+1][1],l),o=w(p[e+2][0],p[e+2][1],l);t.push([s[0],s[1],n[0],n[1],o[0],o[1]])}return t}}const P={randOffset:function(t,e){return G(t,e)},randOffsetWithRange:function(t,e,s){return E(t,e,s)},ellipse:function(t,e,s,n,o){const a=T(s,n,o);return D(t,e,o,a).opset},doubleLineOps:function(t,e,s,n,o){return $(t,e,s,n,o,!0)}};function v(t,e,s,n,o){return{type:"path",ops:$(t,e,s,n,o)}}function S(t,e,s){const n=(t||[]).length;if(n>2){const o=[];for(let e=0;e<n-1;e++)o.push(...$(t[e][0],t[e][1],t[e+1][0],t[e+1][1],s));return e&&o.push(...$(t[n-1][0],t[n-1][1],t[0][0],t[0][1],s)),{type:"path",ops:o}}return 2===n?v(t[0][0],t[0][1],t[1][0],t[1][1],s):{type:"path",ops:[]}}function O(t,e,s,n,o){return function(t,e){return S(t,!0,e)}([[t,e],[t+s,e],[t+s,e+n],[t,e+n]],o)}function L(t,e){if(t.length){const s="number"==typeof t[0][0]?[t]:t,n=j(s[0],1*(1+.2*e.roughness),e),o=e.disableMultiStroke?[]:j(s[0],1.5*(1+.22*e.roughness),z(e));for(let t=1;t<s.length;t++){const a=s[t];if(a.length){const t=j(a,1*(1+.2*e.roughness),e),s=e.disableMultiStroke?[]:j(a,1.5*(1+.22*e.roughness),z(e));for(const e of t)"move"!==e.op&&n.push(e);for(const t of s)"move"!==t.op&&o.push(t)}}return{type:"path",ops:n.concat(o)}}return{type:"path",ops:[]}}function T(t,e,s){const n=Math.sqrt(2*Math.PI*Math.sqrt((Math.pow(t/2,2)+Math.pow(e/2,2))/2)),o=Math.ceil(Math.max(s.curveStepCount,s.curveStepCount/Math.sqrt(200)*n)),a=2*Math.PI/o;let h=Math.abs(t/2),r=Math.abs(e/2);const i=1-s.curveFitting;return h+=G(h*i,s),r+=G(r*i,s),{increment:a,rx:h,ry:r}}function D(t,e,s,n){const[o,a]=F(n.increment,t,e,n.rx,n.ry,1,n.increment*E(.1,E(.4,1,s),s),s);let h=q(o,null,s);if(!s.disableMultiStroke&&0!==s.roughness){const[o]=F(n.increment,t,e,n.rx,n.ry,1.5,0,s),a=q(o,null,s);h=h.concat(a)}return{estimatedPoints:a,opset:{type:"path",ops:h}}}function A(t,e,s,n,o,a,h,r,i){const c=t,l=e;let u=Math.abs(s/2),p=Math.abs(n/2);u+=G(.01*u,i),p+=G(.01*p,i);let f=o,d=a;for(;f<0;)f+=2*Math.PI,d+=2*Math.PI;d-f>2*Math.PI&&(f=0,d=2*Math.PI);const g=2*Math.PI/i.curveStepCount,M=Math.min(g/2,(d-f)/2),k=V(M,c,l,u,p,f,d,1,i);if(!i.disableMultiStroke){const t=V(M,c,l,u,p,f,d,1.5,i);k.push(...t)}return h&&(r?k.push(...$(c,l,c+u*Math.cos(f),l+p*Math.sin(f),i),...$(c,l,c+u*Math.cos(d),l+p*Math.sin(d),i)):k.push({op:"lineTo",data:[c,l]},{op:"lineTo",data:[c+u*Math.cos(f),l+p*Math.sin(f)]})),{type:"path",ops:k}}function _(t,e){const s=m(y(b(t))),n=[];let o=[0,0],a=[0,0];for(const{key:t,data:h}of s)switch(t){case"M":a=[h[0],h[1]],o=[h[0],h[1]];break;case"L":n.push(...$(a[0],a[1],h[0],h[1],e)),a=[h[0],h[1]];break;case"C":{const[t,s,o,r,i,c]=h;n.push(...Z(t,s,o,r,i,c,a,e)),a=[i,c];break}case"Z":n.push(...$(a[0],a[1],o[0],o[1],e)),a=[o[0],o[1]]}return{type:"path",ops:n}}function I(t,e){const s=[];for(const n of t)if(n.length){const t=e.maxRandomnessOffset||0,o=n.length;if(o>2){s.push({op:"move",data:[n[0][0]+G(t,e),n[0][1]+G(t,e)]});for(let a=1;a<o;a++)s.push({op:"lineTo",data:[n[a][0]+G(t,e),n[a][1]+G(t,e)]})}}return{type:"fillPath",ops:s}}function C(t,e){return function(t,e){let s=t.fillStyle||"hachure";if(!u[s])switch(s){case"zigzag":u[s]||(u[s]=new h(e));break;case"cross-hatch":u[s]||(u[s]=new r(e));break;case"dots":u[s]||(u[s]=new i(e));break;case"dashed":u[s]||(u[s]=new c(e));break;case"zigzag-line":u[s]||(u[s]=new l(e));break;default:s="hachure",u[s]||(u[s]=new o(e))}return u[s]}(e,P).fillPolygons(t,e)}function z(t){const e=Object.assign({},t);return e.randomizer=void 0,t.seed&&(e.seed=t.seed+1),e}function W(t){return t.randomizer||(t.randomizer=new p(t.seed||0)),t.randomizer.next()}function E(t,e,s,n=1){return s.roughness*n*(W(s)*(e-t)+t)}function G(t,e,s=1){return E(-t,t,e,s)}function $(t,e,s,n,o,a=!1){const h=a?o.disableMultiStrokeFill:o.disableMultiStroke,r=R(t,e,s,n,o,!0,!1);if(h)return r;const i=R(t,e,s,n,o,!0,!0);return r.concat(i)}function R(t,e,s,n,o,a,h){const r=Math.pow(t-s,2)+Math.pow(e-n,2),i=Math.sqrt(r);let c=1;c=i<200?1:i>500?.4:-.0016668*i+1.233334;let l=o.maxRandomnessOffset||0;l*l*100>r&&(l=i/10);const u=l/2,p=.2+.2*W(o);let f=o.bowing*o.maxRandomnessOffset*(n-e)/200,d=o.bowing*o.maxRandomnessOffset*(t-s)/200;f=G(f,o,c),d=G(d,o,c);const g=[],M=()=>G(u,o,c),k=()=>G(l,o,c),b=o.preserveVertices;return a&&(h?g.push({op:"move",data:[t+(b?0:M()),e+(b?0:M())]}):g.push({op:"move",data:[t+(b?0:G(l,o,c)),e+(b?0:G(l,o,c))]})),h?g.push({op:"bcurveTo",data:[f+t+(s-t)*p+M(),d+e+(n-e)*p+M(),f+t+2*(s-t)*p+M(),d+e+2*(n-e)*p+M(),s+(b?0:M()),n+(b?0:M())]}):g.push({op:"bcurveTo",data:[f+t+(s-t)*p+k(),d+e+(n-e)*p+k(),f+t+2*(s-t)*p+k(),d+e+2*(n-e)*p+k(),s+(b?0:k()),n+(b?0:k())]}),g}function j(t,e,s){if(!t.length)return[];const n=[];n.push([t[0][0]+G(e,s),t[0][1]+G(e,s)]),n.push([t[0][0]+G(e,s),t[0][1]+G(e,s)]);for(let o=1;o<t.length;o++)n.push([t[o][0]+G(e,s),t[o][1]+G(e,s)]),o===t.length-1&&n.push([t[o][0]+G(e,s),t[o][1]+G(e,s)]);return q(n,null,s)}function q(t,e,s){const n=t.length,o=[];if(n>3){const a=[],h=1-s.curveTightness;o.push({op:"move",data:[t[1][0],t[1][1]]});for(let e=1;e+2<n;e++){const s=t[e];a[0]=[s[0],s[1]],a[1]=[s[0]+(h*t[e+1][0]-h*t[e-1][0])/6,s[1]+(h*t[e+1][1]-h*t[e-1][1])/6],a[2]=[t[e+1][0]+(h*t[e][0]-h*t[e+2][0])/6,t[e+1][1]+(h*t[e][1]-h*t[e+2][1])/6],a[3]=[t[e+1][0],t[e+1][1]],o.push({op:"bcurveTo",data:[a[1][0],a[1][1],a[2][0],a[2][1],a[3][0],a[3][1]]})}if(e&&2===e.length){const t=s.maxRandomnessOffset;o.push({op:"lineTo",data:[e[0]+G(t,s),e[1]+G(t,s)]})}}else 3===n?(o.push({op:"move",data:[t[1][0],t[1][1]]}),o.push({op:"bcurveTo",data:[t[1][0],t[1][1],t[2][0],t[2][1],t[2][0],t[2][1]]})):2===n&&o.push(...R(t[0][0],t[0][1],t[1][0],t[1][1],s,!0,!0));return o}function F(t,e,s,n,o,a,h,r){const i=[],c=[];if(0===r.roughness){t/=4,c.push([e+n*Math.cos(-t),s+o*Math.sin(-t)]);for(let a=0;a<=2*Math.PI;a+=t){const t=[e+n*Math.cos(a),s+o*Math.sin(a)];i.push(t),c.push(t)}c.push([e+n*Math.cos(0),s+o*Math.sin(0)]),c.push([e+n*Math.cos(t),s+o*Math.sin(t)])}else{const l=G(.5,r)-Math.PI/2;c.push([G(a,r)+e+.9*n*Math.cos(l-t),G(a,r)+s+.9*o*Math.sin(l-t)]);const u=2*Math.PI+l-.01;for(let h=l;h<u;h+=t){const t=[G(a,r)+e+n*Math.cos(h),G(a,r)+s+o*Math.sin(h)];i.push(t),c.push(t)}c.push([G(a,r)+e+n*Math.cos(l+2*Math.PI+.5*h),G(a,r)+s+o*Math.sin(l+2*Math.PI+.5*h)]),c.push([G(a,r)+e+.98*n*Math.cos(l+h),G(a,r)+s+.98*o*Math.sin(l+h)]),c.push([G(a,r)+e+.9*n*Math.cos(l+.5*h),G(a,r)+s+.9*o*Math.sin(l+.5*h)])}return[c,i]}function V(t,e,s,n,o,a,h,r,i){const c=a+G(.1,i),l=[];l.push([G(r,i)+e+.9*n*Math.cos(c-t),G(r,i)+s+.9*o*Math.sin(c-t)]);for(let a=c;a<=h;a+=t)l.push([G(r,i)+e+n*Math.cos(a),G(r,i)+s+o*Math.sin(a)]);return l.push([e+n*Math.cos(h),s+o*Math.sin(h)]),l.push([e+n*Math.cos(h),s+o*Math.sin(h)]),q(l,null,i)}function Z(t,e,s,n,o,a,h,r){const i=[],c=[r.maxRandomnessOffset||1,(r.maxRandomnessOffset||1)+.3];let l=[0,0];const u=r.disableMultiStroke?1:2,p=r.preserveVertices;for(let f=0;f<u;f++)0===f?i.push({op:"move",data:[h[0],h[1]]}):i.push({op:"move",data:[h[0]+(p?0:G(c[0],r)),h[1]+(p?0:G(c[0],r))]}),l=p?[o,a]:[o+G(c[f],r),a+G(c[f],r)],i.push({op:"bcurveTo",data:[t+G(c[f],r),e+G(c[f],r),s+G(c[f],r),n+G(c[f],r),l[0],l[1]]});return i}function Q(t){return[...t]}function H(t,e=0){const s=t.length;if(s<3)throw new Error("A curve must have at least three points.");const n=[];if(3===s)n.push(Q(t[0]),Q(t[1]),Q(t[2]),Q(t[2]));else{const s=[];s.push(t[0],t[0]);for(let e=1;e<t.length;e++)s.push(t[e]),e===t.length-1&&s.push(t[e]);const o=[],a=1-e;n.push(Q(s[0]));for(let t=1;t+2<s.length;t++){const e=s[t];o[0]=[e[0],e[1]],o[1]=[e[0]+(a*s[t+1][0]-a*s[t-1][0])/6,e[1]+(a*s[t+1][1]-a*s[t-1][1])/6],o[2]=[s[t+1][0]+(a*s[t][0]-a*s[t+2][0])/6,s[t+1][1]+(a*s[t][1]-a*s[t+2][1])/6],o[3]=[s[t+1][0],s[t+1][1]],n.push(o[1],o[2],o[3])}}return n}function N(t,e){return Math.pow(t[0]-e[0],2)+Math.pow(t[1]-e[1],2)}function B(t,e,s){const n=N(e,s);if(0===n)return N(t,e);let o=((t[0]-e[0])*(s[0]-e[0])+(t[1]-e[1])*(s[1]-e[1]))/n;return o=Math.max(0,Math.min(1,o)),N(t,J(e,s,o))}function J(t,e,s){return[t[0]+(e[0]-t[0])*s,t[1]+(e[1]-t[1])*s]}function K(t,e,s,n){const o=n||[];if(function(t,e){const s=t[e+0],n=t[e+1],o=t[e+2],a=t[e+3];let h=3*n[0]-2*s[0]-a[0];h*=h;let r=3*n[1]-2*s[1]-a[1];r*=r;let i=3*o[0]-2*a[0]-s[0];i*=i;let c=3*o[1]-2*a[1]-s[1];return c*=c,h<i&&(h=i),r<c&&(r=c),h+r}(t,e)<s){const s=t[e+0];if(o.length){(a=o[o.length-1],h=s,Math.sqrt(N(a,h)))>1&&o.push(s)}else o.push(s);o.push(t[e+3])}else{const n=.5,a=t[e+0],h=t[e+1],r=t[e+2],i=t[e+3],c=J(a,h,n),l=J(h,r,n),u=J(r,i,n),p=J(c,l,n),f=J(l,u,n),d=J(p,f,n);K([a,c,p,d],0,s,o),K([d,f,u,i],0,s,o)}var a,h;return o}function U(t,e){return X(t,0,t.length,e)}function X(t,e,s,n,o){const a=o||[],h=t[e],r=t[s-1];let i=0,c=1;for(let n=e+1;n<s-1;++n){const e=B(t[n],h,r);e>i&&(i=e,c=n)}return Math.sqrt(i)>n?(X(t,e,c+1,n,a),X(t,c,s,n,a)):(a.length||a.push(h),a.push(r)),a}function Y(t,e=.15,s){const n=[],o=(t.length-1)/3;for(let s=0;s<o;s++){K(t,3*s,e,n)}return s&&s>0?X(n,0,n.length,s):n}const tt="none";class et{constructor(t){this.defaultOptions={maxRandomnessOffset:2,roughness:1,bowing:1,stroke:"#000",strokeWidth:1,curveTightness:0,curveFitting:.95,curveStepCount:9,fillStyle:"hachure",fillWeight:-1,hachureAngle:-41,hachureGap:-1,dashOffset:-1,dashGap:-1,zigzagOffset:-1,seed:0,disableMultiStroke:!1,disableMultiStrokeFill:!1,preserveVertices:!1,fillShapeRoughnessGain:.8},this.config=t||{},this.config.options&&(this.defaultOptions=this._o(this.config.options))}static newSeed(){return Math.floor(Math.random()*2**31)}_o(t){return t?Object.assign({},this.defaultOptions,t):this.defaultOptions}_d(t,e,s){return{shape:t,sets:e||[],options:s||this.defaultOptions}}line(t,e,s,n,o){const a=this._o(o);return this._d("line",[v(t,e,s,n,a)],a)}rectangle(t,e,s,n,o){const a=this._o(o),h=[],r=O(t,e,s,n,a);if(a.fill){const o=[[t,e],[t+s,e],[t+s,e+n],[t,e+n]];"solid"===a.fillStyle?h.push(I([o],a)):h.push(C([o],a))}return a.stroke!==tt&&h.push(r),this._d("rectangle",h,a)}ellipse(t,e,s,n,o){const a=this._o(o),h=[],r=T(s,n,a),i=D(t,e,a,r);if(a.fill)if("solid"===a.fillStyle){const s=D(t,e,a,r).opset;s.type="fillPath",h.push(s)}else h.push(C([i.estimatedPoints],a));return a.stroke!==tt&&h.push(i.opset),this._d("ellipse",h,a)}circle(t,e,s,n){const o=this.ellipse(t,e,s,s,n);return o.shape="circle",o}linearPath(t,e){const s=this._o(e);return this._d("linearPath",[S(t,!1,s)],s)}arc(t,e,s,n,o,a,h=!1,r){const i=this._o(r),c=[],l=A(t,e,s,n,o,a,h,!0,i);if(h&&i.fill)if("solid"===i.fillStyle){const h=Object.assign({},i);h.disableMultiStroke=!0;const r=A(t,e,s,n,o,a,!0,!1,h);r.type="fillPath",c.push(r)}else c.push(function(t,e,s,n,o,a,h){const r=t,i=e;let c=Math.abs(s/2),l=Math.abs(n/2);c+=G(.01*c,h),l+=G(.01*l,h);let u=o,p=a;for(;u<0;)u+=2*Math.PI,p+=2*Math.PI;p-u>2*Math.PI&&(u=0,p=2*Math.PI);const f=(p-u)/h.curveStepCount,d=[];for(let t=u;t<=p;t+=f)d.push([r+c*Math.cos(t),i+l*Math.sin(t)]);return d.push([r+c*Math.cos(p),i+l*Math.sin(p)]),d.push([r,i]),C([d],h)}(t,e,s,n,o,a,i));return i.stroke!==tt&&c.push(l),this._d("arc",c,i)}curve(t,e){const s=this._o(e),n=[],o=L(t,s);if(s.fill&&s.fill!==tt)if("solid"===s.fillStyle){const e=L(t,Object.assign(Object.assign({},s),{disableMultiStroke:!0,roughness:s.roughness?s.roughness+s.fillShapeRoughnessGain:0}));n.push({type:"fillPath",ops:this._mergedShape(e.ops)})}else{const e=[],o=t;if(o.length){const t="number"==typeof o[0][0]?[o]:o;for(const n of t)n.length<3?e.push(...n):3===n.length?e.push(...Y(H([n[0],n[0],n[1],n[2]]),10,(1+s.roughness)/2)):e.push(...Y(H(n),10,(1+s.roughness)/2))}e.length&&n.push(C([e],s))}return s.stroke!==tt&&n.push(o),this._d("curve",n,s)}polygon(t,e){const s=this._o(e),n=[],o=S(t,!0,s);return s.fill&&("solid"===s.fillStyle?n.push(I([t],s)):n.push(C([t],s))),s.stroke!==tt&&n.push(o),this._d("polygon",n,s)}path(t,e){const s=this._o(e),n=[];if(!t)return this._d("path",n,s);t=(t||"").replace(/\n/g," ").replace(/(-\s)/g,"-").replace("/(ss)/g"," ");const o=s.fill&&"transparent"!==s.fill&&s.fill!==tt,a=s.stroke!==tt,h=!!(s.simplification&&s.simplification<1),r=function(t,e,s){const n=m(y(b(t))),o=[];let a=[],h=[0,0],r=[];const i=()=>{r.length>=4&&a.push(...Y(r,e)),r=[]},c=()=>{i(),a.length&&(o.push(a),a=[])};for(const{key:t,data:e}of n)switch(t){case"M":c(),h=[e[0],e[1]],a.push(h);break;case"L":i(),a.push([e[0],e[1]]);break;case"C":if(!r.length){const t=a.length?a[a.length-1]:h;r.push([t[0],t[1]])}r.push([e[0],e[1]]),r.push([e[2],e[3]]),r.push([e[4],e[5]]);break;case"Z":i(),a.push([h[0],h[1]])}if(c(),!s)return o;const l=[];for(const t of o){const e=U(t,s);e.length&&l.push(e)}return l}(t,1,h?4-4*(s.simplification||1):(1+s.roughness)/2),i=_(t,s);if(o)if("solid"===s.fillStyle)if(1===r.length){const e=_(t,Object.assign(Object.assign({},s),{disableMultiStroke:!0,roughness:s.roughness?s.roughness+s.fillShapeRoughnessGain:0}));n.push({type:"fillPath",ops:this._mergedShape(e.ops)})}else n.push(I(r,s));else n.push(C(r,s));return a&&(h?r.forEach((t=>{n.push(S(t,!1,s))})):n.push(i)),this._d("path",n,s)}opsToPath(t,e){let s="";for(const n of t.ops){const t="number"==typeof e&&e>=0?n.data.map((t=>+t.toFixed(e))):n.data;switch(n.op){case"move":s+=`M${t[0]} ${t[1]} `;break;case"bcurveTo":s+=`C${t[0]} ${t[1]}, ${t[2]} ${t[3]}, ${t[4]} ${t[5]} `;break;case"lineTo":s+=`L${t[0]} ${t[1]} `}}return s.trim()}toPaths(t){const e=t.sets||[],s=t.options||this.defaultOptions,n=[];for(const t of e){let e=null;switch(t.type){case"path":e={d:this.opsToPath(t),stroke:s.stroke,strokeWidth:s.strokeWidth,fill:tt};break;case"fillPath":e={d:this.opsToPath(t),stroke:tt,strokeWidth:0,fill:s.fill||tt};break;case"fillSketch":e=this.fillSketch(t,s)}e&&n.push(e)}return n}fillSketch(t,e){let s=e.fillWeight;return s<0&&(s=e.strokeWidth/2),{d:this.opsToPath(t),stroke:e.fill||tt,strokeWidth:s,fill:tt}}_mergedShape(t){return t.filter(((t,e)=>0===e||"move"!==t.op))}}class st{constructor(t,e){this.canvas=t,this.ctx=this.canvas.getContext("2d"),this.gen=new et(e)}draw(t){const e=t.sets||[],s=t.options||this.getDefaultOptions(),n=this.ctx,o=t.options.fixedDecimalPlaceDigits;for(const a of e)switch(a.type){case"path":n.save(),n.strokeStyle="none"===s.stroke?"transparent":s.stroke,n.lineWidth=s.strokeWidth,s.strokeLineDash&&n.setLineDash(s.strokeLineDash),s.strokeLineDashOffset&&(n.lineDashOffset=s.strokeLineDashOffset),this._drawToContext(n,a,o),n.restore();break;case"fillPath":{n.save(),n.fillStyle=s.fill||"";const e="curve"===t.shape||"polygon"===t.shape||"path"===t.shape?"evenodd":"nonzero";this._drawToContext(n,a,o,e),n.restore();break}case"fillSketch":this.fillSketch(n,a,s)}}fillSketch(t,e,s){let n=s.fillWeight;n<0&&(n=s.strokeWidth/2),t.save(),s.fillLineDash&&t.setLineDash(s.fillLineDash),s.fillLineDashOffset&&(t.lineDashOffset=s.fillLineDashOffset),t.strokeStyle=s.fill||"",t.lineWidth=n,this._drawToContext(t,e,s.fixedDecimalPlaceDigits),t.restore()}_drawToContext(t,e,s,n="nonzero"){t.beginPath();for(const n of e.ops){const e="number"==typeof s&&s>=0?n.data.map((t=>+t.toFixed(s))):n.data;switch(n.op){case"move":t.moveTo(e[0],e[1]);break;case"bcurveTo":t.bezierCurveTo(e[0],e[1],e[2],e[3],e[4],e[5]);break;case"lineTo":t.lineTo(e[0],e[1])}}"fillPath"===e.type?t.fill(n):t.stroke()}get generator(){return this.gen}getDefaultOptions(){return this.gen.defaultOptions}line(t,e,s,n,o){const a=this.gen.line(t,e,s,n,o);return this.draw(a),a}rectangle(t,e,s,n,o){const a=this.gen.rectangle(t,e,s,n,o);return this.draw(a),a}ellipse(t,e,s,n,o){const a=this.gen.ellipse(t,e,s,n,o);return this.draw(a),a}circle(t,e,s,n){const o=this.gen.circle(t,e,s,n);return this.draw(o),o}linearPath(t,e){const s=this.gen.linearPath(t,e);return this.draw(s),s}polygon(t,e){const s=this.gen.polygon(t,e);return this.draw(s),s}arc(t,e,s,n,o,a,h=!1,r){const i=this.gen.arc(t,e,s,n,o,a,h,r);return this.draw(i),i}curve(t,e){const s=this.gen.curve(t,e);return this.draw(s),s}path(t,e){const s=this.gen.path(t,e);return this.draw(s),s}}const nt="http://www.w3.org/2000/svg";class ot{constructor(t,e){this.svg=t,this.gen=new et(e)}draw(t){const e=t.sets||[],s=t.options||this.getDefaultOptions(),n=this.svg.ownerDocument||window.document,o=n.createElementNS(nt,"g"),a=t.options.fixedDecimalPlaceDigits;for(const h of e){let e=null;switch(h.type){case"path":e=n.createElementNS(nt,"path"),e.setAttribute("d",this.opsToPath(h,a)),e.setAttribute("stroke",s.stroke),e.setAttribute("stroke-width",s.strokeWidth+""),e.setAttribute("fill","none"),s.strokeLineDash&&e.setAttribute("stroke-dasharray",s.strokeLineDash.join(" ").trim()),s.strokeLineDashOffset&&e.setAttribute("stroke-dashoffset",`${s.strokeLineDashOffset}`);break;case"fillPath":e=n.createElementNS(nt,"path"),e.setAttribute("d",this.opsToPath(h,a)),e.setAttribute("stroke","none"),e.setAttribute("stroke-width","0"),e.setAttribute("fill",s.fill||""),"curve"!==t.shape&&"polygon"!==t.shape||e.setAttribute("fill-rule","evenodd");break;case"fillSketch":e=this.fillSketch(n,h,s)}e&&o.appendChild(e)}return o}fillSketch(t,e,s){let n=s.fillWeight;n<0&&(n=s.strokeWidth/2);const o=t.createElementNS(nt,"path");return o.setAttribute("d",this.opsToPath(e,s.fixedDecimalPlaceDigits)),o.setAttribute("stroke",s.fill||""),o.setAttribute("stroke-width",n+""),o.setAttribute("fill","none"),s.fillLineDash&&o.setAttribute("stroke-dasharray",s.fillLineDash.join(" ").trim()),s.fillLineDashOffset&&o.setAttribute("stroke-dashoffset",`${s.fillLineDashOffset}`),o}get generator(){return this.gen}getDefaultOptions(){return this.gen.defaultOptions}opsToPath(t,e){return this.gen.opsToPath(t,e)}line(t,e,s,n,o){const a=this.gen.line(t,e,s,n,o);return this.draw(a)}rectangle(t,e,s,n,o){const a=this.gen.rectangle(t,e,s,n,o);return this.draw(a)}ellipse(t,e,s,n,o){const a=this.gen.ellipse(t,e,s,n,o);return this.draw(a)}circle(t,e,s,n){const o=this.gen.circle(t,e,s,n);return this.draw(o)}linearPath(t,e){const s=this.gen.linearPath(t,e);return this.draw(s)}polygon(t,e){const s=this.gen.polygon(t,e);return this.draw(s)}arc(t,e,s,n,o,a,h=!1,r){const i=this.gen.arc(t,e,s,n,o,a,h,r);return this.draw(i)}curve(t,e){const s=this.gen.curve(t,e);return this.draw(s)}path(t,e){const s=this.gen.path(t,e);return this.draw(s)}}return{canvas:(t,e)=>new st(t,e),svg:(t,e)=>new ot(t,e),generator:t=>new et(t),newSeed:()=>et.newSeed()}}();
+</script>
+<script>
+{
+/* 共用假資料（三個預覽都用同一份，方便比較）。只是展示用，不接真存檔。 */
+const WORLDS = [
+  // [全名, 兩字簡稱, 圖騰, 章]
+  ["密室殺陣","殺陣","gear",1],["喪屍危城","危城","hand",1],["猛鬼宿舍","宿舍","door",1],["絕命荒島","荒島","palm",1],["極寒列車","列車","rail",1],["骸骨巨獸島","骸骨","skull",1,1],
+  ["漠北刀客行","刀客","blade",2],["血族古堡","古堡","fang",2],["黃沙古墓","古墓","pyramid",2],["蒸氣機甲城","機甲","chimney",2],["幽靈海盜灣","海盜","wave",2],["熔岩龍巢","龍巢","flame",2,1],
+  ["血月霧都","霧都","moon",3],["霓虹夜城","夜城","bolt",3],["百鬼夜行京","百鬼","torii",3],["浮空奧術塔","奧術","tower",3],["異星蟲巢","蟲巢","hive",3],["雷鳴天空城","天空","spear",3,1],
+  ["九州劍仙界","劍仙","sword",4],["幽冥斷界","斷界","scythe",4],["亞空間聖戰","聖戰","cross",4],["諸神黃昏庭","黃昏","tree",4],["太古凶獸荒原","凶獸","claw",4],["噬界虛空淵","虛空","vortex",4,1],
+  ["因果時鐘塔","時鐘","clock",5],["黑暗森林星海","星海","star",5],["舊日幻夢境","幻夢","eye",5],["混沌封神劫","封神","taiji",5],["戴森機械神國","戴森","sun",5],["原初神座中樞","神座","origin",5,1],
+].map(([name, short, motif, ch, boss], i) => ({ id: i, name, short, motif, ch, boss: !!boss }));
+
+/* 圖騰：24×24 線條圖，全部原創簡化幾何，不用 emoji、不用外部素材 */
+const MOTIFS = {
+  gear:'<circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
+  hand:'<path d="M8 20v-8M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 6-6 6H9.5L5 15.5a1.5 1.5 0 0 1 2.2-2"/>',
+  door:'<path d="M6 21V4h12v17M3 21h18"/><circle cx="15" cy="12.5" r="1"/><path d="M9 8h3"/>',
+  palm:'<path d="M12 21c0-5 1-9 0-12M12 9C9 6 5 6 3 8M12 9c3-3 7-3 9-1M12 9c-1-3-4-5-7-5M12 9c1-3 4-5 7-5M7 21h10"/>',
+  rail:'<path d="M7 3 4 21M17 3l3 18M5.5 8h13M5 13h14M4.4 18h15.2"/>',
+  skull:'<path d="M5 11a7 7 0 1 1 14 0v4h-2v4H7v-4H5z"/><circle cx="9.5" cy="11.5" r="1.6"/><circle cx="14.5" cy="11.5" r="1.6"/><path d="M11 19v-2M13 19v-2"/>',
+  blade:'<path d="M4 20 16 8l3-5-5 3L2 18M6 14l4 4"/>',
+  fang:'<path d="M3 6c3 2 6 2 9 0 3 2 6 2 9 0M7 7l2 7 2-6M13 8l2 6 2-7"/>',
+  pyramid:'<path d="M12 3 2 20h20zM12 3l3 17M7 12h7"/>',
+  chimney:'<path d="M4 21V12l5-3v3l5-3v3l5-3v12zM15 9V4h3v5"/><path d="M16 2.5c1-1 2-1 3 0"/>',
+  wave:'<path d="M2 15c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 20c2.5-3 5-3 7.5 0s5 3 7.5 0M12 4v8M8 7h8"/>',
+  flame:'<path d="M12 21c-4 0-7-3-7-7 0-4 4-6 4-10 2 2 3 4 3 6 1-1 2-2 2-4 3 2 5 5 5 8 0 4-3 7-7 7z"/><path d="M12 21c-2 0-3-1.5-3-3.5S12 14 12 12c1 2 3 3.5 3 5.5S14 21 12 21z"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  torii:'<path d="M2 5c6 1 14 1 20 0M4 9h16M7 6v15M17 6v15M12 6v3"/>',
+  tower:'<path d="M9 21V9l3-6 3 6v12M6 21h12M9 13h6M12 3v-1"/><circle cx="12" cy="16" r="1"/>',
+  hive:'<path d="M8 4h4l2 3.5-2 3.5H8L6 7.5zM14 9h4l2 3.5-2 3.5h-4l-2-3.5zM6 13h4l2 3.5-2 3.5H6l-2-3.5z"/>',
+  spear:'<path d="M12 2v20M12 2l-3 5h6zM8 12l4 2 4-2M6 6l-3 3 3 3M18 6l3 3-3 3"/>',
+  sword:'<path d="M12 2v15M9 17h6M12 17v5M10 2h4"/><path d="M5 20 19 6M19 20 5 6" opacity=".35"/>',
+  scythe:'<path d="M6 22 14 4M14 4c4 0 7 3 7 6-3-2-6-3-9-2"/>',
+  cross:'<path d="M12 2v20M5 8h14M8 5l8 6M16 5l-8 6" />',
+  tree:'<path d="M12 22V8M12 8 7 3M12 8l5-5M12 13l-6-3M12 13l6-3M12 22l-4-2M12 22l4-2"/>',
+  claw:'<path d="M5 3c2 6 2 12-1 18M11 2c2 6 2 13-1 19M17 3c2 6 2 12-1 18"/>',
+  vortex:'<path d="M12 12m-1 0a1 1 0 1 0 2 0 3 3 0 1 0-6 0 5 5 0 1 0 10 0 7 7 0 1 0-14 0 9 9 0 1 0 18 0"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3M12 3V1M12 23v-2"/>',
+  star:'<path d="M12 2l2.5 7.5H22l-6 4.5 2.3 7.5L12 17l-6.3 4.5L8 14 2 9.5h7.5z"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4 4l2 2M20 4l-2 2"/>',
+  taiji:'<circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/><circle cx="12" cy="7.5" r="1"/><circle cx="12" cy="16.5" r="1"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 2"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2"/>',
+  origin:'<rect x="5" y="5" width="14" height="14"/><rect x="9" y="9" width="6" height="6"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
+};
+const CH_NAMES = ["", "第一章", "第二章", "第三章", "第四章", "第五章"];
+
+const CREW = [
+  { name:"林曉夏", rank:"S", pow:128, san:72, room:"training", tag:"劍術", st:"待命" },
+  { name:"周子衡", rank:"A", pow:81, san:55, room:"dorm", tag:"狙擊", st:"休息" },
+  { name:"陳默",   rank:"A", pow:74, san:38, room:"canteen", tag:"醫療", st:"吃飯" },
+  { name:"蘇芷晴", rank:"B", pow:51, san:90, room:"shop", tag:"情報", st:"逛街" },
+  { name:"黎昊",   rank:"B", pow:47, san:61, room:"training", tag:"盾衛", st:"訓練" },
+  { name:"方小滿", rank:"C", pow:39, san:83, room:"dorm", tag:"幸運", st:"睡覺" },
+  { name:"葉知秋", rank:"B", pow:49, san:24, room:"canteen", tag:"爆破", st:"發呆", hurt:true },
+  { name:"沈一白", rank:"C", pow:36, san:70, room:"portal", tag:"偵查", st:"待命" },
+];
+const ROOMS = [
+  { id:"dorm", label:"宿舍" }, { id:"canteen", label:"餐廳" }, { id:"training", label:"訓練場" },
+  { id:"shop", label:"商店" }, { id:"portal", label:"傳送門" },
+];
+const LOG = [
+  ["system","第 47 天，主神打卡上班。今日維持費 1,240 已扣款。"],
+  ["runStart","林曉夏、黎昊、沈一白 進入〔猛鬼宿舍〕。"],
+  ["roomPass","午夜走廊：腳步聲在身後響起時，小隊集體停步、不回頭。"],
+  ["social","陳默在餐廳替葉知秋包紮，兩人一句話都沒說。"],
+  ["roomFail","公共浴室：黎昊聽見有人叫自己的名字，被鏡子裡的手拽了一下。"],
+  ["relation","周子衡 與 蘇芷晴 的關係變成「互相欠人情」。"],
+  ["gacha","公開招募：A 級 周子衡 簽下合約。"],
+  ["drama","方小滿 在宿舍偷偷把積分換成了糖果。"],
+  ["roomPass","舍監室：翻出舊名冊，把該燒的那一頁燒了。"],
+  ["runEnd","〔猛鬼宿舍〕通關！帶回 312 積分，稅後入公庫 187。"],
+  ["injury","葉知秋 理智跌到 24，需要休息 2 天。"],
+  ["death","〔血族古堡〕回報：一名外派輪迴者失聯。"],
+];
+const LOG_LABEL = { system:"系統", runStart:"出發", roomPass:"通過", roomFail:"受傷", social:"日常", relation:"關係", gacha:"招募", drama:"八卦", runEnd:"結算", injury:"傷勢", death:"死亡" };
+const RECRUITS = [
+  { name:"白夜", rank:"S", tag:"空間系", line:"「這裡比我上一個世界安靜多了。」" },
+  { name:"江遙", rank:"A", tag:"弓術", line:"「先說好，我只接有加班費的副本。」" },
+  { name:"羅小魚", rank:"B", tag:"治療", line:"「我會盡量不哭的。」" },
+];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const motifSvg = (m, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MOTIFS[m] || ""}</svg>`;
+
+/* 簡易 FPS 量測（給「效能取捨」面板用） */
+function fpsMeter(el) {
+  let n = 0, t0 = performance.now();
+  (function loop(t) { n++; if (t - t0 > 1000) { el.textContent = Math.round((n * 1000) / (t - t0)) + " fps"; n = 0; t0 = t; } requestAnimationFrame(loop); })(t0);
+}
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+
+const CH_C = ["", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+const RANK_C = { S:"var(--gold)", A:"var(--c3)", B:"var(--c5)", C:"var(--muted)" };
+const AREA = { // 棋盤上的格子（% 座標）
+  dorm:{x:2,y:14,w:46,h:42,c:"--dorm"}, canteen:{x:52,y:14,w:46,h:42,c:"--canteen"},
+  training:{x:2,y:60,w:30,h:37,c:"--training"}, shop:{x:35,y:60,w:28,h:37,c:"--shop"}, portal:{x:66,y:60,w:32,h:37,c:"--portal"},
+};
+const PAWN = '<svg viewBox="0 0 34 46"><path d="M17 3a6 6 0 0 1 3.6 10.8c2.4 1 3.6 2.6 3.6 4.4h-3c1 5 2.5 10 6.3 14.5 1.3 1.6 2 3 2 4.3H4.5c0-1.3.7-2.7 2-4.3C10.3 28.2 11.8 23.2 12.8 18.2h-3c0-1.8 1.2-3.4 3.6-4.4A6 6 0 0 1 17 3z" fill="#fff" stroke="#1b1b1d" stroke-width="2" stroke-linejoin="round"/><rect x="2.5" y="37" width="29" height="6.5" rx="3" fill="#fff" stroke="#1b1b1d" stroke-width="2"/></svg>';
+const PAWN_HURT = PAWN.replace('</svg>', '<path d="M11 24h12" stroke="#e2412b" stroke-width="3"/></svg>');
+
+const $ = (id) => document.getElementById(id);
+const board = $("board");
+const sel = new Set();
+let pick = null;
+
+// 天數軌道
+$("track").innerHTML = Array.from({length:10},(_, i)=>`<i class="${i<6?"on":""}"></i>`).join("");
+
+// 房間標籤
+const furniture = {
+  dorm:[[8,30,10,16],[22,30,10,16],[36,30,10,16],[60,30,10,16],[74,30,10,16],[40,70,24,14]],
+  canteen:[[10,28,40,12],[62,28,14,14],[16,64,20,14],[52,64,20,14]],
+  training:[[12,30,22,10],[60,26,14,14],[30,64,40,14]],
+  shop:[[10,28,30,14],[58,28,30,14],[30,62,40,12]],
+  portal:[],
+};
+function drawRough(){
+  const svg = $("rough"); svg.innerHTML = "";
+  const W = board.clientWidth, H = board.clientHeight;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const rc = rough.svg(svg);
+  const cs = getComputedStyle(document.documentElement);
+  for (const [id, a] of Object.entries(AREA)) {
+    const x = a.x/100*W, y = a.y/100*H, w = a.w/100*W, h = a.h/100*H;
+    svg.appendChild(rc.rectangle(x, y, w, h, { fill: cs.getPropertyValue(a.c).trim(), fillStyle:"solid", stroke:"#1b1b1d", strokeWidth:2.2, roughness:1.6, seed: id.length*7 }));
+    svg.appendChild(rc.rectangle(x+6, y+6, w-12, h-12, { fill:"rgba(0,0,0,.08)", fillStyle:"hachure", hachureGap:14, hachureAngle:-41, stroke:"none", roughness:1.2, seed:3 }));
+    for (const [fx, fy, fw, fh] of furniture[id]) svg.appendChild(rc.rectangle(x+fx/100*w, y+fy/100*h, fw/100*w, fh/100*h, { fill:"#fff", fillStyle:"solid", stroke:"#1b1b1d", strokeWidth:1.4, roughness:1.4, seed:fx+fy }));
+    if (id === "portal") {
+      const cx = x+w/2, cy = y+h*.56;
+      for (let r = 0; r < 3; r++) svg.appendChild(rc.ellipse(cx, cy, w*(.72-r*.18), h*(.5-r*.12), { stroke:"#1b1b1d", strokeWidth:1.8, roughness:2.2, seed:20+r, fill: r===2?"#fff":undefined, fillStyle:"solid" }));
+    }
+  }
+  // 從房間到傳送門的虛線路徑（選人時才顯示意義）
+  svg.appendChild(rc.curve([[W*.25,H*.5],[W*.45,H*.58],[W*.64,H*.66],[W*.82,H*.78]], { stroke:"#1b1b1d", strokeWidth:1.5, strokeLineDash:[6,8], roughness:1 }));
+}
+const labels = Object.entries(AREA).map(([id,a]) => {
+  const el = document.createElement("div"); el.className = "tile-label";
+  el.style.left = `calc(${a.x}% + 12px)`; el.style.top = `calc(${a.y}% - 12px)`;
+  const n = CREW.filter(c=>c.room===id).length;
+  el.innerHTML = `${ROOMS.find(r=>r.id===id).label}<small>${n} 人</small>`;
+  board.appendChild(el); return el;
+});
+
+// 棋子
+const slot = {};
+function spot(c){
+  const a = AREA[c.room]; const k = slot[c.room] = (slot[c.room] ?? -1) + 1;
+  return { x: a.x + a.w*(.2 + (k%3)*.3), y: a.y + a.h*(.5 + Math.floor(k/3)*.32) };
+}
+const pawns = CREW.map((c, i) => {
+  const b = document.createElement("button");
+  b.className = "pawn" + (c.hurt ? " hurt" : "");
+  b.setAttribute("aria-label", `${c.name}，${c.rank} 級，${c.st}`);
+  b.innerHTML = `<span class="bub">${esc(c.st)}・戰力 ${c.pow}</span>${c.hurt?PAWN_HURT:PAWN}<span class="nm">${esc(c.name)}</span>`;
+  const p = spot(c); b.style.left = p.x + "%"; b.style.top = p.y + "%";
+  b.onclick = () => toggle(i);
+  board.appendChild(b); return b;
+});
+
+// 名冊
+function renderRoster(){
+  $("roster").innerHTML = CREW.map((c,i)=>`<button class="pcard ${sel.has(i)?"sel":""}" data-i="${i}"><span class="r" style="color:${sel.has(i)?"#fff":RANK_C[c.rank]}">${c.rank}</span><b>${esc(c.name)}</b><div class="meta"><span>戰力 ${c.pow}</span><span>${esc(c.tag)}</span></div><div class="bar" title="理智 ${c.san}"><i style="width:${c.san}%"></i></div></button>`).join("");
+}
+$("roster").onclick = (e) => { const b = e.target.closest(".pcard"); if (b) toggle(+b.dataset.i); };
+
+function toggle(i){
+  if (pawns[i].classList.contains("gone")) return;
+  sel.has(i) ? sel.delete(i) : sel.size < 4 && sel.add(i);
+  pawns.forEach((p,j)=>p.classList.toggle("sel", sel.has(j)));
+  renderRoster(); hint();
+}
+function hint(){
+  const names = [...sel].map(i=>CREW[i].name).join("、");
+  const w = pick != null ? WORLDS[pick] : null;
+  $("hint").innerHTML = sel.size ? `已選 <b>${esc(names)}</b>（${sel.size}/4）${w?`，目標〔<b>${esc(w.name)}</b>〕`:"，再選一張副本牌。"}` : "點棋子挑人，再選一張副本牌。";
+  $("go").disabled = !(sel.size && w);
+  drawTrail();
+}
+// 選到的人到傳送門的路線：讓「小人」與「派遣」連在一起
+function drawTrail(){
+  const t = $("trail"); const P = AREA.portal;
+  t.innerHTML = [...sel].map(i => {
+    const x = parseFloat(pawns[i].style.left), y = parseFloat(pawns[i].style.top);
+    const tx = P.x + P.w/2, ty = P.y + P.h*.56;
+    return `<path d="M${x} ${y} Q ${(x+tx)/2} ${Math.min(y,ty)-14} ${tx} ${ty}" fill="none" stroke="#1b1b1d" stroke-width=".5" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" style="stroke-width:2.5px"/>`;
+  }).join("");
+}
+$("clr").onclick = () => { sel.clear(); pick = null; document.querySelectorAll(".wcard.pick").forEach(c=>c.classList.remove("pick")); pawns.forEach(p=>p.classList.remove("sel")); renderRoster(); hint(); };
+$("go").onclick = () => {
+  const P = AREA.portal, w = WORLDS[pick];
+  const team = [...sel];
+  team.forEach((i, k) => {
+    const p = pawns[i]; p.classList.remove("sel"); if (!document.body.classList.contains("lite")) p.classList.add("hop");
+    p.style.left = (P.x + P.w/2 + (k-1.5)*4) + "%"; p.style.top = (P.y + P.h*.56) + "%";
+    setTimeout(() => { p.classList.remove("hop"); p.classList.add("gone"); }, 1150 + k*120);
+  });
+  addLog("runStart", `${team.map(i=>CREW[i].name).join("、")} 進入〔${w.name}〕。`);
+  sel.clear(); pick = null; document.querySelectorAll(".wcard.pick").forEach(c=>c.classList.remove("pick"));
+  $("trail").innerHTML = ""; renderRoster(); hint();
+  setTimeout(() => { // 幾秒後回來，示意「出去有結果」
+    slot.portal = -1; team.forEach(i => { const p = pawns[i]; p.classList.remove("gone"); const s = spot({room:"portal"}); p.style.left = s.x+"%"; p.style.top = s.y+"%"; });
+    addLog("runEnd", `〔${w.name}〕通關！帶回 ${200 + w.id*17} 積分。`);
+  }, 5200);
+};
+
+// 副本牌
+const card = (w, locked) => `<button class="wcard pat${w.ch} ${w.boss?"boss":""} ${locked?"lock":""}" style="--cc:${CH_C[w.ch]}" data-w="${w.id}" ${locked?"disabled":""} aria-label="${esc(w.name)}"><div class="band"><span class="no">${w.ch}-${w.boss?"王":(w.id%6)+1}</span>${motifSvg(w.motif,"mo")}</div><span class="sh">${esc(w.short)}</span><span class="fn">${esc(w.name)}</span><span class="rk">${CH_NAMES[w.ch]}</span></button>`;
+$("deck").innerHTML = WORLDS.slice(0, 9).map((w)=>card(w, w.ch > 1)).join("");
+$("deck").onclick = (e) => { const c = e.target.closest(".wcard"); if (!c || c.disabled) return; document.querySelectorAll(".wcard.pick").forEach(x=>x.classList.remove("pick")); c.classList.add("pick"); pick = +c.dataset.w; hint(); };
+$("grid30").innerHTML = [1,2,3,4,5].map(ch => `<div class="chrow" style="--cc:${CH_C[ch]}"><i></i>${CH_NAMES[ch]}</div>` + WORLDS.filter(w=>w.ch===ch).map(w=>card(w,false)).join("")).join("");
+
+// 日誌
+const LOG_ORDER = ["全部","死亡","結算","受傷","關係","招募"];
+const MAP = { 死亡:["death"], 結算:["runEnd"], 受傷:["roomFail","injury"], 關係:["relation","drama","social"], 招募:["gacha"] };
+let filt = "全部";
+$("filters").innerHTML = LOG_ORDER.map(f=>`<button class="${f===filt?"on":""}">${f}</button>`).join("");
+$("filters").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; filt = e.target.textContent; [...$("filters").children].forEach(b=>b.classList.toggle("on", b.textContent===filt)); renderLog(); };
+const entries = LOG.map(([k,t], i) => ({ k, t, d: 47, n: i })).reverse();
+function li(e, fresh){ return `<li class="k-${e.k} ${fresh?"new":""}"><span class="stamp">${LOG_LABEL[e.k]}</span><div><span class="d">第 ${e.d} 天</span>${esc(e.t)}</div></li>`; }
+function renderLog(){ $("log").innerHTML = entries.filter(e => filt==="全部" || MAP[filt].includes(e.k)).map(e=>li(e)).join(""); }
+function addLog(k, t){ entries.unshift({k,t,d:47}); if (filt==="全部" || MAP[filt].includes(k)) $("log").insertAdjacentHTML("afterbegin", li(entries[0], true)); }
+renderLog();
+const ambient = [["social","方小滿 在宿舍跟枕頭聊天，聊得很開心。"],["roomPass","午夜走廊：沒有人回頭。"],["drama","有人在商店門口貼了一張「禁止賒帳」。"]];
+let ai = 0; if (!REDUCED) setInterval(() => { addLog(...ambient[ai++ % ambient.length]); }, 7000);
+
+// 彈窗
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("on"));
+document.querySelectorAll(".modal").forEach(m => m.onclick = (e) => { if (e.target === m) m.classList.remove("on"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal.on").forEach(m=>m.classList.remove("on")); });
+$("openAll").onclick = () => $("mAll").classList.add("on");
+let ri = 0;
+$("openGacha").onclick = () => { $("flip").classList.remove("open"); $("quote").textContent = ""; $("mGacha").classList.add("on"); };
+$("flip").onclick = () => {
+  const f = $("flip");
+  if (f.classList.contains("open")) { f.classList.remove("open"); $("quote").textContent = ""; ri++; return; }
+  const r = RECRUITS[ri % RECRUITS.length];
+  $("front").style.setProperty("--rc", RANK_C[r.rank]);
+  $("front").innerHTML = `<span class="big">${r.rank}</span>${PAWN}<b>${esc(r.name)}</b><span>${esc(r.tag)}</span>`;
+  f.classList.add("open");
+  setTimeout(() => $("quote").textContent = r.line, 500);
+  if (!document.body.classList.contains("lite")) {
+    const cols = ["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--dorm)","#fff"];
+    $("bits").innerHTML = Array.from({length:26},(_, i)=>`<i style="--bc:${cols[i%6]};--dx:${(Math.random()-.5)*520}px;--dy:${(Math.random()-.7)*420}px;--r:${Math.random()*720}deg"></i>`).join("");
+  }
+};
+
+// 效能
+fpsMeter($("fps"));
+$("lite").onchange = (e) => document.body.classList.toggle("lite", e.target.checked);
+
+renderRoster(); hint();
+drawRough();
+new ResizeObserver(drawRough).observe(board);
+// 預設先選兩人＋一張牌，讓截圖一眼看出「小人連到操作」
+toggle(0); toggle(4);
+document.querySelector('.wcard[data-w="2"]').click();
+}
+</script>
+</body>
+</html>

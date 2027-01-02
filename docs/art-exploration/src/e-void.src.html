@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 E：純白虛空</title>
+<meta name="claude:search" content="主神空間打工日記的美術探索預覽，方向 E「純白虛空」。無限流小說裡那種沒有邊界的白色空間：巨大的主神光球、散落在白地上的白色家具、白色人影，唯一有顏色的是傳送門裡另一個世界的天空。日誌寫成小說旁白。用 PixiJS（WebGL）畫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;500;700;900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<style>
+:root{--ink:#1c1c1e;--ink2:#8a8a8e;--ink3:#b9b9bd;--gold:#c9a13a;--red:#8e1b16;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#fbfbfa;color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+.serif{font-family:"Noto Serif TC",serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+.fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px}
+.fallback.on{display:grid}
+.ui{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ui>*{pointer-events:auto}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 30px;padding:22px 34px 0}
+.brand{font-family:"Noto Serif TC";font-weight:300;font-size:22px;letter-spacing:.5em}
+.res{display:flex;gap:26px;font-size:13px;color:var(--ink2)}
+.res b{font-family:"Noto Serif TC";font-weight:500;font-size:17px;color:var(--ink);margin-left:6px;font-variant-numeric:tabular-nums}
+.speed{display:flex;gap:12px;font-size:13px;color:var(--ink3)}
+.speed button.on{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+.link{font-size:14px;color:var(--ink2);padding:6px 2px;min-height:34px;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.link:hover{color:var(--ink);border-color:var(--ink)}
+.act{font-family:"Noto Serif TC";font-weight:700;font-size:17px;letter-spacing:.3em;padding:8px 6px 8px 14px;min-height:42px;border-bottom:1.5px solid var(--ink)}
+.act:disabled{color:var(--ink3);border-color:var(--ink3);cursor:not-allowed}
+.act.gold{color:#8a6a12;border-color:var(--gold)}
+.ml{margin-left:auto}
+
+/* 小說旁白 */
+.mid{display:flex;align-items:flex-end;justify-content:flex-start;min-height:0;pointer-events:none;padding:0 34px}
+@media(max-width:860px){.mid{justify-content:center}}
+.story{width:min(380px,92vw);text-align:left;pointer-events:auto;padding-bottom:6px;border-left:1px solid #e2e2df;padding-left:18px}
+.story .chap{font-family:"Noto Serif TC";font-size:13px;letter-spacing:.5em;color:var(--ink2);margin-bottom:6px}
+.story ol{list-style:none;margin:0;padding:0;max-height:52vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 55%);mask-image:linear-gradient(transparent,#000 55%)}
+.story li{font-family:"Noto Serif TC";font-size:16.5px;line-height:1.8;padding:4px 0;color:#4a4a4e;transition:color .6s}
+.story li:last-child{color:var(--ink);font-size:19px;font-weight:500}
+.story li.death{color:var(--red)}
+.story li.new{animation:ink 1.4s ease-out}
+@keyframes ink{from{opacity:0;filter:blur(4px);letter-spacing:.2em}}
+.story .f{display:flex;justify-content:flex-start;gap:14px;margin-top:6px;font-size:12px;color:var(--ink3)}
+.story .f button.on{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+
+.bottom{padding:10px 34px 20px;display:grid;gap:8px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;justify-content:center}
+.team{font-family:"Noto Serif TC";font-size:16px;color:var(--ink2)}
+.team b{color:var(--ink);font-weight:700}
+.doors{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 2px;justify-content:safe center;scrollbar-width:none}
+.dr{flex:0 0 74px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.75;transition:opacity .2s,transform .2s}
+.dr:hover,.dr.pick{opacity:1;transform:translateY(-3px)}
+.dr svg{width:44px;height:70px;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.08))}
+.dr span{font-family:"Noto Serif TC";font-size:12.5px;white-space:nowrap}
+.dr.pick span{font-weight:700;border-bottom:1px solid var(--ink)}
+.dr.lock{opacity:.3;filter:grayscale(1)}
+
+.pop{position:fixed;z-index:5;pointer-events:none;display:none;transform:translate(-50%,-100%);text-align:center;font-family:"Noto Serif TC";white-space:nowrap}
+.pop b{font-size:17px;font-weight:700}
+.pop small{display:block;font-size:12px;color:var(--ink2);font-family:"Noto Sans TC"}
+
+.perf{position:fixed;right:30px;top:70px;max-width:300px;font-size:12.5px;color:var(--ink2);text-align:right}
+.perf summary{cursor:pointer}
+.perf p{margin:.4em 0;text-align:left;background:rgba(251,251,250,.9);padding:4px 0}
+.perf label{display:inline-flex;gap:6px;align-items:center}
+
+/* 公開招募：整個畫面變白 */
+.reveal{position:fixed;inset:0;z-index:20;display:none;place-items:center;text-align:center;background:rgba(255,255,255,0);transition:background 1s}
+.reveal.on{display:grid;background:rgba(255,255,255,.97)}
+.reveal .rk{font-family:"Noto Serif TC";font-weight:300;font-size:min(36vw,300px);line-height:1;color:#eeeeec;position:absolute;inset:0;display:grid;place-items:center;z-index:-1}
+.reveal .who{width:64px;height:140px;margin:0 auto 18px;animation:form 1.6s ease-out}
+@keyframes form{from{opacity:0;filter:blur(14px);transform:scale(1.3)}}
+.reveal .nm{font-family:"Noto Serif TC";font-size:30px;font-weight:700;letter-spacing:.3em;animation:fade 1s .8s both}
+.reveal .ln{font-family:"Noto Serif TC";font-size:18px;color:#55555a;margin:10px 0 26px;animation:fade 1s 1.3s both}
+.reveal .tg{font-size:13px;color:var(--ink2);letter-spacing:.2em;animation:fade 1s 1s both}
+@keyframes fade{from{opacity:0}}
+.modal{position:fixed;inset:0;background:rgba(251,251,250,.92);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal.on{display:flex}
+.toc{width:min(760px,100%);max-height:90vh;overflow:auto;position:relative;padding:10px 6px}
+.toc h3{font-family:"Noto Serif TC";font-weight:300;font-size:30px;letter-spacing:.6em;text-align:center;margin:0 0 18px}
+.toc h4{font-family:"Noto Serif TC";font-weight:700;font-size:15px;letter-spacing:.3em;margin:18px 0 4px;color:var(--ink2)}
+.toc button.row{display:flex;width:100%;align-items:baseline;gap:10px;padding:6px 0;font-family:"Noto Serif TC";font-size:17px;text-align:left}
+.toc .row i{flex:1;border-bottom:1px dotted var(--ink3);transform:translateY(-4px)}
+.toc .row small{font-family:"Noto Sans TC";font-size:12px;color:var(--ink2)}
+.toc .row.boss{color:var(--red)}
+.toc .row:hover{background:#f1f1ef}
+.x{position:absolute;right:6px;top:10px}
+.note{font-size:12px;color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="fallback" id="fallback"><div class="serif">這台裝置沒有開啟 WebGL，正式版要退回 CSS 畫法。</div></div>
+
+<div class="ui">
+  <header class="top">
+    <div class="brand">主神空間</div>
+    <div class="res"><span>公庫<b>12,480</b></span><span>稅率<b>40%</b></span><span>結晶<b>36</b></span><span>第<b>47</b>天</span></div>
+    <div class="speed" role="group" aria-label="速度"><button>一倍</button><button class="on">二倍</button><button>五倍</button><button>十倍</button></div>
+    <button class="link">暫停</button>
+    <button class="act gold ml" id="openGacha">公開招募</button>
+  </header>
+
+  <div class="mid">
+    <section class="story" aria-label="主神監控日誌">
+      <div class="chap" id="chap">第四十七天</div>
+      <ol id="lines"></ol>
+      <div class="f" id="filters"></div>
+    </section>
+  </div>
+
+  <footer class="bottom">
+    <div class="bar">
+      <div class="team" id="team"></div>
+      <button class="act" id="go" disabled>派遣</button>
+      <button class="link">商店</button><button class="link">物資</button><button class="link">更多</button>
+      <button class="link" id="openAll">目錄</button>
+    </div>
+    <div class="doors" id="doors"></div>
+  </footer>
+</div>
+
+<details class="perf" id="perf">
+  <summary>效能取捨（<span id="fps">–</span>）</summary>
+  <p>PixiJS（WebGL）。畫面大部分是白色，真正在動的只有光球的呼吸、遠景模糊與少量白塵，比方向 C 輕。傳送門裡的天空是一張小畫布，換世界時才重畫。</p>
+  <p>省電：關遠景模糊與白塵，解析度固定 1 倍。</p>
+  <label><input type="checkbox" id="lite"> 省電模式</label>
+  <p class="note">展示用假資料，不接真存檔。</p>
+</details>
+<div class="pop" id="pop"></div>
+
+<div class="reveal" id="reveal"><div class="rk" id="rrank">S</div><div>
+  <svg class="who" viewBox="0 0 64 140" aria-hidden="true"><ellipse cx="32" cy="134" rx="22" ry="4" fill="#00000012"/><circle cx="32" cy="20" r="13" fill="#fff" stroke="#d8d8d6"/><path d="M18 40q14-8 28 0l4 46h-8l-2 44h-8l-1-36h-2l-1 36h-8l-2-44h-8z" fill="#fff" stroke="#d8d8d6"/></svg>
+  <div class="nm" id="rname"></div><div class="tg" id="rtag"></div><div class="ln" id="rline"></div>
+  <button class="act" id="rnext">讓他留下</button></div></div>
+<div class="modal" id="mAll"><div class="toc"><button class="link x" data-close>關閉</button><h3>目錄</h3><div id="toc"></div></div></div>
+
+<script>/*VENDOR:pixi.min.js*/</script>
+<script>
+{
+/*COMMON*/
+
+const $ = (id) => document.getElementById(id);
+const sel = new Set(); let pick = 2, lite = false;
+const NUM = ["","壹","貳","參","肆","伍"];
+
+/* 每個世界的天色與地平線（只出現在傳送門裡） */
+function rng(seed){ let s = seed * 9301 + 49297; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
+const KIND = { gear:"blocks", hand:"city", door:"blocks", palm:"trees", rail:"rail", skull:"mountains", blade:"dunes", fang:"castle", pyramid:"pyramids", chimney:"city", wave:"waves", flame:"volcano", moon:"spires", bolt:"city", torii:"pagoda", tower:"spires", hive:"domes", spear:"floating", sword:"mountains", scythe:"spires", cross:"spires", tree:"trees", claw:"mountains", vortex:"ring", clock:"spires", star:"stars", eye:"domes", taiji:"mountains", sun:"ring", origin:"monolith" };
+function skyOf(w){ const base = [0, 18, 38, 268, 176, 220][w.ch]; const h = (base + (w.id % 6) * 11) % 360;
+  return { top:`hsl(${h} 50% 82%)`, mid:`hsl(${(h+20)%360} 70% 70%)`, low:`hsl(${(h+35)%360} 75% 58%)`, land:`hsl(${h} 30% ${w.boss?14:28}%)` }; }
+function horizon(w){ const r = rng(w.id + 7), k = KIND[w.motif], P = []; const add = (x, y) => P.push([x, y]);
+  if (k==="mountains"||k==="volcano"||k==="dunes"){ const n = k==="dunes"?5:7; for (let i=0;i<=n;i++) add(i/n, i%2? .78 : (k==="dunes"? .62 : .3 + r()*.25)); }
+  else if (k==="city"||k==="blocks"){ let x=0; while(x<1){ const w2=.06+r()*.1, y=.35+r()*.4; add(x,y); add(x+w2,y); x+=w2; } }
+  else if (k==="spires"){ let x=0; add(0,.8); while(x<1){ x+=.08+r()*.1; add(x-.03,.8); add(x,.2+r()*.45); add(x+.03,.8); } }
+  else if (k==="domes"){ for(let i=0;i<=40;i++){ const x=i/40; add(x,.8 - Math.abs(Math.sin(x*Math.PI*3)) * .3); } }
+  else if (k==="trees"){ for(let i=0;i<=40;i++) add(i/40, .7 - (i%3===0? .15+r()*.2 : r()*.08)); }
+  else if (k==="waves"){ for(let i=0;i<=40;i++){ const x=i/40; add(x,.72+.05*Math.sin(x*26)); } }
+  else if (k==="pyramids"){ add(0,.85); add(.25,.4); add(.5,.85); add(.7,.3); add(.95,.85); add(1,.85); }
+  else if (k==="castle"){ add(0,.8); for(let i=0;i<5;i++){ const x=.1+i*.18, y=.35+(i%3)*.12; add(x,.8); add(x,y); add(x+.05,y-.1); add(x+.1,y); add(x+.1,.8); } add(1,.8); }
+  else if (k==="pagoda"){ add(0,.8); add(.3,.8); for(let i=0;i<4;i++){ add(.28+i*.03,.7-i*.12); add(.5,.62-i*.12); add(.72-i*.03,.7-i*.12); } add(.7,.8); add(1,.8); }
+  else if (k==="rail"){ for(let i=0;i<=20;i++) add(i/20, .66 + (i%4===0? -.05 : 0)); }
+  else if (k==="ring"){ for(let i=0;i<=40;i++){ const x=i/40; add(x,.8 - .4*Math.sqrt(Math.max(0,1-((x-.5)/.4)**2)) * (Math.abs(x-.5)<.2 ? 0 : 1)); } }
+  else if (k==="floating"){ add(0,.85); add(.25,.8); add(.35,.35); add(.65,.35); add(.75,.8); add(1,.85); }
+  else if (k==="monolith"){ add(0,.85); add(.4,.85); add(.4,.1); add(.6,.1); add(.6,.85); add(1,.85); }
+  else { add(0,.85); add(1,.85); }
+  return P; }
+function worldCanvas(w, W = 120, H = 220){ const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); const s = skyOf(w);
+  const gr = g.createLinearGradient(0,0,0,H); gr.addColorStop(0,s.top); gr.addColorStop(.6,s.mid); gr.addColorStop(1,s.low); g.fillStyle = gr; g.fillRect(0,0,W,H);
+  if (w.motif==="star") for (let i=0;i<30;i++){ g.fillStyle="#fff"; g.fillRect((i*37)%W,(i*53)%(H*.6),1.5,1.5); }
+  g.fillStyle = s.land; g.beginPath(); g.moveTo(0,H); horizon(w).forEach(([x,y]) => g.lineTo(x*W, H*.45 + y*H*.55)); g.lineTo(W,H); g.fill(); return c; }
+const doorSvg = (w) => `<svg viewBox="0 0 44 70" aria-hidden="true"><rect x="1" y="1" width="42" height="68" fill="#fff" stroke="#d4d4d2"/><image href="${worldCanvas(w, 34, 60).toDataURL()}" x="5" y="5" width="34" height="60"/></svg>`;
+const door = (w, locked) => `<button class="dr ${w.id===pick?"pick":""} ${locked?"lock":""}" data-w="${w.id}" ${locked?"disabled":""} title="${esc(w.name)}">${doorSvg(w)}<span>${esc(w.name)}</span></button>`;
+$("doors").innerHTML = WORLDS.slice(0, 9).map(w => door(w, w.ch > 1)).join("");
+$("toc").innerHTML = [1,2,3,4,5].map(ch => `<h4>第${NUM[ch]}卷</h4>` + WORLDS.filter(w=>w.ch===ch).map((w,i)=>`<button class="row ${w.boss?"boss":""}" data-w="${w.id}">${esc(w.name)}<i></i><small>${w.boss?"尾王":"第 "+(i+1)+" 回"}</small></button>`).join("")).join("");
+
+/* 小說旁白 */
+const F = ["全部","死亡","結算","受傷","關係","招募"]; const MAP = { 死亡:["death"], 結算:["runEnd"], 受傷:["roomFail","injury"], 關係:["relation","drama","social"], 招募:["gacha"] };
+let filt = "全部"; const entries = LOG.map(([k,t])=>({k,t}));
+$("filters").innerHTML = F.map(f=>`<button class="${f===filt?"on":""}">${f}</button>`).join("");
+$("filters").onclick = (e) => { if (e.target.tagName!=="BUTTON") return; filt = e.target.textContent; [...$("filters").children].forEach(b=>b.classList.toggle("on",b.textContent===filt)); render(); };
+const li = (e, n) => `<li class="${e.k==="death"?"death":""} ${n?"new":""}">${esc(e.t)}</li>`;
+const ok = (k) => filt==="全部" || MAP[filt].includes(k);
+function render(){ $("lines").innerHTML = entries.filter(e=>ok(e.k)).slice(-6).map(e=>li(e)).join(""); }
+function addLog(k, t){ entries.push({k,t}); if (ok(k)) { $("lines").insertAdjacentHTML("beforeend", li({k,t}, true)); while ($("lines").children.length > 6) $("lines").firstElementChild.remove(); } }
+render();
+
+/* 舞台 */
+const HZ = 470; // 地平線（看不見，只用來排深度）
+const SPOTS = [ // 每間「房」只是白地上的一組白色物件
+  { id:"dorm", x:330, y:600 }, { id:"canteen", x:1240, y:575 }, { id:"training", x:520, y:760 }, { id:"shop", x:1060, y:770 }, { id:"portal", x:800, y:640 },
+];
+let app; const pawns = [], TEX = {};
+const tex = (size, stops) => { const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); const gr = g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2); stops.forEach(([o,col])=>gr.addColorStop(o,col)); g.fillStyle = gr; g.fillRect(0,0,size,size); return PIXI.Texture.from(c); };
+const depth = (y) => .78 + (y - HZ) / 400 * .45; // 越下面越大
+
+async function boot(){
+  try { app = new PIXI.Application(); await app.init({ resizeTo: window, background: 0xfbfbfa, antialias: true, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, preference: "webgl" }); }
+  catch (e) { $("fallback").classList.add("on"); return; }
+  $("stage").appendChild(app.canvas);
+  await Promise.race([document.fonts.load('500 16px "Noto Serif TC"'), new Promise(r=>setTimeout(r, 2500))]);
+  TEX.glow = tex(256, [[0,"rgba(255,251,236,1)"],[.3,"rgba(255,240,200,.5)"],[1,"rgba(255,240,200,0)"]]);
+  TEX.orb = tex(256, [[0,"#ffffff"],[.5,"#fffaf0"],[.66,"#f1e3bf"],[.7,"rgba(241,227,191,0)"],[1,"rgba(0,0,0,0)"]]);
+  TEX.sh = tex(128, [[0,"rgba(40,40,40,.35)"],[.5,"rgba(40,40,40,.12)"],[1,"rgba(40,40,40,0)"]]);
+  TEX.mote = tex(16, [[0,"rgba(200,200,196,1)"],[1,"rgba(200,200,196,0)"]]);
+
+  const world = new PIXI.Container(); app.stage.addChild(world);
+  const sky = new PIXI.Container(), far = new PIXI.Container(), near = new PIXI.Container(), fx = new PIXI.Container(); world.addChild(sky, far, near, fx);
+
+  // 地面只是一層極淡的灰，往遠處消失在白裡
+  const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g0 = c.getContext("2d"); const gr = g0.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,"rgba(232,232,228,0)"); gr.addColorStop(.25,"rgba(232,232,228,.55)"); gr.addColorStop(1,"rgba(222,222,218,.9)"); g0.fillStyle = gr; g0.fillRect(0,0,4,256);
+  const ground = new PIXI.Sprite(PIXI.Texture.from(c)); ground.position.set(-3000, HZ - 30); ground.width = 7600; ground.height = 900; sky.addChild(ground);
+
+  // 主神光球＋地上的倒影
+  const halo = new PIXI.Sprite(TEX.glow); halo.anchor.set(.5); halo.position.set(800, 230); halo.scale.set(1.8); halo.blendMode = "add"; sky.addChild(halo);
+  const orb = new PIXI.Sprite(TEX.orb); orb.anchor.set(.5); orb.position.set(800, 230); orb.scale.set(1.15); sky.addChild(orb);
+  const refl = new PIXI.Sprite(TEX.glow); refl.anchor.set(.5); refl.position.set(800, 560); refl.scale.set(3.2, .55); refl.alpha = .55; sky.addChild(refl);
+  const ripple = new PIXI.Graphics(); sky.addChild(ripple);
+
+  // 白色物件
+  const solid = (g, x, y, w, d, h, tone = 0) => { // 以底面中心畫一個柔和的白色方塊（左面、右面、頂面三種白）
+    const l = [x - w/2, y], f = [x - w/2 + d*.5, y + d*.22], r = [x + w/2 + d*.0 - 0, y], fr = [x + w/2 + d*.5 - d*.0, y + d*.22];
+    const up = ([a,b]) => [a, b - h];
+    g.poly([...f, ...fr, ...up(fr), ...up(f)]).fill(0xebebe7 - tone);
+    g.poly([...fr, ...r, ...up(r), ...up(fr)]).fill(0xd6d6d1 - tone);
+    g.poly([...up(l), ...up(f), ...up(fr), ...up(r)]).fill(0xffffff);
+    g.poly([...l, ...f, ...up(f), ...up(l)]).fill(0xf7f7f5 - tone);
+  };
+  const cyl = (g, x, y, rx, h) => { g.rect(x - rx, y - h, rx*2, h).fill(0xf0f0ed); g.ellipse(x, y, rx, rx*.35).fill(0xf0f0ed); g.rect(x + rx*.3, y - h, rx*.7, h).fill(0xd9d9d4); g.ellipse(x, y - h, rx, rx*.35).fill(0xffffff); };
+  const OBJ = {
+    dorm: (g) => { for (let i = 0; i < 4; i++) { solid(g, -150 + i*72, 0 + (i%2)*6, 56, 70, 16); solid(g, -150 + i*72 - 10, -6 + (i%2)*6, 26, 14, 26); } solid(g, 150, -10, 36, 30, 64); },
+    canteen: (g) => { solid(g, 0, 0, 220, 50, 34); solid(g, 0, 40, 220, 16, 16); solid(g, 0, -34, 220, 16, 16); cyl(g, 150, 10, 16, 60); },
+    training: (g) => { solid(g, -30, 0, 200, 90, 6); cyl(g, 120, -10, 16, 70); g.circle(120, -92, 14).fill(0xffffff); solid(g, -150, 0, 30, 30, 22); solid(g, -150, 30, 30, 30, 14); },
+    shop: (g) => { solid(g, 0, 0, 170, 40, 40); solid(g, -100, -50, 60, 24, 96); solid(g, 100, -50, 60, 24, 96); },
+    portal: () => {},
+  };
+  const nodes = {};
+  for (const S of SPOTS) {
+    const n = new PIXI.Container(); n.position.set(S.x, S.y); n.scale.set(depth(S.y));
+    const sh = new PIXI.Sprite(TEX.sh); sh.anchor.set(.5); sh.scale.set(S.id==="portal"?2.2:3.1, .6); sh.alpha = 1; n.addChild(sh);
+    const g = new PIXI.Graphics(); OBJ[S.id](g); n.addChild(g);
+    const lb = new PIXI.Text({ text: ROOMS.find(r=>r.id===S.id).label, style:{ fontFamily:'"Noto Serif TC"', fontWeight:"300", fontSize:20, fill:0x9a9a9e, letterSpacing:10 } }); lb.anchor.set(.5, 0); lb.position.set(0, 58); n.addChild(lb);
+    n.S = S; (S.y < 620 ? far : near).addChild(n); nodes[S.id] = n;
+  }
+  // 傳送門：一扇立在白地上的門，門裡是另一個世界的天空（全畫面唯一的顏色）
+  const P = nodes.portal; const dw = 120, dh = 220;
+  const frame = new PIXI.Graphics();
+  frame.rect(-dw/2 - 14, -dh - 14, dw + 28, dh + 14).fill(0xffffff);
+  frame.poly([dw/2 + 14, -dh - 14, dw/2 + 30, -dh - 4, dw/2 + 30, 6, dw/2 + 14, 0]).fill(0xd9d9d4);
+  frame.poly([-dw/2 - 14, -dh - 14, dw/2 + 14, -dh - 14, dw/2 + 30, -dh - 4, -dw/2 + 2, -dh - 4]).fill(0xf3f3f0);
+  P.addChild(frame);
+  const view = new PIXI.Sprite(PIXI.Texture.from(worldCanvas(WORLDS[pick]))); view.anchor.set(.5, 1); view.width = dw; view.height = dh; P.addChild(view);
+  const spill = new PIXI.Sprite(TEX.glow); spill.anchor.set(.5, .15); spill.position.set(0, 0); spill.scale.set(1.3, .45); spill.alpha = .9; P.addChild(spill);
+  const plab = P.children.find(c => c instanceof PIXI.Text); P.addChild(plab); plab.position.set(0, 34);
+  const wlab = new PIXI.Text({ text: "", style:{ fontFamily:'"Noto Serif TC"', fontWeight:"700", fontSize:18, fill:0x1c1c1e, letterSpacing:6 } }); wlab.anchor.set(.5, 1); wlab.position.set(0, -dh - 26); P.addChild(wlab);
+  function setWorld(w){ view.texture = PIXI.Texture.from(worldCanvas(w)); spill.tint = new PIXI.Color(skyOf(w).mid).toNumber(); wlab.text = `第${NUM[w.ch]}卷・${w.name}`; $("chap").textContent = `第四十七天・門後是${w.name}`; }
+  setWorld(WORLDS[pick]); window.setWorld = setWorld;
+
+  // 白色人影
+  const per = {};
+  CREW.forEach((cr, i) => {
+    const n = nodes[cr.room]; const k = per[cr.room] = (per[cr.room] ?? -1) + 1;
+    const p = new PIXI.Container(); const spots = { portal:[[-110,40]], dorm:[[-120,60],[40,64]], canteen:[[-60,70],[70,-60]], training:[[-60,44],[30,30]], shop:[[0,62]] };
+    const [px, py] = spots[cr.room][k] ?? [k*30, 60]; p.position.set(px, py); p.scale.set(1.7);
+    const sh = new PIXI.Sprite(TEX.sh); sh.anchor.set(.5); sh.scale.set(.42, .1); sh.alpha = .9;
+    const ring = new PIXI.Graphics().ellipse(0, 0, 15, 4.5).stroke({ width:1.2, color:0x1c1c1e }); ring.visible = false;
+    const b = new PIXI.Graphics(); const L = { width:1, color:0xcfcfcc };
+    b.circle(0,-41,6.5).fill(0xffffff).stroke(L);
+    b.poly([-7,-32, 7,-32, 9,-16, 5,-16, 4,0, .8,0, 0,-12, -.8,0, -4,0, -5,-16, -9,-16]).fill(0xffffff).stroke(L);
+    if (cr.hurt) b.rect(-5,-27,10,2).fill(0x8e1b16);
+    p.addChild(sh, ring, b); p.ring = ring; p.b = b; p.i = i; p.phase = Math.random()*6;
+    p.eventMode = "static"; p.cursor = "pointer"; p.hitArea = new PIXI.Rectangle(-12,-50,24,54);
+    p.on("pointertap", () => toggle(i)); p.on("pointerover", () => showPop(p, cr)); p.on("pointerout", () => { if (!sel.has(i)) $("pop").style.display = "none"; });
+    n.addChild(p); pawns.push(p);
+  });
+
+  const blur = new PIXI.BlurFilter({ strength: 1.2, quality: 2 }); far.filters = [blur];
+  const motes = []; for (let i = 0; i < 50; i++) { const m = new PIXI.Sprite(TEX.mote); m.anchor.set(.5); m.position.set(Math.random()*1600, 120 + Math.random()*700); m.scale.set(.2 + Math.random()*.4); m.alpha = .25 + Math.random()*.4; m.vx = (Math.random()-.5)*.15; m.vy = -.05 - Math.random()*.12; fx.addChild(m); motes.push(m); }
+
+  function layout(){ const W = app.screen.width, H = app.screen.height, wide = W > 860;
+    const left = wide ? 400 : 0, aw = W - left, top = 60, ah = H - top - (wide ? 170 : 330);
+    const s = Math.min(aw/1300, ah/640); world.scale.set(s); world.position.set(left + aw/2 - 820*s, top + ah/2 - 470*s); }
+  layout(); addEventListener("resize", () => setTimeout(layout, 0));
+
+  let t = 0; const anims = [];
+  app.ticker.add((tk) => { const dt = tk.deltaTime; t += dt/60;
+    const br = Math.sin(t*.9); halo.scale.set(1.8 + br*.06); halo.alpha = .7 + br*.12; refl.alpha = .45 + br*.1;
+    ripple.clear(); const rr = (t*40) % 600; ripple.ellipse(800, 560, rr, rr*.12).stroke({ width:1, color:0xc9a13a, alpha: Math.max(0, .25 - rr/2400) });
+    far.filters = lite ? [] : [blur];
+    motes.forEach(m => { m.visible = !lite; m.x += m.vx*dt; m.y += m.vy*dt; if (m.y < 80) { m.y = 820; m.x = Math.random()*1600; } });
+    for (const p of pawns) if (!p.gone) p.b.y = Math.sin(t*1.3 + p.phase)*.6 - (sel.has(p.i) ? 3 : 0);
+    for (let k = anims.length - 1; k >= 0; k--) if (anims[k](dt)) anims.splice(k, 1);
+    const s = [...sel].at(-1); if (s != null) placePop(pawns[s]);
+  });
+  // 派遣：人影走向門，越走越淡，消失在門裡
+  window.launch = (team) => team.forEach((i, n) => { const p = pawns[i]; p.ring.visible = false; const a = world.toLocal(p.getGlobalPosition()); fx.addChild(p); p.position.set(a.x, a.y); p.scale.set(p.scale.x * depth(a.y));
+    const b = world.toLocal(P.toGlobal({ x:(n - 1)*10, y:-6 })); let k = -n*.25;
+    anims.push((dt) => { k += .006*dt; if (k < 0) return false; const e = Math.min(1, k); p.position.set(a.x + (b.x - a.x)*e, a.y + (b.y - a.y)*e); p.alpha = 1 - Math.max(0, (e - .6)/.4); p.b.y = Math.sin(e*40)*1.2; if (e >= 1) { p.visible = false; p.gone = true; return true; } return false; }); });
+  window.reflow = () => { try { app.renderer.resolution = lite ? 1 : Math.min(devicePixelRatio, 2); app.resize(); layout(); } catch {} };
+  toggle(0); toggle(4);
+}
+
+function showPop(p, cr){ $("pop").innerHTML = `<b>${esc(cr.name)}</b><small>${cr.rank} 級・${esc(cr.tag)}・戰力 ${cr.pow}・理智 ${cr.san}</small>`; $("pop").style.display = "block"; placePop(p); }
+function placePop(p){ const g = p.getGlobalPosition(); const s = p.worldTransform.a; $("pop").style.left = g.x + "px"; $("pop").style.top = (g.y - 54*s) + "px"; }
+function toggle(i){ if (pawns[i]?.gone) return; sel.has(i) ? sel.delete(i) : sel.size < 4 && sel.add(i); pawns.forEach((p, j) => p.ring.visible = sel.has(j));
+  const last = [...sel].at(-1); if (last != null) showPop(pawns[last], CREW[last]); else $("pop").style.display = "none"; team(); }
+function team(){ const w = WORLDS[pick]; $("team").innerHTML = sel.size ? `讓 <b>${[...sel].map(i=>esc(CREW[i].name)).join("、")}</b> 走進〔${esc(w.name)}〕` : `點白地上的人影挑人`; $("go").disabled = !sel.size; }
+$("go").onclick = () => { const w = WORLDS[pick], tm = [...sel]; launch(tm); addLog("runStart", `${tm.map(i=>CREW[i].name).join("、")}推開那扇門，門後是${w.name}。`); sel.clear(); $("pop").style.display = "none"; team(); };
+document.addEventListener("click", (e) => { const c = e.target.closest("[data-w]"); if (!c || c.disabled) return; pick = +c.dataset.w; document.querySelectorAll(".dr").forEach(x=>x.classList.toggle("pick", +x.dataset.w===pick)); window.setWorld?.(WORLDS[pick]); team(); $("mAll").classList.remove("on"); });
+
+let ri = 0;
+$("openGacha").onclick = () => { const r = RECRUITS[ri % RECRUITS.length]; $("rrank").textContent = r.rank; $("rname").textContent = r.name; $("rtag").textContent = `${r.rank} 級・${r.tag}`; $("rline").textContent = r.line;
+  const el = $("reveal"); el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); };
+$("rnext").onclick = () => { const r = RECRUITS[ri % RECRUITS.length]; $("reveal").classList.remove("on"); addLog("gacha", `白光散去，原地多了一個人。${r.rank} 級的${r.name}看了看四周：${r.line}`); ri++; };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("on"));
+document.querySelectorAll(".modal").forEach(m => m.onclick = (e) => { if (e.target === m) m.classList.remove("on"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { document.querySelectorAll(".modal.on").forEach(m=>m.classList.remove("on")); $("reveal").classList.remove("on"); } });
+$("openAll").onclick = () => $("mAll").classList.add("on");
+const amb = [["social","陳默把繃帶纏了第二圈，葉知秋沒有喊疼。"],["system","主神沒有說話。光球的亮度降了一點，又亮回來。"],["drama","方小滿說，這裡白得讓人想在地上寫字。"]];
+let ai = 0; if (!REDUCED) setInterval(() => addLog(...amb[ai++ % amb.length]), 7000);
+fpsMeter($("fps")); $("lite").onchange = (e) => { lite = e.target.checked; window.reflow?.(); };
+team(); boot();
+}
+</script>
+</body>
+</html>

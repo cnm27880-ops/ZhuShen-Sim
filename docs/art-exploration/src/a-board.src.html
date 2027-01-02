@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 A：白棋桌遊</title>
+<meta name="claude:search" content="主神空間打工日記的美術探索預覽，方向 A「白棋桌遊」。主神空間被畫成桌上的手繪棋盤，輪迴者是白色棋子，日誌是一卷收據紙，副本是一疊各有圖騰的牌。可以點棋子、派遣、翻開公開招募與副本牌庫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --paper:#f4f1ea; --paper2:#fbfaf6; --ink:#1b1b1d; --muted:#5d5a55;
+  --dorm:#ffdf8e; --canteen:#ffad9c; --training:#9fe0c4; --shop:#c9b6ff; --portal:#94d3ff;
+  --c1:#ff6b57; --c2:#f2a922; --c3:#7d62ff; --c4:#1fa98f; --c5:#3657f0;
+  --gold:#e0a613; --bad:#e2412b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .05 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --hard:4px 4px 0 var(--ink);
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--paper) var(--grain);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body.lite{--grain:none}
+h1,h2,h3,.hand{font-family:"Huninn","Noto Sans TC",sans-serif;font-weight:400}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--c5);outline-offset:2px}
+
+/* 頂欄：籌碼 */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 22px;border-bottom:2px solid var(--ink);background:var(--paper2) var(--grain)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Huninn,sans-serif;font-size:22px;letter-spacing:.06em}
+.brand small{display:block;font-size:12px;color:var(--muted);letter-spacing:.2em}
+.orb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff8dc,#f6cf55 45%,#c98d00);box-shadow:0 0 0 2px var(--ink),0 0 18px 4px rgba(224,166,19,.55)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-left:8px}
+.chip{display:flex;align-items:baseline;gap:8px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.chip b{font-size:19px;font-variant-numeric:tabular-nums}
+.chip span{font-size:12px;color:var(--muted)}
+.day{display:flex;align-items:center;gap:8px}
+.track{display:flex;gap:3px}
+.track i{width:9px;height:14px;border:1.5px solid var(--ink);border-radius:3px;background:#fff}
+.track i.on{background:var(--ink)}
+.speed{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.speed button{border:0;background:none;padding:6px 11px;min-height:36px;font-weight:700}
+.speed button+button{border-left:2px solid var(--ink)}
+.speed button.on{background:var(--ink);color:#fff}
+.pill{border:2px solid var(--ink);border-radius:999px;background:#fff;padding:8px 18px;min-height:42px;font-weight:700;box-shadow:var(--hard);transition:transform .08s,box-shadow .08s}
+.pill:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.pill.dark{background:var(--ink);color:#fff}
+.pill.hot{background:var(--c1);}
+.ml{margin-left:auto}
+
+/* 版面 */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:22px;padding:20px 22px 26px}
+@media(max-width:1050px){.wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* 棋盤 */
+.board{position:relative;aspect-ratio:16/9.4;border:2.5px solid var(--ink);border-radius:18px;background:#fffdf7 var(--grain);box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+.board svg.rough{position:absolute;inset:0;width:100%;height:100%}
+.tile-label{position:absolute;font-family:Huninn,sans-serif;font-size:clamp(14px,1.6vw,21px);padding:2px 12px;background:#fff;border:2px solid var(--ink);border-radius:999px;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--ink);z-index:3;pointer-events:none}
+.tile-label small{font-family:"Noto Sans TC";font-size:11px;color:var(--muted);margin-left:6px}
+.god{position:absolute;left:50%;top:1.5%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;z-index:4;font-family:Huninn;font-size:13px;background:var(--ink);color:#fff;padding:4px 14px 4px 5px;border-radius:999px}
+.god .orb{width:22px;height:22px;box-shadow:0 0 14px 4px rgba(224,166,19,.7);animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 26px 9px rgba(224,166,19,.85)}}
+
+/* 白棋 */
+.pawn{position:absolute;width:48px;margin:-66px 0 0 -24px;z-index:5;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;transition:left 1.1s cubic-bezier(.5,0,.3,1),top 1.1s cubic-bezier(.5,0,.3,1)}
+.pawn svg{width:42px;height:57px;overflow:visible;filter:drop-shadow(3px 3px 0 var(--ink))}
+.pawn .nm{margin-top:4px;font-size:11px;font-weight:700;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:0 7px;white-space:nowrap}
+.pawn .bub{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:11px;background:var(--ink);color:#fff;border-radius:8px;padding:1px 7px;white-space:nowrap;opacity:0;transition:opacity .2s}
+.pawn:hover .bub,.pawn.sel .bub{opacity:1}
+.pawn.sel svg{transform:translateY(-8px);filter:drop-shadow(3px 11px 0 var(--ink))}
+.pawn.sel .nm{background:var(--ink);color:#fff}
+.pawn.hurt svg{transform:rotate(-10deg)}
+.pawn.hop svg{animation:hop .55s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-14px)}}
+.pawn.gone{opacity:0;transform:scale(.4);transition:opacity .4s,transform .4s,left 1.1s,top 1.1s}
+.trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
+
+/* 選取後的行動條：小人跟操作接在一起 */
+.tray{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.tray .hint{font-size:14px;color:var(--muted)}
+.tray .hint b{color:var(--ink)}
+.tray .pill.go{font-size:17px;padding:10px 26px}
+
+/* 副本牌 */
+.deck-h{display:flex;align-items:baseline;gap:12px;margin:24px 0 10px}
+.deck-h h2{margin:0;font-size:22px}
+.deck-h p{margin:0;color:var(--muted);font-size:13px}
+.deck{display:flex;gap:14px;overflow-x:auto;padding:4px 6px 14px;scroll-snap-type:x mandatory}
+.wcard{flex:0 0 132px;scroll-snap-align:start;position:relative;height:178px;border:2px solid var(--ink);border-radius:14px;background:#fff;box-shadow:var(--hard);overflow:hidden;text-align:left;padding:0;transition:transform .15s}
+.wcard:hover{transform:translateY(-6px) rotate(-1.5deg)}
+.wcard.pick{transform:translateY(-10px);outline:3px solid var(--ink);outline-offset:3px}
+.wcard .band{height:66px;background:var(--cc);position:relative;border-bottom:2px solid var(--ink)}
+.wcard .band::after{content:"";position:absolute;inset:0;background:var(--pat);opacity:.35}
+.wcard svg.mo{position:absolute;z-index:1;right:8px;top:8px;width:46px;height:46px;color:var(--ink);stroke-width:1.8}
+.wcard .no{position:absolute;z-index:1;left:9px;top:7px;font-size:11px;font-weight:900;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:0 7px}
+.wcard .sh{display:block;font-family:Huninn;font-size:34px;line-height:1;margin:12px 10px 4px}
+.wcard .fn{display:block;font-size:12px;margin:0 10px;color:var(--muted)}
+.wcard .rk{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700}
+.wcard.boss{background:var(--ink);color:#fff}
+.wcard.boss .fn{color:#ddd}
+.wcard.boss .band{border-color:#fff}
+.wcard.boss::before{content:"尾王";position:absolute;right:-26px;bottom:16px;transform:rotate(-35deg);background:var(--bad);color:#fff;font-size:11px;font-weight:900;padding:2px 30px;z-index:2}
+.wcard.lock{filter:grayscale(1);opacity:.5}
+.pat1{--pat:repeating-linear-gradient(135deg,#000 0 3px,transparent 3px 11px)}
+.pat2{--pat:radial-gradient(#000 1.6px,transparent 2px) 0 0/10px 10px}
+.pat3{--pat:repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 9px),repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 9px)}
+.pat4{--pat:repeating-conic-gradient(#000 0 25%,transparent 0 50%) 0 0/14px 14px}
+.pat5{--pat:radial-gradient(circle at 50% 120%,transparent 0 9px,#000 9px 11px,transparent 11px) 0 0/22px 14px}
+
+/* 收據日誌 */
+.receipt{position:relative;background:#fff;border:2px solid var(--ink);box-shadow:var(--hard);padding:0 0 18px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);min-height:520px}
+.receipt::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-12px;height:12px;background:linear-gradient(-45deg,transparent 8px,#fff 0) 0 0/16px 12px,linear-gradient(45deg,transparent 8px,#fff 0) 0 0/16px 12px}
+.printer{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.printer h2{margin:0;font-size:19px;letter-spacing:.06em}
+.rec{margin-left:auto;font-size:12px;display:flex;align-items:center;gap:6px}
+.rec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:2px dashed #cfcac0}
+.filters button{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:3px 11px;font-size:13px;min-height:32px}
+.filters button.on{background:var(--ink);color:#fff}
+.log{list-style:none;margin:0;padding:6px 16px;overflow-y:auto;flex:1;font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-size:16px;line-height:1.6}
+.log li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px dashed #d8d3c8}
+.log li.new{animation:print .6s ease-out}
+@keyframes print{from{clip-path:inset(0 0 100% 0);transform:translateY(-8px)}}
+.stamp{width:40px;height:40px;border-radius:50%;border:2px solid var(--sc,#999);color:var(--sc,#999);display:grid;place-items:center;font-family:"Noto Sans TC";font-size:11px;font-weight:900;transform:rotate(-12deg);margin-top:2px}
+.log .d{font-family:"Noto Sans TC";font-size:11px;color:var(--muted);display:block}
+.k-death{--sc:var(--bad)} .k-runEnd{--sc:var(--ink)} .k-gacha{--sc:var(--c3)} .k-roomFail,.k-injury{--sc:var(--c1)} .k-relation,.k-drama{--sc:#d9468a} .k-runStart{--sc:var(--c5)} .k-roomPass{--sc:var(--c4)}
+.log li.k-death{background:#ffe9e5}
+
+/* 名冊（棋子卡） */
+.roster{display:flex;gap:10px;overflow-x:auto;padding:4px 6px 12px}
+.pcard{flex:0 0 150px;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:9px 11px;box-shadow:3px 3px 0 var(--ink)}
+.pcard.sel{background:var(--ink);color:#fff}
+.pcard .r{float:right;font-family:Huninn;font-size:18px;line-height:1}
+.pcard .meta{font-size:12px;opacity:.75;display:flex;justify-content:space-between;margin-top:3px}
+.bar{height:6px;border:1.5px solid currentColor;border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:currentColor}
+
+/* 彈窗 */
+.modal{position:fixed;inset:0;background:rgba(27,27,29,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.sheet{background:var(--paper2) var(--grain);border:2.5px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:22px 24px;max-width:min(1100px,100%);max-height:92vh;overflow:auto;position:relative}
+.sheet h3{margin:0 0 6px;font-size:26px}
+.x{position:absolute;right:14px;top:12px}
+.grid30{display:grid;grid-template-columns:repeat(6,132px);gap:16px 14px;margin-top:14px}
+@media(max-width:960px){.grid30{grid-template-columns:repeat(auto-fill,132px)}}
+.chrow{grid-column:1/-1;font-family:Huninn;font-size:16px;display:flex;align-items:center;gap:8px;margin-top:6px}
+.chrow i{width:14px;height:14px;border-radius:50%;background:var(--cc);border:2px solid var(--ink)}
+
+/* 公開招募 */
+.gacha{width:min(560px,100%);text-align:center}
+.flip{perspective:900px;width:220px;height:300px;margin:18px auto}
+.flip .inner{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.flip.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:2.5px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.face.back{background:var(--ink) repeating-linear-gradient(45deg,#2b2b2e 0 8px,#1b1b1d 8px 16px);color:#fff;font-family:Huninn;font-size:22px}
+.face.front{transform:rotateY(180deg);background:#fff}
+.face.front .big{font-family:Huninn;font-size:88px;line-height:1;color:var(--rc)}
+.face.front svg{width:64px;height:84px;filter:drop-shadow(3px 3px 0 var(--ink))}
+.face.front b{font-size:24px;font-family:Huninn;font-weight:400}
+.quote{font-family:"LXGW WenKai TC",serif;font-size:17px;min-height:28px}
+.bits{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bits i{position:absolute;top:40%;left:50%;width:10px;height:14px;border:1.5px solid var(--ink);background:var(--bc);animation:burst 1.2s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+/* 效能面板 */
+.perf{margin-top:18px;border:2px dashed var(--ink);border-radius:12px;padding:10px 14px;background:#fff}
+.perf summary{cursor:pointer;font-weight:700}
+.perf p{margin:.4em 0;font-size:14px}
+.perf label{display:inline-flex;gap:6px;align-items:center;font-size:14px;margin-right:14px}
+.fps{font-variant-numeric:tabular-nums;font-weight:700}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="orb"></span><div>主神空間<small>打工日記</small></div></div>
+  <div class="chips">
+    <div class="chip"><span>主神公庫</span><b>12,480</b></div>
+    <div class="chip"><span>稅率</span><b>40%</b></div>
+    <div class="chip"><span>結晶</span><b>36</b></div>
+    <div class="chip day"><span>第 47 天</span><div class="track" id="track"></div></div>
+  </div>
+  <div class="speed" role="group" aria-label="速度"><button>1x</button><button class="on">2x</button><button>5x</button><button>10x</button></div>
+  <button class="pill dark">暫停</button>
+  <button class="pill ml" id="openGacha">公開招募</button>
+</header>
+
+<div class="wrap">
+  <section>
+    <div class="board" id="board">
+      <svg class="rough" id="rough"></svg>
+      <svg class="trail" id="trail" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="god"><span class="orb"></span>主神正在看</div>
+    </div>
+
+    <div class="tray">
+      <span class="hint" id="hint">點棋子挑人，再選一張副本牌。</span>
+      <button class="pill dark go" id="go" disabled>派遣</button>
+      <button class="pill" id="clr">取消選取</button>
+      <button class="pill">商店</button>
+      <button class="pill">物資</button>
+      <button class="pill">更多</button>
+    </div>
+
+    <div class="deck-h"><h2>副本牌</h2><p>第一章已解鎖。每張牌一個顏色、一個圖騰、一個兩字簡稱。</p><button class="pill ml" id="openAll">看全部 30 張</button></div>
+    <div class="deck" id="deck"></div>
+
+    <div class="deck-h"><h2>棋子</h2><p>點卡片跟點棋盤上的棋子是同一件事。</p></div>
+    <div class="roster" id="roster"></div>
+
+    <details class="perf">
+      <summary>效能取捨（<span class="fps" id="fps">–</span>）</summary>
+      <p>這個方向幾乎全靠 CSS 與一次性的 SVG：紙紋是 feTurbulence 產生的靜態圖，只畫一次；手繪框線用 Rough.js 在載入與視窗縮放時畫一次，不逐格重畫。會動的只有棋子位移（transform／left、top transition）與收據新增一行。</p>
+      <p>低階裝置建議：關掉紙紋（大面積半透明圖會增加合成成本），棋子跳動改成單次位移。</p>
+      <label><input type="checkbox" id="lite"> 省電模式（關紙紋、關跳動）</label>
+    </details>
+    <p class="note">展示用假資料，不接真存檔。副本名稱取自現行 repo 的世界列表。</p>
+  </section>
+
+  <aside class="receipt">
+    <div class="printer"><h2>主神監控日記</h2><span class="rec">印製中</span></div>
+    <div class="filters" id="filters"></div>
+    <ul class="log" id="log"></ul>
+  </aside>
+</div>
+
+<div class="modal" id="mAll"><div class="sheet"><button class="pill x" data-close>關閉</button><h3>副本牌庫・30 張</h3><p class="note" style="margin:0">同章同底色與花紋，圖騰和兩字簡稱逐張不同；尾王是黑牌加紅斜帶。</p><div class="grid30" id="grid30"></div></div></div>
+<div class="modal" id="mGacha"><div class="sheet gacha"><button class="pill x" data-close>關閉</button><h3>公開招募</h3><p class="note" style="margin:0">點牌背翻開。再點一次換下一位。</p><div class="flip" id="flip"><div class="inner"><div class="face back">翻開合約</div><div class="face front" id="front"></div></div></div><p class="quote" id="quote"></p><div class="bits" id="bits"></div></div></div>
+
+<script>/*VENDOR:rough.js*/</script>
+<script>
+{
+/*COMMON*/
+
+const CH_C = ["", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+const RANK_C = { S:"var(--gold)", A:"var(--c3)", B:"var(--c5)", C:"var(--muted)" };
+const AREA = { // 棋盤上的格子（% 座標）
+  dorm:{x:2,y:14,w:46,h:42,c:"--dorm"}, canteen:{x:52,y:14,w:46,h:42,c:"--canteen"},
+  training:{x:2,y:60,w:30,h:37,c:"--training"}, shop:{x:35,y:60,w:28,h:37,c:"--shop"}, portal:{x:66,y:60,w:32,h:37,c:"--portal"},
+};
+const PAWN = '<svg viewBox="0 0 34 46"><path d="M17 3a6 6 0 0 1 3.6 10.8c2.4 1 3.6 2.6 3.6 4.4h-3c1 5 2.5 10 6.3 14.5 1.3 1.6 2 3 2 4.3H4.5c0-1.3.7-2.7 2-4.3C10.3 28.2 11.8 23.2 12.8 18.2h-3c0-1.8 1.2-3.4 3.6-4.4A6 6 0 0 1 17 3z" fill="#fff" stroke="#1b1b1d" stroke-width="2" stroke-linejoin="round"/><rect x="2.5" y="37" width="29" height="6.5" rx="3" fill="#fff" stroke="#1b1b1d" stroke-width="2"/></svg>';
+const PAWN_HURT = PAWN.replace('</svg>', '<path d="M11 24h12" stroke="#e2412b" stroke-width="3"/></svg>');
+
+const $ = (id) => document.getElementById(id);
+const board = $("board");
+const sel = new Set();
+let pick = null;
+
+// 天數軌道
+$("track").innerHTML = Array.from({length:10},(_, i)=>`<i class="${i<6?"on":""}"></i>`).join("");
+
+// 房間標籤
+const furniture = {
+  dorm:[[8,30,10,16],[22,30,10,16],[36,30,10,16],[60,30,10,16],[74,30,10,16],[40,70,24,14]],
+  canteen:[[10,28,40,12],[62,28,14,14],[16,64,20,14],[52,64,20,14]],
+  training:[[12,30,22,10],[60,26,14,14],[30,64,40,14]],
+  shop:[[10,28,30,14],[58,28,30,14],[30,62,40,12]],
+  portal:[],
+};
+function drawRough(){
+  const svg = $("rough"); svg.innerHTML = "";
+  const W = board.clientWidth, H = board.clientHeight;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const rc = rough.svg(svg);
+  const cs = getComputedStyle(document.documentElement);
+  for (const [id, a] of Object.entries(AREA)) {
+    const x = a.x/100*W, y = a.y/100*H, w = a.w/100*W, h = a.h/100*H;
+    svg.appendChild(rc.rectangle(x, y, w, h, { fill: cs.getPropertyValue(a.c).trim(), fillStyle:"solid", stroke:"#1b1b1d", strokeWidth:2.2, roughness:1.6, seed: id.length*7 }));
+    svg.appendChild(rc.rectangle(x+6, y+6, w-12, h-12, { fill:"rgba(0,0,0,.08)", fillStyle:"hachure", hachureGap:14, hachureAngle:-41, stroke:"none", roughness:1.2, seed:3 }));
+    for (const [fx, fy, fw, fh] of furniture[id]) svg.appendChild(rc.rectangle(x+fx/100*w, y+fy/100*h, fw/100*w, fh/100*h, { fill:"#fff", fillStyle:"solid", stroke:"#1b1b1d", strokeWidth:1.4, roughness:1.4, seed:fx+fy }));
+    if (id === "portal") {
+      const cx = x+w/2, cy = y+h*.56;
+      for (let r = 0; r < 3; r++) svg.appendChild(rc.ellipse(cx, cy, w*(.72-r*.18), h*(.5-r*.12), { stroke:"#1b1b1d", strokeWidth:1.8, roughness:2.2, seed:20+r, fill: r===2?"#fff":undefined, fillStyle:"solid" }));
+    }
+  }
+  // 從房間到傳送門的虛線路徑（選人時才顯示意義）
+  svg.appendChild(rc.curve([[W*.25,H*.5],[W*.45,H*.58],[W*.64,H*.66],[W*.82,H*.78]], { stroke:"#1b1b1d", strokeWidth:1.5, strokeLineDash:[6,8], roughness:1 }));
+}
+const labels = Object.entries(AREA).map(([id,a]) => {
+  const el = document.createElement("div"); el.className = "tile-label";
+  el.style.left = `calc(${a.x}% + 12px)`; el.style.top = `calc(${a.y}% - 12px)`;
+  const n = CREW.filter(c=>c.room===id).length;
+  el.innerHTML = `${ROOMS.find(r=>r.id===id).label}<small>${n} 人</small>`;
+  board.appendChild(el); return el;
+});
+
+// 棋子
+const slot = {};
+function spot(c){
+  const a = AREA[c.room]; const k = slot[c.room] = (slot[c.room] ?? -1) + 1;
+  return { x: a.x + a.w*(.2 + (k%3)*.3), y: a.y + a.h*(.5 + Math.floor(k/3)*.32) };
+}
+const pawns = CREW.map((c, i) => {
+  const b = document.createElement("button");
+  b.className = "pawn" + (c.hurt ? " hurt" : "");
+  b.setAttribute("aria-label", `${c.name}，${c.rank} 級，${c.st}`);
+  b.innerHTML = `<span class="bub">${esc(c.st)}・戰力 ${c.pow}</span>${c.hurt?PAWN_HURT:PAWN}<span class="nm">${esc(c.name)}</span>`;
+  const p = spot(c); b.style.left = p.x + "%"; b.style.top = p.y + "%";
+  b.onclick = () => toggle(i);
+  board.appendChild(b); return b;
+});
+
+// 名冊
+function renderRoster(){
+  $("roster").innerHTML = CREW.map((c,i)=>`<button class="pcard ${sel.has(i)?"sel":""}" data-i="${i}"><span class="r" style="color:${sel.has(i)?"#fff":RANK_C[c.rank]}">${c.rank}</span><b>${esc(c.name)}</b><div class="meta"><span>戰力 ${c.pow}</span><span>${esc(c.tag)}</span></div><div class="bar" title="理智 ${c.san}"><i style="width:${c.san}%"></i></div></button>`).join("");
+}
+$("roster").onclick = (e) => { const b = e.target.closest(".pcard"); if (b) toggle(+b.dataset.i); };
+
+function toggle(i){
+  if (pawns[i].classList.contains("gone")) return;
+  sel.has(i) ? sel.delete(i) : sel.size < 4 && sel.add(i);
+  pawns.forEach((p,j)=>p.classList.toggle("sel", sel.has(j)));
+  renderRoster(); hint();
+}
+function hint(){
+  const names = [...sel].map(i=>CREW[i].name).join("、");
+  const w = pick != null ? WORLDS[pick] : null;
+  $("hint").innerHTML = sel.size ? `已選 <b>${esc(names)}</b>（${sel.size}/4）${w?`，目標〔<b>${esc(w.name)}</b>〕`:"，再選一張副本牌。"}` : "點棋子挑人，再選一張副本牌。";
+  $("go").disabled = !(sel.size && w);
+  drawTrail();
+}
+// 選到的人到傳送門的路線：讓「小人」與「派遣」連在一起
+function drawTrail(){
+  const t = $("trail"); const P = AREA.portal;
+  t.innerHTML = [...sel].map(i => {
+    const x = parseFloat(pawns[i].style.left), y = parseFloat(pawns[i].style.top);
+    const tx = P.x + P.w/2, ty = P.y + P.h*.56;
+    return `<path d="M${x} ${y} Q ${(x+tx)/2} ${Math.min(y,ty)-14} ${tx} ${ty}" fill="none" stroke="#1b1b1d" stroke-width=".5" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" style="stroke-width:2.5px"/>`;
+  }).join("");
+}
+$("clr").onclick = () => { sel.clear(); pick = null; document.querySelectorAll(".wcard.pick").forEach(c=>c.classList.remove("pick")); pawns.forEach(p=>p.classList.remove("sel")); renderRoster(); hint(); };
+$("go").onclick = () => {
+  const P = AREA.portal, w = WORLDS[pick];
+  const team = [...sel];
+  team.forEach((i, k) => {
+    const p = pawns[i]; p.classList.remove("sel"); if (!document.body.classList.contains("lite")) p.classList.add("hop");
+    p.style.left = (P.x + P.w/2 + (k-1.5)*4) + "%"; p.style.top = (P.y + P.h*.56) + "%";
+    setTimeout(() => { p.classList.remove("hop"); p.classList.add("gone"); }, 1150 + k*120);
+  });
+  addLog("runStart", `${team.map(i=>CREW[i].name).join("、")} 進入〔${w.name}〕。`);
+  sel.clear(); pick = null; document.querySelectorAll(".wcard.pick").forEach(c=>c.classList.remove("pick"));
+  $("trail").innerHTML = ""; renderRoster(); hint();
+  setTimeout(() => { // 幾秒後回來，示意「出去有結果」
+    slot.portal = -1; team.forEach(i => { const p = pawns[i]; p.classList.remove("gone"); const s = spot({room:"portal"}); p.style.left = s.x+"%"; p.style.top = s.y+"%"; });
+    addLog("runEnd", `〔${w.name}〕通關！帶回 ${200 + w.id*17} 積分。`);
+  }, 5200);
+};
+
+// 副本牌
+const card = (w, locked) => `<button class="wcard pat${w.ch} ${w.boss?"boss":""} ${locked?"lock":""}" style="--cc:${CH_C[w.ch]}" data-w="${w.id}" ${locked?"disabled":""} aria-label="${esc(w.name)}"><div class="band"><span class="no">${w.ch}-${w.boss?"王":(w.id%6)+1}</span>${motifSvg(w.motif,"mo")}</div><span class="sh">${esc(w.short)}</span><span class="fn">${esc(w.name)}</span><span class="rk">${CH_NAMES[w.ch]}</span></button>`;
+$("deck").innerHTML = WORLDS.slice(0, 9).map((w)=>card(w, w.ch > 1)).join("");
+$("deck").onclick = (e) => { const c = e.target.closest(".wcard"); if (!c || c.disabled) return; document.querySelectorAll(".wcard.pick").forEach(x=>x.classList.remove("pick")); c.classList.add("pick"); pick = +c.dataset.w; hint(); };
+$("grid30").innerHTML = [1,2,3,4,5].map(ch => `<div class="chrow" style="--cc:${CH_C[ch]}"><i></i>${CH_NAMES[ch]}</div>` + WORLDS.filter(w=>w.ch===ch).map(w=>card(w,false)).join("")).join("");
+
+// 日誌
+const LOG_ORDER = ["全部","死亡","結算","受傷","關係","招募"];
+const MAP = { 死亡:["death"], 結算:["runEnd"], 受傷:["roomFail","injury"], 關係:["relation","drama","social"], 招募:["gacha"] };
+let filt = "全部";
+$("filters").innerHTML = LOG_ORDER.map(f=>`<button class="${f===filt?"on":""}">${f}</button>`).join("");
+$("filters").onclick = (e) => { if (e.target.tagName !== "BUTTON") return; filt = e.target.textContent; [...$("filters").children].forEach(b=>b.classList.toggle("on", b.textContent===filt)); renderLog(); };
+const entries = LOG.map(([k,t], i) => ({ k, t, d: 47, n: i })).reverse();
+function li(e, fresh){ return `<li class="k-${e.k} ${fresh?"new":""}"><span class="stamp">${LOG_LABEL[e.k]}</span><div><span class="d">第 ${e.d} 天</span>${esc(e.t)}</div></li>`; }
+function renderLog(){ $("log").innerHTML = entries.filter(e => filt==="全部" || MAP[filt].includes(e.k)).map(e=>li(e)).join(""); }
+function addLog(k, t){ entries.unshift({k,t,d:47}); if (filt==="全部" || MAP[filt].includes(k)) $("log").insertAdjacentHTML("afterbegin", li(entries[0], true)); }
+renderLog();
+const ambient = [["social","方小滿 在宿舍跟枕頭聊天，聊得很開心。"],["roomPass","午夜走廊：沒有人回頭。"],["drama","有人在商店門口貼了一張「禁止賒帳」。"]];
+let ai = 0; if (!REDUCED) setInterval(() => { addLog(...ambient[ai++ % ambient.length]); }, 7000);
+
+// 彈窗
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".modal").classList.remove("on"));
+document.querySelectorAll(".modal").forEach(m => m.onclick = (e) => { if (e.target === m) m.classList.remove("on"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal.on").forEach(m=>m.classList.remove("on")); });
+$("openAll").onclick = () => $("mAll").classList.add("on");
+let ri = 0;
+$("openGacha").onclick = () => { $("flip").classList.remove("open"); $("quote").textContent = ""; $("mGacha").classList.add("on"); };
+$("flip").onclick = () => {
+  const f = $("flip");
+  if (f.classList.contains("open")) { f.classList.remove("open"); $("quote").textContent = ""; ri++; return; }
+  const r = RECRUITS[ri % RECRUITS.length];
+  $("front").style.setProperty("--rc", RANK_C[r.rank]);
+  $("front").innerHTML = `<span class="big">${r.rank}</span>${PAWN}<b>${esc(r.name)}</b><span>${esc(r.tag)}</span>`;
+  f.classList.add("open");
+  setTimeout(() => $("quote").textContent = r.line, 500);
+  if (!document.body.classList.contains("lite")) {
+    const cols = ["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--dorm)","#fff"];
+    $("bits").innerHTML = Array.from({length:26},(_, i)=>`<i style="--bc:${cols[i%6]};--dx:${(Math.random()-.5)*520}px;--dy:${(Math.random()-.7)*420}px;--r:${Math.random()*720}deg"></i>`).join("");
+  }
+};
+
+// 效能
+fpsMeter($("fps"));
+$("lite").onchange = (e) => document.body.classList.toggle("lite", e.target.checked);
+
+renderRoster(); hint();
+drawRough();
+new ResizeObserver(drawRough).observe(board);
+// 預設先選兩人＋一張牌，讓截圖一眼看出「小人連到操作」
+toggle(0); toggle(4);
+document.querySelector('.wcard[data-w="2"]').click();
+}
+</script>
+</body>
+</html>
